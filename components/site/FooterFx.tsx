@@ -91,6 +91,12 @@ function receiptData(d: FootData, v: Visit | null, now: number, srv: { newest: R
   if (x.messages) badges.push(["💬", "Said hello"]);
   if (x.comments) badges.push(["✍️", "Commenter"]);
   if (x.hearts) badges.push(["📌", "Wall lover"]);
+  // load-shedding mode (lib/power.ts)
+  const pw = v?.power;
+  if (pw?.matches) badges.push(["🔥", `Survived load shedding with ${pw.matches} match${pw.matches > 1 ? "es" : ""}`]);
+  else if (pw?.candle) badges.push(["🕯️", "Read by candlelight"]);
+  else if (pw?.cuts) badges.push(["⚡", "Lived through load shedding"]);
+  if (pw?.flies) badges.push(["✨", `Caught ${pw.flies} firefl${pw.flies > 1 ? "ies" : "y"}`]);
   if (visits >= 3) badges.push(["🔁", "Regular"]);
   if (share === 1 && tm.here < 180) badges.push(["⚡", "Speedrunner"]);
   if (!badges.length) badges.push(["🌱", "Fresh face"]);

@@ -8,6 +8,8 @@ export type Opened = { t: string; h: string };
 export type Visit = {
   first: string; visits: number; prev: string; start: string; last: string; total: number;
   seen: string[]; opened: Opened[]; reactions: number; votes: number; messages: number; comments: number; hearts: number;
+  /** load-shedding mode (lib/power.ts): cuts lived through, matches struck, fireflies caught, candles left on cards; this visit */
+  power?: { cuts: number; matches: number; flies: number; candle: number };
 };
 const KEY = "lc_visit";
 const AWAY = 30 * 60 * 1000;
@@ -32,7 +34,7 @@ export function beginVisit(): Visit {
   const gone = !v.visits || !v.last || Date.now() - new Date(v.last).getTime() > AWAY;
   if (gone) {
     const spent = v.visits && v.last ? Math.max(0, Math.round((new Date(v.last).getTime() - new Date(v.start).getTime()) / 1000)) : 0;
-    v = { ...v, visits: v.visits + 1, prev: v.visits ? v.start : "", start: now, total: (v.total || 0) + spent, seen: [], opened: [], reactions: 0, votes: 0, messages: 0, comments: 0, hearts: 0 };
+    v = { ...v, visits: v.visits + 1, prev: v.visits ? v.start : "", start: now, total: (v.total || 0) + spent, seen: [], opened: [], reactions: 0, votes: 0, messages: 0, comments: 0, hearts: 0, power: undefined };
   }
   write(v);
   return v;
@@ -47,6 +49,12 @@ export function visitTimes(v: Visit, now: number) {
 
 type Count = "reactions" | "votes" | "messages" | "comments" | "hearts";
 export function bump(kind: Count) { const v = readVisit(); if (v) write({ ...v, [kind]: v[kind] + 1 }); }
+export type PowerStat = "cuts" | "matches" | "flies" | "candle";
+export function bumpPower(kind: PowerStat) {
+  const v = readVisit(); if (!v) return;
+  const p = { cuts: 0, matches: 0, flies: 0, candle: 0, ...(v.power ?? {}) };
+  write({ ...v, power: { ...p, [kind]: p[kind] + 1 } });
+}
 export function markSeen(slug: string) { const v = readVisit(); if (v && !v.seen.includes(slug)) write({ ...v, seen: [...v.seen, slug] }); }
 export function addOpened(t: string, h: string) {
   const v = readVisit();

@@ -13,6 +13,7 @@ import "./launch.css";
 import "./gate.css";
 import "./stickerbar.css";
 import "./popnews.css";
+import "./power.css";
 import { getSettings } from "@/lib/data";
 import IconFallback from "@/components/IconFallback";
 import { getSecret, unlockHashFor } from "@/lib/opsServer";

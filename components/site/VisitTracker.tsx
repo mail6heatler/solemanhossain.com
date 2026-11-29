@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { addOpened, beginVisit, bump, markSeen, touchVisit } from "./visit";
+import { addOpened, beginVisit, bump, bumpPower, markSeen, touchVisit, type PowerStat } from "./visit";
 
 /**
  * Keeps the visitor's own visit record (visit.ts) for the footer's receipt: a section counts as seen after it has filled a good part of the
@@ -21,6 +21,9 @@ export default function VisitTracker() {
     document.querySelectorAll("section.chap[id]").forEach((s) => io.observe(s));
     const on = (name: string, fn: () => void) => { window.addEventListener(name, fn); return () => window.removeEventListener(name, fn); };
     const offs = [on("lc-reacted", () => bump("reactions")), on("lc-vote", () => bump("votes")), on("lc-chat-sent", () => bump("messages")), on("lc-talk", () => bump("comments")), on("lc-heart", () => bump("hearts"))];
+    // load-shedding mode's moments (powerFx.ts)
+    const pw = (e: Event) => { const k = (e as CustomEvent<PowerStat>).detail; if (k === "cuts" || k === "matches" || k === "flies" || k === "candle") bumpPower(k); };
+    window.addEventListener("lc-power-stat", pw); offs.push(() => window.removeEventListener("lc-power-stat", pw));
     const alive = setInterval(() => { if (document.visibilityState === "visible") touchVisit(); }, 30000);
     return () => { clearInterval(alive); io.disconnect(); timers.forEach((t) => clearTimeout(t)); offs.forEach((f) => f()); };
   }, []);

@@ -10,6 +10,7 @@ import ThemeFx from "./ThemeFx";
 import HangingBanner from "./HangingBanner";
 import Mascot from "./Mascot";
 import PopNews from "./PopNews";
+import PowerCut from "./PowerCut";
 import FitScreens from "./FitScreens";
 import { FAN_THEMES, THEME_CREDITS } from "@/lib/themeCredits";
 import { Nav } from "./SiteNav";
@@ -104,6 +105,8 @@ export function SiteShell({ settings, sections, onHome, children }:
       <Mascot view={{ m: settings.mascot, timezone: settings.timezone }} phoneMenu={phone} />
       {/* the news pop-up after the launch screen (lib/popnews.ts): it stays empty until its moment */}
       <PopNews cfg={settings.popnews} timezone={settings.timezone} onHome={onHome} />
+      {/* load-shedding mode (lib/power.ts): it checks the Power Station's switchboard and darkens what's cut */}
+      <PowerCut onHome={onHome} />
       {bbar && <BottomBar sections={sections.filter((s) => !settings.menu.hidden.includes(s.slug))} onHome={onHome} />}
       {(phone === "orb" || phone === "sheet") && <PhoneMenu kind={phone} links={[{ href: onHome ? "#hero" : "/", label: "Home", emoji: "🏠" }, ...menuLinks]} />}
       {(settings.ops.maintenance.on || settings.ops.private.on) && <SiteGate ops={settings.ops} name={settings.nickname || settings.fullName} />}

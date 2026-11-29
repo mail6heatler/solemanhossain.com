@@ -102,6 +102,7 @@ export function startMascot(layer: HTMLElement, view: MascotView, g: GS, opts: M
   rig.wrap = wrap;
   setSound(cfg.fun.sounds);
 
+  let powerDark = false; // a power cut is on for this visitor (lc-power-say)
   let cur = "", curBit = "", busy = false, away = false, held = false, lastAct = Date.now(), lastBored = 0, duckCool = 0, lastTrick = "", endDone = false;
   /* a visitor sent him away (`gone`, after his exit) or he's on his way out (`byeing`); `lastPt` is how the last press on him came (a finger shows the 👋 tab first) */
   let gone = false, byeing = false, lastPt = "mouse";
@@ -1057,6 +1058,15 @@ export function startMascot(layer: HTMLElement, view: MascotView, g: GS, opts: M
     }, { passive: true });
     on(document, "visibilitychange", () => { if (document.hidden) { hiddenAt = Date.now(); if (CV.on) hush(); return; } if (hiddenAt && Date.now() - hiddenAt > 2500 && cfg.fun.notice.back && free()) act(FUN.welcome, { heart: "back" }); hiddenAt = 0; });
     on(window, "lc-reacted", () => { if (cfg.cheer && free() && !lite) act(FUN.cheered, { heart: "react" }); });
+    // load-shedding mode (powerFx.ts): he holds his lantern in the dark and says what happens (the cut, the light picked, the lights coming back)
+    on(window, "lc-power-say", (e: CustomEvent<{ text?: string; dark?: boolean }>) => {
+      const d = e.detail || {};
+      if (d.dark === true) powerDark = true; else if (d.dark === false) powerDark = false;
+      if (!visible() || away || CV.on) return;
+      if (!busy && !held) rig.setProp(powerDark ? "lantern" : null);
+      if (d.text) rig.say(d.text);
+    });
+    every(4000, () => { if (powerDark && free()) rig.setProp("lantern"); });
     on(document, "pointerover", (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || !(e.target instanceof Element) || layer.contains(e.target)) return;
       const c = e.target.closest(".card"); if (!c || c === pointCard) return; pointCard = c;

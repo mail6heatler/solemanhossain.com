@@ -137,6 +137,10 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS shares (id SERIAL PRIMARY KEY, item_id INT NOT NULL REFERENCES items(id) ON DELETE CASCADE, voter TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
   `CREATE INDEX IF NOT EXISTS shares_item_idx ON shares(item_id, created_at DESC)`,
   // the news pop-up's numbers (lib/popnews.ts): how many saw each story and tapped its button, per day; no names, nothing about who
+  // load-shedding mode (lib/power.ts, 2026-11-30): each open browser's last check-in (its city, device, whether it's in the dark, its light, when it
+  // said "Current gese"), and the Power Station's log book, a line per cut (the switchboard's, or one visitor's own)
+  `CREATE TABLE IF NOT EXISTS power_live (id TEXT PRIMARY KEY, city TEXT NOT NULL DEFAULT '', phone BOOLEAN NOT NULL DEFAULT false, dark BOOLEAN NOT NULL DEFAULT false, light TEXT NOT NULL DEFAULT '', gese_at TIMESTAMPTZ, own_log INT, at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
+  `CREATE TABLE IF NOT EXISTS power_log (id SERIAL PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'site', cause TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '', started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ended_at TIMESTAMPTZ, caught INT NOT NULL DEFAULT 0, lights TEXT NOT NULL DEFAULT '{}', reacts TEXT NOT NULL DEFAULT '{}')`,
   `CREATE TABLE IF NOT EXISTS popnews_stats (story TEXT NOT NULL, day DATE NOT NULL DEFAULT CURRENT_DATE, views INT NOT NULL DEFAULT 0, clicks INT NOT NULL DEFAULT 0, PRIMARY KEY (story, day))`,
   `ALTER TABLE reactions ADD COLUMN IF NOT EXISTS seen BOOLEAN NOT NULL DEFAULT FALSE`,
   `CREATE INDEX IF NOT EXISTS reactions_recent_idx ON reactions(created_at DESC)`,
