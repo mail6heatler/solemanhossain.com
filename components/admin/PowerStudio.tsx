@@ -281,6 +281,7 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
                 <label>A candle lasts <select className="inp" value={cfg.candleMin} onChange={(e) => void set({ candleMin: +e.target.value })}>{[5, 10, 15, 30, 60, 120].map((m) => <option key={m} value={m}>{fmtMin(m)}</option>)}</select></label>
                 <label>Matches in a box <select className="inp" value={cfg.matches} onChange={(e) => void set({ matches: +e.target.value })}>{[5, 10, 20, 30].map((m) => <option key={m}>{m}</option>)}</select></label>
               </div>
+              <label className="switch"><input type="checkbox" checked={cfg.trayOn} onChange={(e) => void set({ trayOn: e.target.checked })} />Show the light tray to visitors (each visitor can still hide it with its Hide button; off, they keep the first light in the list)</label>
               <label className="switch"><input type="checkbox" checked={cfg.others} onChange={(e) => void set({ others: e.target.checked })} />Show other visitors&apos; lights (their city and light; where it wanders is made up)</label>
               <label className="switch"><input type="checkbox" checked={cfg.charger} onChange={(e) => void set({ charger: e.target.checked })} />Notice the charger stopping and ask &quot;Did the power go out?&quot; (Chrome and Edge share this; iPhones don&apos;t)</label>
               <label className="switch"><input type="checkbox" checked={cfg.wifi} onChange={(e) => void set({ wifi: e.target.checked })} />Notice the Wi-Fi dropping and ask the same</label>

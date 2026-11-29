@@ -45,6 +45,8 @@ export type PowerCfg = {
   surgeAt: number;
   /** the visitor's side */
   tray: LightKey[]; candleMin: number; matches: number;
+  /** the light tray shows to visitors (they can still hide and show it themselves); off, they keep the first light */
+  trayOn: boolean;
   others: boolean; charger: boolean; wifi: boolean; ase: "always" | "cuts" | "off"; mz: boolean; react: boolean;
   /** Mini Shourobh's lines, one per line (one is picked each time) */
   cutLines: string; backLines: string;
@@ -57,7 +59,7 @@ export const DEFAULT_POWER: PowerCfg = {
   gen: false, ips: "",
   schedOn: false, sched: [{ t: "21:00", m: 15, d: "Daily" }],
   surgeAt: 0,
-  tray: [...LIGHT_KEYS], candleMin: 30, matches: 10,
+  tray: [...LIGHT_KEYS], candleMin: 30, matches: 10, trayOn: true,
   others: true, charger: true, wifi: true, ase: "always", mz: true, react: true,
   cutLines: "Uh oh… current gelo? 🕯️\nArey! Load shedding again 😩\nWho turned off the lights?! 😱",
   backLines: "Current eshe gese! 🎉\nLights are back! 🙌",
@@ -89,7 +91,7 @@ export function cleanPower(raw: unknown): PowerCfg {
     gen: bool(r.gen, d.gen), ips: /^[a-z0-9-]{0,60}$/.test(String(r.ips ?? "")) ? String(r.ips ?? "") : "",
     schedOn: bool(r.schedOn, d.schedOn), sched,
     surgeAt: num(r.surgeAt, 0, 9e15, 0),
-    tray: tray.length ? tray : [...LIGHT_KEYS], candleMin: num(r.candleMin, 1, 240, d.candleMin), matches: num(r.matches, 1, 50, d.matches),
+    tray: tray.length ? tray : [...LIGHT_KEYS], candleMin: num(r.candleMin, 1, 240, d.candleMin), matches: num(r.matches, 1, 50, d.matches), trayOn: bool(r.trayOn, d.trayOn),
     others: bool(r.others, d.others), charger: bool(r.charger, d.charger), wifi: bool(r.wifi, d.wifi),
     ase: r.ase === "cuts" || r.ase === "off" || r.ase === "always" ? r.ase : d.ase,
     mz: bool(r.mz, d.mz), react: bool(r.react, d.react),

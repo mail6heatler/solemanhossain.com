@@ -26,6 +26,12 @@
 .pwr-tray-h { display: flex; gap: 8px; align-items: baseline; }
 .pwr-tray-h b { font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 11.5px; color: #ffc46b; }
 .pwr-tray-h span { color: #d9c7a2; font-size: 11.5px; }
+.pwr-min { margin-left: auto; background: none; border: 1px solid #5d4c2c; border-radius: 9px; color: #f6e7c8; font: 600 11.5px system-ui, sans-serif; padding: 3px 9px; cursor: pointer; white-space: nowrap; }
+.pwr-min:hover { border-color: #b38a45; }
+.pwr-min:focus-visible { outline: 2px solid #ffc46b; outline-offset: 2px; }
+/* tucked away: only the bar with its Show button */
+.pwr-tray.min { width: auto; padding: 6px 6px 6px 12px; }
+.pwr-tray.min > :not(.pwr-tray-h), .pwr-tray.min .pwr-cause { display: none; }
 .pwr-row { display: flex; flex-wrap: wrap; gap: 5px; }
 .pwr-info { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #f1dfba; font-size: 12px; min-height: 26px; }
 .pwr-b { background: #2d2517; color: #f6e7c8; border: 1px solid #5d4c2c; border-radius: 9px; padding: 4px 9px; font: inherit; font-size: 12px; cursor: pointer; }

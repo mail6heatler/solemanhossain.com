@@ -54,9 +54,19 @@ export function mountPower(hooks: FxHooks) {
   const pins = el("div", "pwr-pins");
   const mosq = el("div", "pwr-mosq"); mosq.textContent = "🦟"; mosq.hidden = true;
   const tray = el("div", "pwr-tray"); tray.hidden = true; tray.setAttribute("role", "group"); tray.setAttribute("aria-label", "Pick a light");
-  tray.innerHTML = `<div class="pwr-tray-h"><b>Load shedding</b><span class="pwr-cause"></span></div><div class="pwr-row pwr-lights"></div><div class="pwr-info"></div><div class="pwr-row pwr-reacts"></div><div class="pwr-row pwr-acts"><button type="button" class="pwr-b pwr-ips">I have IPS 🔋</button><button type="button" class="pwr-b pwr-back" hidden>⚡ Current eshe gese</button><button type="button" class="pwr-b pwr-hum" hidden>🔈 Generator sound</button></div>`;
-  if (document.querySelector(".site.has-bbar")) tray.classList.add("bb"); // the phone's bottom bar: sit above it
+  tray.innerHTML = `<div class="pwr-tray-h"><b>Load shedding</b><span class="pwr-cause"></span><button type="button" class="pwr-min" aria-expanded="true">Hide ▾</button></div><div class="pwr-row pwr-lights"></div><div class="pwr-info"></div><div class="pwr-row pwr-reacts"></div><div class="pwr-row pwr-acts"><button type="button" class="pwr-b pwr-ips">I have IPS 🔋</button><button type="button" class="pwr-b pwr-back" hidden>⚡ Current eshe gese</button><button type="button" class="pwr-b pwr-hum" hidden>🔈 Generator sound</button></div>`;
+  if (document.querySelector(".site.has-bbar")) tray.classList.add("bb");
+  // the visitor can tuck the tray away (their light stays in hand) and bring it back; remembered for the visit
+  let small = false;
+  try { small = sessionStorage.getItem("lc_pw_tray") === "min"; } catch { /* */ }
+  const setSmall = (v: boolean) => {
+    small = v; tray.classList.toggle("min", v);
+    const b = tray.querySelector(".pwr-min") as HTMLButtonElement;
+    b.textContent = v ? "💡 Show lights ▴" : "Hide ▾"; b.setAttribute("aria-expanded", String(!v));
+    try { sessionStorage.setItem("lc_pw_tray", v ? "min" : "open"); } catch { /* */ }
+  }; // the phone's bottom bar: sit above it
   const $ = (s: string) => tray.querySelector(s) as HTMLElement;
+  setSmall(small);
 
   let S: FxState | null = null, light: LightKey = "candle", heldSvg: SVGSVGElement | null = null;
   const parts: Record<string, SVGElement | null> = {};
@@ -120,6 +130,7 @@ export function mountPower(hooks: FxHooks) {
     else if (t.classList.contains("pwr-ips")) hooks.onIps();
     else if (t.classList.contains("pwr-back")) hooks.onBack();
     else if (t.classList.contains("pwr-hum")) { humOn = !humOn; renderTray(); }
+    else if (t.classList.contains("pwr-min")) setSmall(!small);
     infoKey = "";
   });
   function strike() {
@@ -214,7 +225,7 @@ export function mountPower(hooks: FxHooks) {
     const L: Light[] = [];
     const show = dark && S.cfg.tray.includes(light);
     held.hidden = !show;
-    tray.hidden = !dark;
+    tray.hidden = !dark || !S.cfg.trayOn;
     mosq.hidden = !dark || lite;
     const jit = lite ? 0 : (Math.sin(t / 47) + Math.sin(t / 23) * .6) * 3;
     if (show) {
