@@ -599,6 +599,18 @@ label .ops-sv { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(
 .pws-pnl .switch { color: #f2f6f3; }
 .pws-pnl .hint { color: #e3ece7; }
 .pws-pnl .fl label { color: #f2f6f3; }
+/* the light tray's Show / Hide for the whole site */
+.pws-show { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 9px; background: #1f2b22; border: 2px solid #3f8a52; }
+.pws-show.off { background: #2b1d1c; border-color: #a2453c; }
+.pws-show > div:first-child { display: grid; gap: 3px; flex: 1 1 220px; }
+.pws-show b { color: #f2f6f3; font-size: 14px; }
+.pws-show span { color: #e3ece7; font-size: 12.5px; line-height: 1.4; }
+.pws-seg { display: inline-flex; border-radius: 9px; overflow: hidden; border: 2px solid #141b19; }
+.pws-seg button { background: #2a3431; color: #e6eee9; border: 0; padding: 8px 16px; font: 700 13.5px system-ui, sans-serif; cursor: pointer; }
+.pws-seg button + button { border-left: 2px solid #141b19; }
+.pws-seg button[aria-pressed="true"] { background: #3fae5a; color: #0d1a10; }
+.pws-show.off .pws-seg button[aria-pressed="true"] { background: #d9574a; color: #1c0907; }
+.pws-seg button:focus-visible { outline: 2px solid #ffc46b; outline-offset: -3px; }
 .pws-pnl .inp { background: #0f1514; color: #e6eee9; border-color: #3d4b47; }
 .pws-main-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
 .pws-brwrap { padding: 10px; border-radius: 14px; background: repeating-linear-gradient(-45deg, #f0b429 0 12px, #1b1b1b 12px 24px); box-shadow: 0 4px 0 #0b1110; }

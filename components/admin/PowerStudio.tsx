@@ -275,13 +275,19 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
             </Panel>
 
             <Panel id="pws-tray" title="Light tray & visitor side" sub="What visitors get when the lights go out.">
+              <div className={`pws-show${cfg.trayOn ? "" : " off"}`}>
+                <div><b>Light tray on the site</b><span>{cfg.trayOn ? "Showing: visitors in the dark see the Load shedding box with its lights." : "Hidden: nobody sees the box; visitors keep the first light in the list."}</span></div>
+                <div className="pws-seg" role="group" aria-label="Light tray on the site">
+                  <button type="button" aria-pressed={cfg.trayOn} onClick={() => { if (!cfg.trayOn) void set({ trayOn: true }); }}>👁 Show</button>
+                  <button type="button" aria-pressed={!cfg.trayOn} onClick={() => { if (cfg.trayOn) void set({ trayOn: false }); }}>🙈 Hide</button>
+                </div>
+              </div>
               <div className="pws-zone"><b>Lights in the tray</b>
                 <div className="hst-chips">{POWER_LIGHTS.map(([k, e, n]) => { const on = cfg.tray.includes(k); return <button key={k} type="button" className={`hst-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => { if (on && cfg.tray.length === 1) { setNote({ t: "Keep at least one light in the tray." }); return; } void set({ tray: on ? cfg.tray.filter((x) => x !== k) : POWER_LIGHTS.map(([x]) => x).filter((x) => x === k || cfg.tray.includes(x)) }); }}>{e} {n}</button>; })}</div></div>
               <div className="pws-form">
                 <label>A candle lasts <select className="inp" value={cfg.candleMin} onChange={(e) => void set({ candleMin: +e.target.value })}>{[5, 10, 15, 30, 60, 120].map((m) => <option key={m} value={m}>{fmtMin(m)}</option>)}</select></label>
                 <label>Matches in a box <select className="inp" value={cfg.matches} onChange={(e) => void set({ matches: +e.target.value })}>{[5, 10, 20, 30].map((m) => <option key={m}>{m}</option>)}</select></label>
               </div>
-              <label className="switch"><input type="checkbox" checked={cfg.trayOn} onChange={(e) => void set({ trayOn: e.target.checked })} />Show the light tray to visitors (each visitor can still hide it with its Hide button; off, they keep the first light in the list)</label>
               <label className="switch"><input type="checkbox" checked={cfg.others} onChange={(e) => void set({ others: e.target.checked })} />Show other visitors&apos; lights (their city and light; where it wanders is made up)</label>
               <label className="switch"><input type="checkbox" checked={cfg.charger} onChange={(e) => void set({ charger: e.target.checked })} />Notice the charger stopping and ask &quot;Did the power go out?&quot; (Chrome and Edge share this; iPhones don&apos;t)</label>
               <label className="switch"><input type="checkbox" checked={cfg.wifi} onChange={(e) => void set({ wifi: e.target.checked })} />Notice the Wi-Fi dropping and ask the same</label>
