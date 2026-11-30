@@ -16,6 +16,8 @@
 .pwr-tw { animation: pwr-tw 1.2s ease-in-out infinite alternate; }
 @keyframes pwr-tw { to { opacity: .3; } }
 
+/* anything of the dark that's hidden stays hidden, even where its own rule sets a display (the tray's grid beat the hidden attribute, so it showed with the dashboard's Hide) */
+[class^="pwr-"][hidden], [class*=" pwr-"][hidden] { display: none !important; }
 .pwr-tray { position: fixed; z-index: 95; left: max(10px, env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); width: min(430px, calc(100vw - 180px));
   display: grid; gap: 7px; padding: 10px; border-radius: 16px; color: #f6e7c8; font: 500 12.5px/1.35 system-ui, sans-serif;
   background: linear-gradient(180deg, rgba(48, 34, 18, .96), rgba(26, 18, 10, .96)); border: 1px solid rgba(255, 200, 120, .35); box-shadow: 0 10px 28px rgba(0, 0, 0, .65); }
