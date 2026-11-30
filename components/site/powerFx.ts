@@ -262,6 +262,10 @@ export function mountPower(hooks: FxHooks) {
     const L: Light[] = [];
     const show = dark && S.cfg.tray.includes(light);
     held.hidden = !show;
+    // live cursors (cursorsEngine.ts) send this light to the others on the page
+    const me = (window as unknown as { __lcLight?: { x: number; y: number; light: string; on: boolean } });
+    const ml = me.__lcLight ??= { x: 0, y: 0, light: "", on: false };
+    ml.x = P.x; ml.y = P.y; ml.light = light; ml.on = show;
     grab.hidden = !show || !touchy;
     // glide toward where the finger wants it (real time, so it's the same on a slow phone)
     if (T.x !== P.x || T.y !== P.y) {
@@ -337,19 +341,26 @@ export function mountPower(hooks: FxHooks) {
       }
     } else flies.length = 0;
 
-    // other visitors in the dark: who they are is real (city and light), where their light wanders is not
-    const want = dark && S.cfg.others ? S.others.slice(0, 3) : [];
-    for (let i = ghosts.length - 1; i >= 0; i--) if (!want.some((o, j) => `${j}${o.city}${o.light}` === ghosts[i].key)) { ghosts[i].el.remove(); ghosts.splice(i, 1); }
-    want.forEach((o, j) => {
-      const key = `${j}${o.city}${o.light}`;
-      if (ghosts.some((g) => g.key === key)) return;
+    // other visitors in the dark. With live cursors running (cursorsEngine.ts, `window.__lcRemotes`) their lights are where they really are;
+    // without, who they are is real (city and light) and where their light wanders is made up.
+    const real = (window as unknown as { __lcRemotes?: { k: string; x: number; y: number; light: string; label: string }[] }).__lcRemotes;
+    const want: { key: string; light: string; label: string; x?: number; y?: number }[] = !dark || !S.cfg.others ? []
+      : real ? real.slice(0, 8).map((r) => ({ key: "r" + r.k, light: r.light, label: r.label, x: r.x, y: r.y }))
+      : S.others.slice(0, 3).map((o, j) => ({ key: `${j}${o.city}${o.light}`, light: o.light, label: `${lightOf((S!.cfg.tray as string[]).includes(o.light) ? o.light : "candle")[1]} Someone in ${o.city}` }));
+    for (let i = ghosts.length - 1; i >= 0; i--) if (!want.some((o) => o.key === ghosts[i].key)) { ghosts[i].el.remove(); ghosts.splice(i, 1); }
+    for (const o of want) {
       const lk = (S!.cfg.tray as string[]).includes(o.light) ? (o.light as LightKey) : "candle";
-      const g = el("div", "pwr-ghost", ghostBox); g.textContent = `${lightOf(lk)[1]} Someone in ${o.city}`;
-      ghosts.push({ el: g, key, x: rnd(60, innerWidth - 60), y: rnd(120, innerHeight - 160), tx: 0, ty: 0, t: 0, c: lk === "torch" || lk === "charger" ? "230,242,255" : "255,175,80" });
-    });
+      const c = lk === "torch" || lk === "charger" ? "230,242,255" : "255,175,80";
+      const known = ghosts.find((g) => g.key === o.key);
+      if (known) { if (o.x !== undefined) { known.tx = o.x; known.ty = o.y!; known.t = 1e9; known.c = c; } continue; }
+      const g = el("div", "pwr-ghost", ghostBox); g.textContent = o.label;
+      if (o.x !== undefined) ghosts.push({ el: g, key: o.key, x: o.x, y: o.y!, tx: o.x, ty: o.y!, t: 1e9, c });
+      else ghosts.push({ el: g, key: o.key, x: rnd(60, innerWidth - 60), y: rnd(120, innerHeight - 160), tx: 0, ty: 0, t: 0, c });
+    }
     for (const g of ghosts) {
       g.t -= dt; if (g.t <= 0) { g.tx = rnd(40, innerWidth - 40); g.ty = rnd(100, innerHeight - 160); g.t = rnd(2.5, 5); }
-      if (!lite) { g.x += (g.tx - g.x) * dt * .6; g.y += (g.ty - g.y) * dt * .6; }
+      if (g.t > 1e8) { g.x = g.tx; g.y = g.ty; } // a real visitor's light: liveCursors already glides it
+      else if (!lite) { g.x += (g.tx - g.x) * dt * .6; g.y += (g.ty - g.y) * dt * .6; }
       g.el.style.transform = `translate(${g.x}px,${g.y}px) translate(-50%,24px)`;
       L.push({ x: g.x, y: g.y, r: 80 + jit, s: .6, c: g.c });
     }
@@ -404,7 +415,7 @@ export function mountPower(hooks: FxHooks) {
 
     // keep going while dark, flickering, surging or fading; otherwise sleep
     if (dark || (flick && t < flick.e) || t < surgeEnd || A > .01) raf = requestAnimationFrame(frame);
-    else { ctx.clearRect(0, 0, W, H); held.hidden = true; grab.hidden = true; tray.hidden = true; mosq.hidden = true; }
+    else { ctx.clearRect(0, 0, W, H); held.hidden = true; grab.hidden = true; const ml = (window as unknown as { __lcLight?: { on: boolean } }).__lcLight; if (ml) ml.on = false; tray.hidden = true; mosq.hidden = true; }
   }
   function humStart() {
     if (hum) return;

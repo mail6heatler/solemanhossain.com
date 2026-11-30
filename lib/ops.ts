@@ -19,6 +19,9 @@ export type OpsSettings = {
   alerts: { on: boolean; chat: boolean; comments: boolean; reactions: boolean };
   spam: { on: boolean; perHour: number };
   cleanup: { on: boolean; months: number };
+  /** live cursors (2026-11-30): visitors and the owner see each other's pointers (and lights in load shedding) with their city;
+   *  `owner` shows the owner's own pointer, `phones` shows phone visitors as a dot where they're reading */
+  cursors: { on: boolean; owner: boolean; phones: boolean };
   /** short links: yoursite/<slug> opens <url> (app/[short]/page.tsx) */
   links: { slug: string; url: string }[];
 };
@@ -43,6 +46,7 @@ export const DEFAULT_OPS: OpsSettings = {
   alerts: { on: false, chat: true, comments: true, reactions: false },
   spam: { on: true, perHour: 12 },
   cleanup: { on: false, months: 12 },
+  cursors: { on: true, owner: true, phones: true },
   links: [],
 };
 
@@ -55,6 +59,7 @@ const url = (v: unknown) => (typeof v === "string" && /^(https:\/\/|\/media\/|\/
 export function cleanOps(raw: unknown): OpsSettings {
   const o = obj(raw), d = DEFAULT_OPS;
   const b = obj(o.backups), bin = obj(o.bin), h = obj(o.history), lo = obj(o.lockout), m = obj(o.maintenance), pr = obj(o.private);
+  const cu = obj(o.cursors);
   const sh = obj(o.share), ic = obj(o.icons), al = obj(o.alerts), sp = obj(o.spam), cl = obj(o.cleanup);
   return {
     backups: { on: flag(b.on, d.backups.on), every: b.every === "week" ? "week" : "day", keep: num(b.keep, d.backups.keep, OPS_LIMITS.keepBackups) },
@@ -72,6 +77,7 @@ export function cleanOps(raw: unknown): OpsSettings {
     alerts: { on: flag(al.on, d.alerts.on), chat: flag(al.chat, d.alerts.chat), comments: flag(al.comments, d.alerts.comments), reactions: flag(al.reactions, d.alerts.reactions) },
     spam: { on: flag(sp.on, d.spam.on), perHour: num(sp.perHour, d.spam.perHour, OPS_LIMITS.perHour) },
     cleanup: { on: flag(cl.on, d.cleanup.on), months: num(cl.months, d.cleanup.months, OPS_LIMITS.months) },
+    cursors: { on: flag(cu.on, d.cursors.on), owner: flag(cu.owner, d.cursors.owner), phones: flag(cu.phones, d.cursors.phones) },
     links: cleanLinks(o.links),
   };
 }

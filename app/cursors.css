@@ -1,0 +1,32 @@
+/* Live cursors (components/site/cursorsEngine.ts): other visitors' pointers with their city. One fixed layer over the page and the menu bar,
+   under the phone's bottom bar and the load-shedding dark (z 93), which draws their lights itself. Moved by transform only. */
+.lcr-layer { position: fixed; inset: 0; z-index: 91; pointer-events: none; overflow: hidden; contain: strict; }
+.lcr { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity .3s; }
+.lcr > svg { display: block; filter: none; }
+.lcr-tag { position: absolute; left: 16px; top: 18px; white-space: nowrap; font: 700 11.5px/1 system-ui, sans-serif; color: var(--bg); background: var(--fg);
+  padding: 4px 8px 4px 7px; border-radius: 999px; border: 2px solid var(--c); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.lcr.own .lcr-tag { border-width: 2.5px; }
+/* waiting at the screen's edge: the arrow points the way, the name sits inside */
+.lcr.up > svg { transform: rotate(0deg); }
+.lcr.up .lcr-tag::before { content: "↑ "; }
+.lcr.down > svg { transform: rotate(180deg); }
+.lcr.down .lcr-tag { top: -22px; }
+.lcr.down .lcr-tag::before { content: "↓ "; }
+.lcr.up, .lcr.down { opacity: .75; }
+/* a phone: a dot on the right edge where they're reading */
+.lcr.ph > svg { display: none; }
+.lcr.ph::before { content: ""; position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent); }
+.lcr.ph .lcr-tag { left: auto; right: 12px; top: -10px; }
+.lcr.ph.down .lcr-tag { top: -26px; }
+
+/* "👀 2 others here · Hide mine" */
+.lcr-pill { position: fixed; z-index: 91; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+  padding: 5px 6px 5px 12px; border-radius: 999px; background: var(--card); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+  font: 600 12px/1.2 system-ui, sans-serif; white-space: nowrap; }
+.lcr-pill.bb { bottom: calc(78px + env(safe-area-inset-bottom)); }
+.lcr-pill[hidden] { display: none; }
+.lcr-hide { background: none; border: 1px solid var(--line); color: var(--fg); border-radius: 999px; padding: 3px 9px; font: inherit; cursor: pointer; }
+.lcr-hide:hover { border-color: var(--mint); }
+.lcr-hide:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+.lcr[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .lcr { transition: none; } }

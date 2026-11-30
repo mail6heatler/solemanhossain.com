@@ -175,6 +175,8 @@ export const SCHEMA = [
   // spam words, blocked visitors) never go in the settings document, which pages can show; backups, the recycle bin, settings history,
   // the login history and signed-in devices each have a table.
   `CREATE TABLE IF NOT EXISTS secrets (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')`,
+  // live cursors (app/api/cursors): one row per open page, its last ~2.5 s of pointer samples in server time
+  `CREATE TABLE IF NOT EXISTS cursors (id TEXT PRIMARY KEY, page TEXT NOT NULL DEFAULT '/', city TEXT NOT NULL DEFAULT '', cc TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'mouse', owner BOOLEAN NOT NULL DEFAULT false, light TEXT NOT NULL DEFAULT '', pts TEXT NOT NULL DEFAULT '[]', at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
   `CREATE TABLE IF NOT EXISTS backups (id SERIAL PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), kind TEXT NOT NULL DEFAULT 'auto', size INT NOT NULL DEFAULT 0, summary TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '')`,
   `CREATE TABLE IF NOT EXISTS bin (id SERIAL PRIMARY KEY, kind TEXT NOT NULL, label TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '', deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
   `CREATE TABLE IF NOT EXISTS settings_history (id SERIAL PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), label TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '')`,

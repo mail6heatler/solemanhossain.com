@@ -354,6 +354,13 @@ export function VisitorsTab({ week, bot, chat, words, blocked }: { week: number;
     <Card title="Your own visits" icon="user-check" k="countMe" flag={{ value: ops.countMe, set: (v) => set("countMe", v) }} onLabel="Counted" offLabel="Not counted">
       <div className="hint">{week} visitors in the last 7 days{ops.countMe ? ", including you." : ". Browsers you've signed in to the dashboard on aren't counted as visitors or as people here now."}</div>
     </Card>
+    <Card title="Live cursors" icon="pointer" k="cursors" flag={{ value: ops.cursors.on, set: (v) => set("cursors", { on: v }) }} onLabel="Showing" offLabel="Hidden">
+      <div className="hint">Everyone on the same page sees the others&apos; pointers moving, with their city (Dhaka, Chattogram… or their country), about a second and a half behind. In load shedding their pointer is the light they hold. Visitors can hide their own with the &quot;Hide mine&quot; button that shows while someone else is there. The city comes from their internet connection, so phones on mobile data often show as Dhaka.</div>
+      <div className="stu-switches ops-sub">
+        <Sw checked={ops.cursors.owner} onChange={(v) => set("cursors", { owner: v })}>Show my own pointer to visitors, with my name and a crown 👑 (only while I&apos;m signed in on that browser)</Sw>
+        <Sw checked={ops.cursors.phones} onChange={(v) => set("cursors", { phones: v })}>Show phone visitors as a dot on the right edge, where they&apos;re reading</Sw>
+      </div>
+    </Card>
     <Card title="Phone alerts on Telegram" icon="brand-telegram" k="alerts" flag={{ value: ops.alerts.on, set: (v) => set("alerts", { on: v }) }} state={<span className={`ops-count${bot && chat ? " on" : ""}`}>{bot && chat ? "Connected" : bot ? "Half way" : "Not connected"}</span>}>
       <div className="stu-switches ops-sub">
         <Sw checked={ops.alerts.chat} onChange={(v) => set("alerts", { chat: v })}>When someone writes in the chat</Sw>

@@ -11,6 +11,7 @@ import HangingBanner from "./HangingBanner";
 import Mascot from "./Mascot";
 import PopNews from "./PopNews";
 import PowerCut from "./PowerCut";
+import LiveCursors from "./LiveCursors";
 import FitScreens from "./FitScreens";
 import { FAN_THEMES, THEME_CREDITS } from "@/lib/themeCredits";
 import { Nav } from "./SiteNav";
@@ -107,6 +108,8 @@ export function SiteShell({ settings, sections, onHome, children }:
       <PopNews cfg={settings.popnews} timezone={settings.timezone} onHome={onHome} />
       {/* load-shedding mode (lib/power.ts): it checks the Power Station's switchboard and darkens what's cut */}
       <PowerCut onHome={onHome} />
+      {/* live cursors (Settings → Visitors): everyone on a page sees the others' pointers with their city */}
+      <LiveCursors on={settings.ops.cursors.on} nick={settings.nickname || settings.fullName || "Owner"} />
       {bbar && <BottomBar sections={sections.filter((s) => !settings.menu.hidden.includes(s.slug))} onHome={onHome} />}
       {(phone === "orb" || phone === "sheet") && <PhoneMenu kind={phone} links={[{ href: onHome ? "#hero" : "/", label: "Home", emoji: "🏠" }, ...menuLinks]} />}
       {(settings.ops.maintenance.on || settings.ops.private.on) && <SiteGate ops={settings.ops} name={settings.nickname || settings.fullName} />}
