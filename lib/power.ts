@@ -45,7 +45,7 @@ export type PowerCfg = {
   surgeAt: number;
   /** the visitor's side */
   tray: LightKey[]; candleMin: number; matches: number;
-  /** the light tray shows to visitors (they can still hide and show it themselves); off, they keep the first light */
+  /** the light tray shows to visitors only when the owner allows it (off by default since 2026-11-30); off, they keep the first light */
   trayOn: boolean;
   others: boolean; charger: boolean; wifi: boolean; ase: "always" | "cuts" | "off"; mz: boolean; react: boolean;
   /** Mini Shourobh's lines, one per line (one is picked each time) */
@@ -59,7 +59,7 @@ export const DEFAULT_POWER: PowerCfg = {
   gen: false, ips: "",
   schedOn: false, sched: [{ t: "21:00", m: 15, d: "Daily" }],
   surgeAt: 0,
-  tray: [...LIGHT_KEYS], candleMin: 30, matches: 10, trayOn: true,
+  tray: [...LIGHT_KEYS], candleMin: 30, matches: 10, trayOn: false,
   others: true, charger: true, wifi: true, ase: "always", mz: true, react: true,
   cutLines: "Uh oh… current gelo? 🕯️\nArey! Load shedding again 😩\nWho turned off the lights?! 😱",
   backLines: "Current eshe gese! 🎉\nLights are back! 🙌",

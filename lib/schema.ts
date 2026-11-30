@@ -224,6 +224,9 @@ export const SCHEMA = [
   `WITH first AS (INSERT INTO done_once (key) VALUES ('g7-comments-on') ON CONFLICT DO NOTHING RETURNING key)
    UPDATE items SET talk = ((CASE WHEN talk LIKE '{%' THEN talk::jsonb ELSE '{}'::jsonb END) || '{"comments": true}'::jsonb)::text
    WHERE section_id IN (SELECT id FROM sections WHERE slug = 'life') AND EXISTS (SELECT 1 FROM first)`,
+  // 2026-11-30: the owner wants the load-shedding light tray hidden from visitors unless they press Show on the Power Station.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('power-tray-off') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE secrets SET value = ((value::jsonb) || '{"trayOn": false}'::jsonb)::text WHERE key = 'power' AND value LIKE '{%' AND EXISTS (SELECT 1 FROM first)`,
   // 2026-11-19: the owner asked for the hero photo back where it hung (it had been dragged up past the top edge in the editor).
   `WITH first AS (INSERT INTO done_once (key) VALUES ('hero-photo-reset') ON CONFLICT DO NOTHING RETURNING key)
    UPDATE settings SET data = (data::jsonb #- '{heroDesign,parts,photo}')::text WHERE data LIKE '{%' AND EXISTS (SELECT 1 FROM first)`,
