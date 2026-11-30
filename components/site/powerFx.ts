@@ -156,9 +156,46 @@ export function mountPower(hooks: FxHooks) {
   }
 
   // ----- pointer: the light follows the mouse or the finger -----
-  const move = (e: PointerEvent) => { P.x = e.clientX; P.y = e.clientY; };
+  // A mouse moves it directly. A finger picks it up instead: a touch on the light (.pwr-grab, touch-action: none, so the page
+  // doesn't scroll) drags it, gliding on real time to just above the finger so the finger doesn't cover it; a touch anywhere
+  // else scrolls the page as usual and leaves the light where it is. A tap on the light without moving passes to what's under it.
+  const T = { x: P.x, y: P.y };
+  const move = (e: PointerEvent) => { if (e.pointerType === "touch") return; P.x = T.x = e.clientX; P.y = T.y = e.clientY; };
   document.addEventListener("pointermove", move, { passive: true });
   document.addEventListener("pointerdown", move, { passive: true });
+  const touchy = matchMedia("(pointer: coarse)").matches;
+  const grab = el("div", "pwr-grab"); grab.hidden = true; grab.setAttribute("aria-hidden", "true");
+  let tipSeen = false; try { tipSeen = sessionStorage.getItem("lc_pw_grab") === "1"; } catch { /* */ }
+  if (!tipSeen) grab.innerHTML = `<span class="pwr-grab-tip">✋ Hold &amp; drag the light</span>`;
+  const LIFT = 58;
+  let dragId = -1, sx = 0, sy = 0, moved = false;
+  const fit = (x: number, y: number) => { T.x = clamp(x, 8, innerWidth - 8); T.y = clamp(y, 8, innerHeight - 8); };
+  grab.addEventListener("pointerdown", (e) => {
+    if (dragId !== -1) return;
+    dragId = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+    try { grab.setPointerCapture(e.pointerId); } catch { /* */ }
+    grab.classList.add("on");
+  });
+  grab.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== dragId) return;
+    if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) > 6) {
+      moved = true;
+      if (!tipSeen) { tipSeen = true; grab.querySelector(".pwr-grab-tip")?.remove(); try { sessionStorage.setItem("lc_pw_grab", "1"); } catch { /* */ } }
+    }
+    if (moved) fit(e.clientX, e.clientY - LIFT);
+  });
+  const drop = (e: PointerEvent) => {
+    if (e.pointerId !== dragId) return;
+    dragId = -1; grab.classList.remove("on");
+    if (moved || e.type !== "pointerup") return;
+    // a plain tap: hand it to what's under the light
+    grab.hidden = true;
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    grab.hidden = false;
+    under?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, clientX: e.clientX, clientY: e.clientY }));
+  };
+  grab.addEventListener("pointerup", drop);
+  grab.addEventListener("pointercancel", drop);
   // a click that leaves a candle or catches a firefly doesn't also open what's under it
   const onClick = (e: MouseEvent) => {
     if (!S?.dark || tray.contains(e.target as Node)) return;
@@ -225,11 +262,19 @@ export function mountPower(hooks: FxHooks) {
     const L: Light[] = [];
     const show = dark && S.cfg.tray.includes(light);
     held.hidden = !show;
+    grab.hidden = !show || !touchy;
+    // glide toward where the finger wants it (real time, so it's the same on a slow phone)
+    if (T.x !== P.x || T.y !== P.y) {
+      const k = 1 - Math.exp(-dt * 26);
+      P.x += (T.x - P.x) * k; P.y += (T.y - P.y) * k;
+      if (Math.abs(T.x - P.x) < .3 && Math.abs(T.y - P.y) < .3) { P.x = T.x; P.y = T.y; }
+    }
     tray.hidden = !dark || !S.cfg.trayOn;
     mosq.hidden = !dark || lite;
     const jit = lite ? 0 : (Math.sin(t / 47) + Math.sin(t / 23) * .6) * 3;
     if (show) {
       held.style.transform = `translate(${P.x}px,${P.y}px)`;
+      if (touchy) grab.style.transform = `translate(${P.x}px,${P.y}px)`;
       const pp = parts;
       if (light === "candle") {
         const alive = !candleOut && candleLife > 0;
@@ -359,7 +404,7 @@ export function mountPower(hooks: FxHooks) {
 
     // keep going while dark, flickering, surging or fading; otherwise sleep
     if (dark || (flick && t < flick.e) || t < surgeEnd || A > .01) raf = requestAnimationFrame(frame);
-    else { ctx.clearRect(0, 0, W, H); held.hidden = true; tray.hidden = true; mosq.hidden = true; }
+    else { ctx.clearRect(0, 0, W, H); held.hidden = true; grab.hidden = true; tray.hidden = true; mosq.hidden = true; }
   }
   function humStart() {
     if (hum) return;
@@ -398,7 +443,7 @@ export function mountPower(hooks: FxHooks) {
       cancelAnimationFrame(raf); humStop();
       document.removeEventListener("pointermove", move); document.removeEventListener("pointerdown", move); document.removeEventListener("click", onClick, true);
       removeEventListener("resize", resize);
-      [cv, held, ghostBox, pins, mosq, tray].forEach((e) => e.remove());
+      [cv, held, grab, ghostBox, pins, mosq, tray].forEach((e) => e.remove());
     },
   };
 }

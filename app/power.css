@@ -3,6 +3,19 @@
    phone's bottom bar (z-index 93); the tray, the pill, the question and the notes sit above it. */
 .pwr-dark { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 93; pointer-events: none; }
 .pwr-held { position: fixed; left: 0; top: 0; z-index: 94; pointer-events: none; will-change: transform; }
+/* phones: the handle over the light; a finger on it drags the light, anywhere else scrolls */
+.pwr-grab { position: fixed; left: -46px; top: -46px; width: 92px; height: 92px; border-radius: 50%; z-index: 94; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; will-change: transform; }
+.pwr-grab::after { content: ""; position: absolute; inset: 16px; border-radius: 50%; border: 1.5px dashed rgba(255, 210, 140, .55); opacity: .7; animation: pwr-ring 2.4s ease-in-out infinite; }
+.pwr-grab.on::after { inset: 4px; border-style: solid; border-color: rgba(255, 220, 160, .8); opacity: 1; animation: none; }
+@keyframes pwr-ring { 50% { transform: scale(1.12); opacity: .25; } }
+.pwr-grab-tip { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font: 700 12px system-ui, sans-serif; color: #ffe2b0; background: rgba(26, 18, 10, .88); border: 1px solid rgba(255, 200, 120, .4); border-radius: 999px; padding: 4px 10px;
+  animation: pwr-tip 7s ease forwards; }
+@keyframes pwr-tip { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+html.scrolling .pwr-grab::after { animation-play-state: paused; }
+html.lite .pwr-grab::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pwr-grab::after { animation: none; } }
 .pwr-held svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
 .pwr-pins { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 94; pointer-events: none; }
 .pwr-pin { position: absolute; width: 22px; height: 54px; margin: -14px 0 0 -11px; animation: pwr-in .4s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 50% 100%; }
