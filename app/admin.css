@@ -62,7 +62,88 @@ html.adm-sorting, html.adm-sorting * { cursor: grabbing !important; user-select:
 .adm-item .badge { margin-left: auto; background: #e8767e; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 99px; }
 .adm-item.on .badge { background: #1a1a1a; color: var(--mint); }
 .adm-item.hidden-sec { opacity: .55; }
-.adm-divider { height: .5px; background: rgba(255,255,255,.08); margin: 10px 4px; }
+/* a divider: its line, a group name if the owner gave one, and its ⋯ on hover (NavMenu.tsx); the same 21px it always took */
+.adm-divider { position: relative; display: flex; align-items: center; gap: 8px; min-height: 21px; margin: 0 4px; }
+.adm-divider::after { content: ""; flex: 1; height: .5px; background: rgba(255,255,255,.08); }
+.adm-divider > span { padding-left: 7px; max-width: 78%; font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #77736d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-divider.named { min-height: 28px; margin-top: 4px; }
+.adm-divider.gone { min-height: 6px; }
+.adm-divider.gone::after { display: none; }
+.adm-divider > .adm-more { right: 0; width: 20px; height: 20px; background: var(--side-bg); box-shadow: 0 0 0 .5px rgba(255,255,255,.14); }
+.adm-divider:hover > .adm-more, .adm-divider.menu-open > .adm-more { opacity: 1; }
+
+/* each link's row: the link and its ⋯ button, which shows on hover, while its menu is open, and on the open page on touch screens */
+.adm-li { position: relative; }
+.adm-lbl { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.adm-emo { flex-shrink: 0; width: 16px; font-size: 14.5px; line-height: 1; text-align: center; }
+.adm-item .pinmark { font-size: 11px !important; opacity: .55; }
+.adm-item.on i[data-c="white"], .adm-item.on i[data-c="yellow"] { color: inherit !important; }
+.adm-li .grip { right: 32px; }
+.adm-more { position: absolute; right: 4px; top: calc(50% - 1px); transform: translateY(-50%); width: 24px; height: 24px; padding: 0; border: 0; border-radius: 99px; display: grid; place-items: center;
+  background: rgba(255,255,255,.08); color: #e8e5e0; cursor: pointer; opacity: 0; transition: opacity .15s, background .15s; }
+.adm-more i { font-size: 14px; }
+.adm-more:hover { background: rgba(255,255,255,.2); }
+.adm-li:hover > .adm-more, .adm-li.menu-open > .adm-more, .adm-more:focus-visible { opacity: 1; }
+.adm-li.on > .adm-more { background: rgba(0,0,0,.12); color: #1a1a1a; }
+.adm-li:hover > .adm-item, .adm-li.menu-open > .adm-item, .adm-li:focus-within > .adm-item { padding-right: 52px; }
+.adm-nav.sorting .adm-more { opacity: 0 !important; }
+@media (hover: none) {
+  .adm-li.on > .adm-more { opacity: 1; }
+  .adm-li.on > .adm-item { padding-right: 34px; }
+}
+.adm-pinned { margin-bottom: 4px; padding-bottom: 4px; border-bottom: .5px dashed rgba(255,255,255,.12); }
+/* links hidden from the menu, in a drawer at its foot; the eye puts one back */
+.adm-hiddenbox { margin: 8px 0 2px; }
+.adm-hiddenbox > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 99px; font-size: 11px; font-weight: 600; color: #8a8680; cursor: pointer; }
+.adm-hiddenbox > summary::-webkit-details-marker { display: none; }
+.adm-hiddenbox > summary::after { content: "▾"; margin-left: auto; transition: transform .15s; }
+.adm-hiddenbox[open] > summary::after { transform: rotate(180deg); }
+.adm-hiddenbox > summary:hover { background: rgba(255,255,255,.06); color: #e8e5e0; }
+.adm-li.hid > .adm-item { opacity: .6; padding-right: 34px; }
+.adm-li.hid > .adm-more { opacity: .85; }
+
+/* the ⋯ menu, rename, the logo palette (NavMenu.tsx): portalled into .adm, so it has the dashboard theme's colours */
+.adm-pop { position: fixed; z-index: 1100; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; overscroll-behavior: contain; padding: 6px;
+  background: var(--card-bg); color: var(--text-strong); border: .5px solid var(--card-border); border-radius: 14px; box-shadow: 0 18px 44px rgba(0,0,0,.28); font-size: 12.5px; animation: adm-pop-in .14s ease-out; }
+@keyframes adm-pop-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.adm-pop hr { border: 0; border-top: .5px solid var(--card-border); margin: 5px 4px; }
+.adm-pop-list { min-width: 222px; display: flex; flex-direction: column; }
+.adm-pop-list > button, .adm-pop-list > a { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.adm-pop-list > button:hover, .adm-pop-list > a:hover, .adm-pop-list > button:focus-visible, .adm-pop-list > a:focus-visible { background: var(--chip-bg); outline: none; }
+.adm-pop-list > button > i, .adm-pop-list > a > i { font-size: 16px; color: var(--icon); }
+.adm-pop-list > .danger, .adm-pop-list > .danger > i { color: var(--danger); }
+.adm-pop-h { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px 8px; font-size: 12px; font-weight: 700; color: var(--text-soft); }
+.adm-pop-h > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-pop-h > i { font-size: 16px; }
+.adm-pop-back { flex-shrink: 0; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 99px; display: grid; place-items: center; background: var(--chip-bg); color: inherit; cursor: pointer; }
+.adm-pop-form { width: 284px; max-width: 100%; display: flex; flex-direction: column; gap: 9px; padding: 0 4px 4px; }
+.adm-pop-form .inp { width: 100%; }
+.adm-pop-tick { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; cursor: pointer; }
+.adm-pop-tick input { margin-top: 2px; accent-color: var(--icon); }
+.adm-pop-tick small { display: block; margin-top: 2px; font-size: 10.5px; color: var(--text-faint); }
+.adm-pop-btns { display: flex; align-items: center; gap: 6px; padding-top: 4px; }
+.adm-pop-logo { width: 316px; max-width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.adm-pop-logo > .adm-pop-btns { padding: 2px 6px 4px; }
+.adm-pop-colors { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px; }
+.adm-pop-colors button { width: 23px; height: 23px; padding: 0; border: 2px solid transparent; border-radius: 99px; display: grid; place-items: center; background: var(--chip-bg); color: var(--text-muted); box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); cursor: pointer; }
+.adm-pop-colors button i { font-size: 13px; }
+.adm-pop-colors button.on { border-color: var(--text-strong); }
+.adm-pop-tabs { display: flex; gap: 4px; padding: 0 6px; }
+.adm-pop-tabs button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px; border: .5px solid var(--card-border); border-radius: 99px; background: none; color: var(--text-soft); font: 600 11.5px/1.2 inherit; cursor: pointer; }
+.adm-pop-tabs button.on { background: var(--mint); color: #1a1a1a; border-color: transparent; }
+.adm-pop-search { display: flex; align-items: center; gap: 6px; margin: 0 6px; padding: 6px 10px; border: .5px solid var(--input-border); border-radius: 99px; background: var(--input-bg); color: var(--text-muted); }
+.adm-pop-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--text-strong); font: inherit; }
+.adm-pop-grid-wrap { max-height: min(300px, 46vh); overflow-y: auto; overscroll-behavior: contain; padding: 0 4px; }
+.adm-pop-gh { padding: 8px 4px 4px; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); }
+.adm-pop-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.adm-pop-grid button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 8px; display: grid; place-items: center; background: none; color: var(--text-soft); cursor: pointer; }
+.adm-pop-grid button i { font-size: 18px; }
+.adm-pop-grid.emo button { font-size: 18px; line-height: 1; }
+.adm-pop-grid button:hover { background: var(--chip-bg); }
+.adm-pop-grid button.on { background: var(--chip-bg); box-shadow: inset 0 0 0 1.5px var(--icon); }
+.adm-pop-none { padding: 14px 6px; text-align: center; font-size: 12px; color: var(--text-faint); }
+.adm-pop-own { display: flex; gap: 6px; padding: 4px 0 2px; }
+.adm-pop-own .inp { flex: 1; min-width: 0; }
 .adm-owner { border-top: .5px solid rgba(255,255,255,.08); padding-top: 8px; margin-top: 6px; }
 .adm-owner a { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 12px; text-decoration: none; transition: background .15s; }
 .adm-owner a:hover, .adm-owner a.on { background: rgba(126,232,162,.12); }
@@ -265,6 +346,11 @@ details.c[open] > summary .ti-chevron-down { transform: rotate(180deg); }
   .adm-logo { padding-bottom: 10px; }
   .adm-nav { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 4px; flex: none; }
   .adm-nav .adm-item { flex-shrink: 0; margin: 0; }
+  .adm-li { flex-shrink: 0; }
+  .adm-li > .adm-more { top: 50%; }
+  .adm-pinned { display: contents; }
+  .adm-hiddenbox { flex-shrink: 0; margin: 0; }
+  .adm-hiddenbox[open] { display: flex; align-items: center; gap: 4px; }
   .adm-divider, .adm-owner { display: none; }
   .adm-main { height: auto; overflow: visible; }
   .adm-top { padding: 10px 14px; position: sticky; top: 0; z-index: 40; }

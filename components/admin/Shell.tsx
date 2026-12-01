@@ -3,6 +3,9 @@ import { messageAction } from "@/app/actions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import SideNav, { DIV, SideSizer, type NavLink } from "./SideNav";
+import { NavLogo } from "./NavMenu";
+import { saveNavLook } from "@/app/actions";
+import { NAV_LOCKED, type NavLooks } from "@/lib/adminNav";
 
 /* the dashboard's themes (app/adminThemes.css): Classic light or dark, Glass Aurora and Bento Bold, each with colour sets */
 type LookT = "light" | "dark" | "aurora" | "bento";
@@ -17,12 +20,12 @@ const LOOKS: { t: LookT; name: string; desc: string; pv: string; sets?: [string,
 ];
 const readLook = (): Look => { const h = document.documentElement, t = h.getAttribute("data-adm") as LookT | null; return { t: t && LOOKS.some((l) => l.t === t) ? t : "aurora", v: Number(h.getAttribute("data-adm-v")) || 0 }; };
 
-type NavSection = { id: number; code: string; title: string; nav_label: string; visible: boolean; icon: string };
+type NavSection = { id: number; code: string; slug: string; title: string; nav_label: string; visible: boolean; icon: string };
 type Notif = { key: string; name: string; body: string; when: string; href: string; icon: string };
 
 
-export default function Shell({ sections, unread, notifs, owner, navOrder, children }: {
-  sections: NavSection[]; unread: number; notifs: Notif[]; navOrder: string[];
+export default function Shell({ sections, unread, notifs, owner, navOrder, navLook, binOn, children }: {
+  sections: NavSection[]; unread: number; notifs: Notif[]; navOrder: string[]; navLook: NavLooks; binOn: boolean;
   owner: { name: string; initials: string; avatar: string }; children: React.ReactNode;
 }) {
   const path = usePathname();
@@ -78,24 +81,44 @@ export default function Shell({ sections, unread, notifs, owner, navOrder, child
     return () => mo.disconnect();
   }, []);
 
+  // the owner's own names, logos and colours for the menu's links (NavMenu.tsx): kept here so the search and the page's title use them too;
+  // saved one after another, each sending the newest, so quick clicks in the palette can't arrive out of order
+  const [looks, setLooks] = useState<NavLooks>(navLook);
+  const looksRef = useRef(looks), saving = useRef(0), chain = useRef<Promise<boolean>>(Promise.resolve(true));
+  const lookSig = JSON.stringify(navLook);
+  useEffect(() => { if (!saving.current) { looksRef.current = navLook; setLooks(navLook); } }, [lookSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const changeLooks = (next: NavLooks) => {
+    looksRef.current = next; setLooks(next); saving.current++;
+    const p = chain.current.then(async () => {
+      try { return (await saveNavLook(looksRef.current)).ok; } catch { return false; } finally { saving.current--; }
+    });
+    chain.current = p;
+    return p;
+  };
+
   const links = useMemo((): NavLink[] => [
-    { href: "/admin", label: "Overview", icon: "layout-dashboard" },
-    { href: "/admin/menu", label: "Menu bar", icon: "layout-navbar" },
-    { href: "/admin/hero", label: "G0 · Hero", icon: "home" },
-    ...sections.map((s) => ({ href: `/admin/s/${s.id}`, label: `${s.code ? s.code + " · " : ""}${(s.nav_label || s.title).toLowerCase()}`, icon: s.icon, hidden: !s.visible })),
-    { href: "/admin/footer", label: "Footer", icon: "layout-bottombar" },
+    { href: "/admin", label: "Overview", icon: "layout-dashboard", site: "/" },
+    { href: "/admin/menu", label: "Menu bar", icon: "layout-navbar", site: "/" },
+    { href: "/admin/hero", label: "G0 · Hero", icon: "home", site: "/" },
+    ...sections.map((s) => ({ href: `/admin/s/${s.id}`, label: `${s.code ? s.code + " · " : ""}${(s.nav_label || s.title).toLowerCase()}`, icon: s.icon, hidden: !s.visible,
+      sec: { id: s.id, visible: s.visible }, site: s.visible ? `/#${s.slug}` : `/s/${s.slug}` })),
+    { href: "/admin/footer", label: "Footer", icon: "layout-bottombar", site: "/" },
     { href: "/admin/inbox", label: "Inbox", icon: "inbox", badge: unread },
-    { href: "/admin/banner", label: "Hanging banner", icon: "speakerphone" },
-    { href: "/admin/mascot", label: "Mascot", icon: "mood-happy" },
-    { href: "/admin/launch", label: "Launch screen", icon: "rocket" },
-    { href: "/admin/popnews", label: "Pop-up news", icon: "news" },
+    { href: "/admin/banner", label: "Hanging banner", icon: "speakerphone", site: "/" },
+    { href: "/admin/mascot", label: "Mascot", icon: "mood-happy", site: "/" },
+    { href: "/admin/launch", label: "Launch screen", icon: "rocket", site: "/?launch=random" },
+    { href: "/admin/popnews", label: "Pop-up news", icon: "news", site: "/?pop=show" },
     { href: "/admin/power", label: "Power Station", icon: "bolt" },
     { href: "/admin/cardbar", label: "Card buttons", icon: "cards" },
     { href: "/admin/content", label: "Content sizes", icon: "adjustments" },
     { href: "/admin/appearance", label: "Appearance", icon: "palette" },
     { href: "/admin/themes", label: "Theme pictures", icon: "photo" },
     { href: "/admin/settings", label: "Settings", icon: "settings" },
-  ], [sections, unread]);
+  ].map((l): NavLink => {
+    const lk = looks[l.href], base = { label: l.label, icon: l.icon };
+    if (!lk || l.href === "/admin/settings") return { ...l, base };
+    return { ...l, base, label: lk.label || l.label, icon: lk.icon || l.icon, emoji: lk.icon ? undefined : lk.emoji, color: lk.color };
+  }), [sections, unread, looks]);
 
   // the menu's usual order, in three groups (the owner can drag any link anywhere: SideNav.tsx); Settings stays last, shown there on phones only
   const def = useMemo(() => {
@@ -136,7 +159,7 @@ export default function Shell({ sections, unread, notifs, owner, navOrder, child
             <span className="sq">{owner.initials.slice(0, 1) || "✦"}</span>
             <span><b>{owner.name.split(" ")[0] || "My"} admin</b><small>{sections.length} sections</small></span>
           </a>
-          <SideNav links={links} def={def} saved={navOrder} isOn={isOn}
+          <SideNav links={links} def={def} saved={navOrder} isOn={isOn} looks={looks} onLooks={changeLooks} locked={NAV_LOCKED} binOn={binOn}
             tail={<span className="mobile-only-settings">{links.slice(-1).map((l) => <A key={l.href} l={l} on={isOn(l.href)} />)}</span>} />
           <div className="adm-owner">
             <a href="/admin/settings" className={isOn("/admin/settings") ? "on" : ""}>
@@ -166,7 +189,7 @@ export default function Shell({ sections, unread, notifs, owner, navOrder, child
                 {results.length > 0 && (
                   <div className="adm-search-results">
                     {results.map((r, i) => (
-                      <a key={r.href} href={r.href} className={i === sel ? "sel" : ""}><i className={`ti ti-${r.icon}`} />{r.label}<small>↵</small></a>
+                      <a key={r.href} href={r.href} className={i === sel ? "sel" : ""}><NavLogo l={r} />{r.label}{looks[r.href]?.hidden && <i className="ti ti-eye-off" title="Hidden from the menu" style={{ fontSize: 12, opacity: .6 }} />}<small>↵</small></a>
                     ))}
                   </div>
                 )}

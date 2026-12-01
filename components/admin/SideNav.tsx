@@ -1,6 +1,10 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { saveAdminNav } from "@/app/actions";
+import { useRouter } from "next/navigation";
+import { deleteSectionFromMenu, renameSectionOnSite, saveAdminNav, setSectionVisible } from "@/app/actions";
+import { copySection } from "@/app/toolActions";
+import type { NavLook, NavLooks } from "@/lib/adminNav";
+import NavMenu, { NavLogo, type Anchor, type MenuActs, type MenuTarget } from "./NavMenu";
 
 /*
  * The dashboard's left menu, arranged by the owner (2026-11-28, the owner asked): any page's link can be dragged anywhere in the menu,
@@ -11,8 +15,19 @@ import { saveAdminNav } from "@/app/actions";
  * SideSizer is the handle on the menu's right edge: dragging it makes the menu wider or narrower, and everything in it (logo, words, icons)
  * grows or shrinks with it (`--side-w`, `--side-z` on <html>, kept per device in localStorage `lc_admin_side` and set before the first
  * paint by the dashboard layout's script).
+ * Each link also has a ⋯ button (and a right-click) for its own name, logo and colour, pinning, hiding from the menu and, for a section,
+ * the site's switches, duplicating and deleting (NavMenu.tsx, settings.adminNavLook). Pinned links sit above the rest, hidden ones in
+ * the Hidden drawer at the foot; only the main list is draggable (`data-k`), and every row that has a menu carries `data-m`.
  */
-export type NavLink = { href: string; label: string; icon: string; hidden?: boolean; badge?: number };
+export type NavLink = {
+  href: string; label: string; icon: string; emoji?: string; color?: string; hidden?: boolean; badge?: number;
+  /** how the dashboard names it, before the owner's own name and logo */
+  base?: { label: string; icon: string };
+  /** a section: its id and whether visitors see it */
+  sec?: { id: number; visible: boolean };
+  /** where it is on the site, for Open on site */
+  site?: string;
+};
 export const DIV = "|";
 
 /** the saved order applied to today's pages: unknown or repeated ones dropped, the dividers kept to the usual number, missing ones put after their usual neighbour */
@@ -41,8 +56,14 @@ function indexOf(order: string[], key: string) {
   return -1;
 }
 
-export default function SideNav({ links, def, saved, isOn, tail }: { links: NavLink[]; def: string[]; saved: string[]; isOn: (href: string) => boolean; tail?: React.ReactNode }) {
+export default function SideNav({ links, def, saved, isOn, tail, looks, onLooks, locked, binOn }: {
+  links: NavLink[]; def: string[]; saved: string[]; isOn: (href: string) => boolean; tail?: React.ReactNode;
+  looks: NavLooks; onLooks: (next: NavLooks) => Promise<boolean>; locked: string[]; binOn: boolean;
+}) {
   const byHref = new Map(links.map((l) => [l.href, l]));
+  const router = useRouter();
+  const [menu, setMenu] = useState<{ k: string; anchor: Anchor } | null>(null);
+  const looksRef = useRef(looks); looksRef.current = looks;
   const [order, setOrder] = useState(() => arrange(saved, def));
   const [dragK, setDragK] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -78,8 +99,10 @@ export default function SideNav({ links, def, saved, isOn, tail }: { links: NavL
 
   function down(e: React.PointerEvent) {
     if (e.button !== 0 || busy.current) return;
-    const el = (e.target as Element).closest<HTMLElement>(".adm-item[data-k]"), nav = navRef.current;
-    if (!el || !nav) return;
+    if ((e.target as Element).closest(".adm-more, input, button")) return;
+    const el = (e.target as Element).closest<HTMLElement>(".adm-li[data-k]"), nav = navRef.current;
+    const face = el?.querySelector<HTMLElement>(".adm-item");
+    if (!el || !nav || !face) return;
     const k = el.dataset.k as string, id = e.pointerId, touch = e.pointerType !== "mouse", sx = e.clientX, sy = e.clientY, from = orderRef.current;
     const navCs = getComputedStyle(nav), row = navCs.display === "flex" && navCs.flexDirection.startsWith("row");
     let live = false, timer = 0, raf = 0, ghost: HTMLElement | null = null, ox = 0, oy = 0, z = 1, x = sx, y = sy;
@@ -87,10 +110,11 @@ export default function SideNav({ links, def, saved, isOn, tail }: { links: NavL
     const paintGhost = () => { if (ghost) ghost.style.transform = `translate(${x - ox}px, ${y - oy}px) scale(${z}) rotate(-1.5deg)`; };
     const begin = () => {
       live = true; busy.current = true;
-      const r = el.getBoundingClientRect();
-      z = el.offsetWidth ? r.width / el.offsetWidth : 1; ox = x - r.left; oy = y - r.top;
-      ghost = el.cloneNode(true) as HTMLElement;
-      ghost.classList.add("adm-ghost"); ghost.removeAttribute("data-k"); ghost.style.width = `${el.offsetWidth}px`;
+      setMenu(null);
+      const r = face.getBoundingClientRect();
+      z = face.offsetWidth ? r.width / face.offsetWidth : 1; ox = x - r.left; oy = y - r.top;
+      ghost = face.cloneNode(true) as HTMLElement;
+      ghost.classList.add("adm-ghost"); ghost.style.width = `${face.offsetWidth}px`;
       (el.closest(".adm") || document.body).appendChild(ghost);
       paintGhost();
       document.documentElement.classList.add("adm-sorting");
@@ -161,35 +185,145 @@ export default function SideNav({ links, def, saved, isOn, tail }: { links: NavL
     if (touch) timer = window.setTimeout(begin, 380);
   }
 
+  // ---------- the owner's own names, logos, pins and hidden links (NavMenu.tsx) ----------
+  const putLook = (k: string, patch: NavLook | null) => {
+    const cur = { ...(looksRef.current[k] || {}), ...(patch || {}) } as Record<string, unknown>;
+    for (const f of Object.keys(cur)) if (cur[f] === "" || cur[f] === false || cur[f] == null) delete cur[f];
+    const next = { ...looksRef.current };
+    if (!patch || !Object.keys(cur).length) delete next[k]; else next[k] = cur as NavLook;
+    looksRef.current = next;
+    say("Keeping it…");
+    void onLooks(next).then((ok) => say(ok ? "Kept on every device ✓" : "That didn't keep. Check your connection and try again."));
+  };
+  const openMenu = (k: string, btn: HTMLElement) => {
+    if (menu?.k === k) { setMenu(null); return; }
+    const r = btn.getBoundingClientRect();
+    setMenu({ k, anchor: { x: r.right + 8, y: r.top - 6, alt: r.left - 8 } });
+  };
+  const actsFor = (k: string, l?: NavLink): MenuActs => {
+    const sec = l?.sec;
+    return {
+      put: (patch) => putLook(k, patch),
+      rename: async (name, onSite) => {
+        if (onSite && sec) {
+          say("Renaming on the site…");
+          const r = await renameSectionOnSite(sec.id, name);
+          if (!r.ok) { say(r.error); return false; }
+          if (looksRef.current[k]?.label) putLook(k, { label: "" });
+          router.refresh(); say("Renamed here and on the site ✓");
+          return true;
+        }
+        putLook(k, { label: name === (l?.base?.label ?? l?.label) ? "" : name });
+        return true;
+      },
+      siteVisible: (on) => {
+        if (!sec) return;
+        say(on ? "Showing it on the site…" : "Hiding it on the site…");
+        void setSectionVisible(sec.id, on).then((r) => { say(r.ok ? (on ? "Showing on the site ✓" : "Hidden on the site ✓") : r.error); router.refresh(); });
+      },
+      duplicate: () => {
+        if (!sec) return;
+        say("Making a copy…");
+        void copySection(sec.id).then((r) => { say(r.ok ? (r.note ?? "Copied ✓") : r.error); router.refresh(); });
+      },
+      remove: async () => {
+        if (!sec) return false;
+        say("Deleting…");
+        const r = await deleteSectionFromMenu(sec.id);
+        if (!r.ok) { say(r.error); return false; }
+        say(binOn ? "Deleted. It's in the Recycle bin ✓" : "Deleted ✓");
+        if (isOn(k)) router.push("/admin"); else router.refresh();
+        return true;
+      },
+    };
+  };
+  const menuTarget = ((): MenuTarget | null => {
+    if (!menu) return null;
+    if (menu.k.startsWith(DIV)) return { k: menu.k, kind: "div", label: looks[menu.k]?.label ?? "" };
+    const l = byHref.get(menu.k);
+    return l ? { k: menu.k, kind: "link", link: l, locked: locked.includes(menu.k) } : null;
+  })();
+
+  const shown = (k: string) => k !== DIV && byHref.has(k);
+  const pinned = order.filter((k) => shown(k) && looks[k]?.pin && !looks[k]?.hidden);
+  const hiddenKs = order.filter((k) => shown(k) && looks[k]?.hidden);
+  const goneDivs = Object.keys(looks).filter((k) => k.startsWith(DIV) && looks[k].hidden);
   const custom = order.join() !== def.join();
+  const row = (k: string, drag: boolean) => {
+    const l = byHref.get(k);
+    return l ? <Row key={k} k={k} l={l} on={isOn(k)} lifted={dragK === k} drag={drag} pin={!!looks[k]?.pin} open={menu?.k === k} onMore={openMenu} /> : null;
+  };
   let d = 0;
   return (
     <nav ref={navRef} className={`adm-nav${dragK ? " sorting" : ""}`} onPointerDown={down}
       onClickCapture={(e) => { if (Date.now() - clickedAt.current < 450) { e.preventDefault(); e.stopPropagation(); } }}
+      onContextMenu={(e) => {
+        if (e.defaultPrevented || dragK) return;
+        const t = (e.target as Element).closest<HTMLElement>("[data-m]");
+        if (!t || !navRef.current?.contains(t)) return;
+        e.preventDefault();
+        setMenu({ k: t.dataset.m as string, anchor: { x: e.clientX + 4, y: e.clientY - 4, alt: e.clientX - 4 } });
+      }}
       onDragStart={(e) => e.preventDefault()}>
+      {pinned.length > 0 && <div className="adm-pinned" aria-label="Pinned">{pinned.map((k) => row(k, false))}</div>}
       {order.map((k) => {
-        if (k === DIV) { const dk = `${DIV}${d++}`; return <div key={dk} data-k={dk} className="adm-divider" />; }
-        const l = byHref.get(k);
-        return l ? <A key={k} l={l} on={isOn(k)} lifted={dragK === k} /> : null;
+        if (k === DIV) {
+          const dk = `${DIV}${d++}`, lk = looks[dk];
+          return (
+            <div key={dk} data-k={dk} data-m={lk?.hidden ? undefined : dk} className={`adm-divider${lk?.label && !lk.hidden ? " named" : ""}${lk?.hidden ? " gone" : ""}${menu?.k === dk ? " menu-open" : ""}`}>
+              {lk?.label && !lk.hidden && <span>{lk.label}</span>}
+              {!lk?.hidden && <button type="button" className="adm-more" aria-label="Divider options: name the group or remove the line" title="Name this group or remove the line" onClick={(e) => openMenu(dk, e.currentTarget)}><i className="ti ti-dots" /></button>}
+            </div>
+          );
+        }
+        if (looks[k]?.pin || looks[k]?.hidden) return null;
+        return row(k, true);
       })}
       {tail}
-      {(custom || note) && (
+      {hiddenKs.length > 0 && (
+        <details className="adm-hiddenbox">
+          <summary><i className="ti ti-eye-off" />Hidden ({hiddenKs.length})</summary>
+          {hiddenKs.map((k) => {
+            const l = byHref.get(k) as NavLink;
+            return (
+              <div key={k} className="adm-li hid">
+                <a href={l.href} draggable={false} className={`adm-item ${isOn(k) ? "on" : ""}`}><NavLogo l={l} /><span className="adm-lbl">{l.label}</span></a>
+                <button type="button" className="adm-more show" onClick={() => putLook(k, { hidden: false })} title="Show it in the menu again" aria-label={`Show ${l.label} in the menu again`}><i className="ti ti-eye" /></button>
+              </div>
+            );
+          })}
+        </details>
+      )}
+      {(custom || note || goneDivs.length > 0) && (
         <div className="adm-navfoot">
-          {note ? <span className="adm-navnote" role="status">{note}</span>
-            : <button type="button" className="adm-navreset" onClick={() => { place(def); void keep([], "Usual order back ✓"); }} title="Put the menu back in the order the dashboard comes with"><i className="ti ti-arrow-back-up" />Usual order</button>}
+          {note ? <span className="adm-navnote" role="status">{note}</span> : (
+            <>
+              {custom && <button type="button" className="adm-navreset" onClick={() => { place(def); void keep([], "Usual order back ✓"); }} title="Put the menu back in the order the dashboard comes with"><i className="ti ti-arrow-back-up" />Usual order</button>}
+              {goneDivs.length > 0 && <button type="button" className="adm-navreset" onClick={() => goneDivs.forEach((k) => putLook(k, { hidden: false }))} title="Bring back the divider lines you removed"><i className="ti ti-separator" />Bring back lines ({goneDivs.length})</button>}
+            </>
+          )}
         </div>
+      )}
+      {menu && menuTarget && (
+        <NavMenu key={menu.k} target={menuTarget} anchor={menu.anchor} look={looks[menu.k]} binOn={binOn}
+          onClose={() => setMenu(null)} acts={actsFor(menu.k, menuTarget.kind === "link" ? menuTarget.link : undefined)} />
       )}
     </nav>
   );
 }
 
-function A({ l, on, lifted }: { l: NavLink; on: boolean; lifted: boolean }) {
+function Row({ k, l, on, lifted, drag, pin, open, onMore }: { k: string; l: NavLink; on: boolean; lifted: boolean; drag: boolean; pin: boolean; open: boolean; onMore: (k: string, btn: HTMLElement) => void }) {
   return (
-    <a href={l.href} data-k={l.href} draggable={false} className={`adm-item ${on ? "on" : ""} ${l.hidden ? "hidden-sec" : ""} ${lifted ? "lifted" : ""}`} title={l.hidden ? "Hidden from the site · drag to move" : "Drag to move"}>
-      <i className={`ti ti-${l.icon}`} />{l.label}{l.hidden && <i className="ti ti-eye-off" style={{ fontSize: 12 }} />}
-      {!!l.badge && <span className="badge">{l.badge}</span>}
-      {!l.badge && <i className="ti ti-grip-vertical grip" aria-hidden="true" />}
-    </a>
+    <div className={`adm-li${on ? " on" : ""}${open ? " menu-open" : ""}`} data-k={drag ? k : undefined} data-m={k}>
+      <a href={l.href} draggable={false} className={`adm-item ${on ? "on" : ""} ${l.hidden ? "hidden-sec" : ""} ${lifted ? "lifted" : ""}`}
+        title={`${l.hidden ? "Hidden from the site · " : ""}${drag ? "Drag to move · " : ""}right-click or ⋯ for more`}>
+        <NavLogo l={l} /><span className="adm-lbl">{l.label}</span>{l.hidden && <i className="ti ti-eye-off" style={{ fontSize: 12 }} />}
+        {pin && <i className="ti ti-pin pinmark" aria-label="Pinned" />}
+        {!!l.badge && <span className="badge">{l.badge}</span>}
+        {drag && !l.badge && <i className="ti ti-grip-vertical grip" aria-hidden="true" />}
+      </a>
+      <button type="button" className="adm-more" aria-label={`Options for ${l.label}`} aria-haspopup="menu" aria-expanded={open} title="Rename, logo, hide…" onClick={(e) => onMore(k, e.currentTarget)}><i className="ti ti-dots" /></button>
+    </div>
   );
 }
 

@@ -44,11 +44,13 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Sora:wght@400;600;700&display=swap" precedence="default" />
     <Shell
-      sections={sections.map((s) => ({ id: s.id, code: s.code, title: s.title, nav_label: s.nav_label, visible: s.visible, icon: layoutIcon(s.layout) }))}
+      sections={sections.map((s) => ({ id: s.id, code: s.code, slug: s.slug, title: s.title, nav_label: s.nav_label, visible: s.visible, icon: layoutIcon(s.layout) }))}
       unread={unread + reactions.fresh + talks.fresh}
       notifs={notifs}
       owner={{ name: settings.fullName, initials: settings.initials, avatar: settings.avatarUrl }}
       navOrder={settings.adminNav}
+      navLook={settings.adminNavLook}
+      binOn={settings.ops.bin.on}
     >
       {children}
       <Suspense><Toast /></Suspense>

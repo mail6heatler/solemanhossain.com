@@ -1,3 +1,4 @@
+import { cleanNavLooks, type NavLooks } from "./adminNav";
 import { cleanBoxes, type BoxState } from "./boxes";
 import { cleanHeroDesign, DEFAULT_HERO_DESIGN, type HeroDesign } from "./heroLook";
 import { cleanConnect, DEFAULT_CONNECT, type ConnectDesign } from "./connectLook";
@@ -274,6 +275,8 @@ export type SiteSettings = {
   popnews: PopnewsSettings;
   /** The dashboard's left menu in the owner's order: page addresses and "|" for a divider; empty is the usual order (components/admin/SideNav.tsx). */
   adminNav: string[];
+  /** Each left-menu link's own name, logo, colour, hidden or pinned, and the dividers' names (lib/adminNav.ts). */
+  adminNavLook: NavLooks;
   /** The sticker buttons at the bottom of a card: React, Comment, Share, Open, and the LIVE strip (lib/cardBar.ts; dashboard page /admin/cardbar). */
   cardBar: CardBarSettings;
   /** Settings → backups, security, site status, visitors and tools (lib/ops.ts). */
@@ -335,6 +338,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   launch: DEFAULT_LAUNCH,
   popnews: DEFAULT_POPNEWS,
   adminNav: [],
+  adminNavLook: {},
   cardBar: DEFAULT_CARD_BAR,
   ops: DEFAULT_OPS,
   themePics: {},
@@ -368,6 +372,7 @@ export function mergeSettings(raw: unknown): SiteSettings {
     launch: cleanLaunch(obj.launch),
     popnews: cleanPopnews(obj.popnews),
     adminNav: cleanAdminNav(obj.adminNav),
+    adminNavLook: cleanNavLooks(obj.adminNavLook),
     cardBar: cleanCardBar(obj.cardBar),
     ops: cleanOps(obj.ops),
   };

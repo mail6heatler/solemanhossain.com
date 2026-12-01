@@ -22,6 +22,7 @@ import type { StudioData, StudioSave } from "@/lib/studio";
 import { loadStudio } from "@/lib/studioData";
 import { cleanPass } from "@/lib/tripPass";
 import { cleanMascot } from "@/lib/mascot";
+import { cleanNavLooks } from "@/lib/adminNav";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -319,6 +320,50 @@ export async function saveAdminNav(raw: unknown): Promise<{ ok: true } | { ok: f
     await saveSettingsData({ adminNav: cleanAdminNav(raw) }, "Menu order kept");
     return { ok: true };
   } catch (e) { console.error("saveAdminNav", e); return { ok: false, error: "That didn't keep." }; }
+}
+
+/** Each left-menu link's own name, logo, colour, hidden or pinned (lib/adminNav.ts, components/admin/NavMenu.tsx); dashboard only, so nothing public is rebuilt. */
+export async function saveNavLook(raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  try {
+    await saveSettingsData({ adminNavLook: cleanNavLooks(raw) }, "Menu look kept");
+    return { ok: true };
+  } catch (e) { console.error("saveNavLook", e); return { ok: false, error: "That didn't keep." }; }
+}
+
+/** The left menu's "Also change it on the website": the section's big title and its word in the site's menu bar take the new name. */
+export async function renameSectionOnSite(id: number, name: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  const n = String(name ?? "").replace(/^\s*G\d+\s*·\s*/i, "").replace(/\s+/g, " ").trim();
+  if (!n) return { ok: false, error: "Type a name first." };
+  try {
+    await query("UPDATE sections SET title=$1, nav_label=$2 WHERE id=$3", [n.slice(0, 160), n.slice(0, 40), Number(id)]);
+    refresh();
+    return { ok: true };
+  } catch (e) { console.error("renameSectionOnSite", e); return { ok: false, error: "That didn't save." }; }
+}
+
+/** The left menu's Hide on site / Show on site for a section (the same switch as its Section settings' "Visible"). */
+export async function setSectionVisible(id: number, on: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  try {
+    await query("UPDATE sections SET visible=$1 WHERE id=$2", [!!on, Number(id)]);
+    refresh();
+    return { ok: true };
+  } catch (e) { console.error("setSectionVisible", e); return { ok: false, error: "That didn't save." }; }
+}
+
+/** The left menu's Delete for a section, after its confirmation box: the section and its entries go to the Recycle bin first, and its menu look is forgotten. */
+export async function deleteSectionFromMenu(id: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  try {
+    await binSection(Number(id));
+    await query("DELETE FROM sections WHERE id=$1", [Number(id)]);
+    const s = await getSettings(), key = `/admin/s/${Number(id)}`;
+    if (s.adminNavLook[key]) { const next = { ...s.adminNavLook }; delete next[key]; await saveSettingsData({ adminNavLook: next }, "Menu look kept"); }
+    refresh();
+    return { ok: true };
+  } catch (e) { console.error("deleteSectionFromMenu", e); return { ok: false, error: "That didn't delete. Nothing was lost." }; }
 }
 
 /**
