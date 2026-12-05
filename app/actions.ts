@@ -418,6 +418,14 @@ export async function saveSite(fd: FormData) {
   redirect(`/admin/settings?${saved()}`);
 }
 
+/** The site's sliding speed for rows of cards (Appearance → Sliding cards), saved by itself as its slider moves. */
+export async function saveRowSpeed(n: number) {
+  await requireAdmin();
+  await saveSettingsData({ rowSpeed: cleanRowSpeed(n) }, "Sliding speed changed");
+  refresh();
+  return true;
+}
+
 // ---------- appearance: themes, mood, effects ----------
 export async function saveAppearance(fd: FormData) {
   await requireAdmin();

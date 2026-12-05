@@ -215,12 +215,20 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   }, [dirty, saving, draft, sel, say, router, hist.saved]);
   // the 🗑 on a box saves straight away (the owner's choice): the change goes into the draft, and this saves it once it's drawn
   const saveSoon = useRef("");
+  // a slider that saves by itself (Sliding speed) waits until it has stopped moving, then saves the same way
+  const [nudge, setNudge] = useState(0);
+  const later = useRef(0);
+  const autosave = useCallback((note: string) => {
+    clearTimeout(later.current);
+    later.current = window.setTimeout(() => { saveSoon.current = note; setNudge((n) => n + 1); }, 700);
+  }, []);
+  useEffect(() => () => clearTimeout(later.current), []);
   useEffect(() => {
     if (!saveSoon.current || saving) return;
     const note = saveSoon.current;
     saveSoon.current = "";
     if (dirty) save(note);
-  }, [draft, dirty, saving, save]);
+  }, [draft, dirty, saving, save, nudge]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
@@ -458,7 +466,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     return <div className="stu-hidden"><span>Hidden {scope === "fv" ? "in the full view" : "on this card"}:</span>{keys.map((k) => <button key={k} type="button" onClick={() => show(k)}><i className="ti ti-eye" />Show {partName(k, card)}</button>)}</div>;
   };
 
-  const ed: Ed = { data, draft, live, item, card, kind, rev, setItem, setSection, setDraft: change, ask: setAsk, comment, reset, remove, duplicate, play, busy, open: (scope, key) => openPop(scope, key), blocks, setBlock: moveBlock, setPartSize, setFvPartSize };
+  const ed: Ed = { data, draft, live, item, card, kind, rev, setItem, setSection, setDraft: change, ask: setAsk, autosave, comment, reset, remove, duplicate, play, busy, open: (scope, key) => openPop(scope, key), blocks, setBlock: moveBlock, setPartSize, setFvPartSize };
 
   // ---------- pieces ----------
   const cats = Array.from(new Set([...draft.section.categories, ...draft.items.map((i) => i.category)].filter(Boolean)));
