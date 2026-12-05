@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { REACTION_EMOJIS } from "@/lib/settings";
 import type { TalkInfo } from "@/lib/talk";
 import type { Comment } from "@/lib/data";
@@ -32,9 +31,6 @@ const holder = (el: HTMLElement) => {
   while (p && /^(inline|contents)/.test(getComputedStyle(p).display)) p = p.parentElement;
   return p ?? el;
 };
-/** Where the bin sits: the middle of the bottom of the screen, its middle this far up. A box let go within BIN_HIT of it goes in; within BIN_NEAR its lid opens. */
-const BIN_Y = 54, BIN_HIT = { x: 52, y: 58 }, BIN_NEAR = 200;
-type BinState = { word: string; near: boolean; over: boolean; gulp?: boolean };
 const sizeText = (s: PartSize | undefined, pic: boolean) =>
   [s?.w !== undefined ? `Width ${s.w}%` : "Full width", s?.h !== undefined ? `${pic ? "Height" : "Room"} ${s.h}px` : "", `Size ${s?.z ?? 100}%`, s?.x || s?.y ? `moved ${s.x ?? 0}, ${s.y ?? 0}` : ""].filter(Boolean).join(" · ");
 
@@ -45,18 +41,14 @@ const sizeText = (s: PartSize | undefined, pic: boolean) =>
  * `sizes` (a card) gives the part under the mouse, or the one being edited, a side edge, a bottom edge and a corner to drag. `blocks` (a full view) gives each
  * part a move handle as well, and the part follows the mouse exactly, then glides onto the page's fine grid when it's let go.
  */
-export function Surface({ children, className = "", width, zoom = 1, labels, name, active, onPart, onOpen, typing, onType, onTypeEnd, sizes, onSize, blocks, blockName, onBlock, onBlockPick, rmWord, onDump, onBlockDump }: {
+export function Surface({ children, className = "", width, zoom = 1, labels, name, active, onPart, onOpen, typing, onType, onTypeEnd, sizes, onSize, blocks, blockName, onBlock, onBlockPick, rmWord, onRemove }: {
   children: React.ReactNode; className?: string; /** how wide it's drawn, when what's inside is zoomed and can't say */ width?: number; zoom?: number; labels: boolean; name: (key: string) => string; active?: string;
   onPart: (key: string, at: DOMRect, shown: string, n: number) => void; onOpen?: () => void;
   typing?: Typing | null; onType?: (value: string) => void; onTypeEnd?: () => void;
   sizes?: PartSizes; onSize?: (key: string, size: PartSize | undefined, stroke?: number) => void;
   blocks?: FvBox[]; blockName?: (part: string) => string; onBlock?: (part: string, box: FvBox) => void; onBlockPick?: (part: string, at: DOMRect) => void;
-  /**
-   * The bin (2026-12-05, the owner's ask, in place of a 🗑 on each box): while a box is dragged, a bin pops up at the bottom of the screen. `rmWord` says
-   * what dropping a box there does ("Remove" or "Hide"; empty, and no bin shows), `onDump` does it, given the box's place before the drag (the drag only
-   * moved it). `onBlockDump` takes a full view's whole part.
-   */
-  rmWord?: (key: string) => string; onDump?: (key: string, was: PartSize | undefined) => void; onBlockDump?: (part: string) => void;
+  /** the 🗑 on the box under the mouse (or the one being edited): `rmWord` says what it does there ("Remove" or "Hide", empty for none), `onRemove` asks and does it */
+  rmWord?: (key: string) => string; onRemove?: (key: string) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [marks, setMarks] = useState<Mark[]>([]);
@@ -72,12 +64,10 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
   const hidden = useRef<HTMLElement | null>(null);
   /** a full view part that was just let go: where it was, so it can glide to where the grid puts it */
   const settle = useRef<{ part: string; from: DOMRect; z: number } | null>(null);
-  const [bin, setBin] = useState<BinState | null>(null);
-  const binSig = useRef(""), binTimer = useRef(0);
   const typeKey = typing ? `${typing.key}:${typing.n}` : "";
-  // what the next measuring (or the end of a drag) needs, kept current without setting its listeners up again on every draw
-  const now = useRef({ name, blocks, typing, zoom, sizes, rmWord, onDump, onBlockDump });
-  now.current = { name, blocks, typing, zoom, sizes, rmWord, onDump, onBlockDump };
+  // what the next measuring needs, kept current without setting its listeners up again on every draw
+  const now = useRef({ name, blocks, typing, zoom, sizes });
+  now.current = { name, blocks, typing, zoom, sizes };
 
   const measure = useCallback(() => {
     const el = root.current;
@@ -176,7 +166,7 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
     const timers = [200, 700, 1600].map((ms) => setTimeout(soon, ms));
     return () => { cancelAnimationFrame(frame); watch.disconnect(); el.removeEventListener("scroll", soon, true); el.removeEventListener("load", soon, true); el.removeEventListener("animationend", soon, true); el.removeEventListener("transitionend", soon, true); window.removeEventListener("resize", soon); document.removeEventListener("scroll", soon, true); timers.forEach(clearTimeout); };
   }, [measure]);
-  useEffect(() => () => { if (hidden.current) hidden.current.style.visibility = ""; clearTimeout(binTimer.current); }, []);
+  useEffect(() => () => { if (hidden.current) hidden.current.style.visibility = ""; }, []);
 
   const pick = (p: HTMLElement) => {
     const key = p.dataset.part!;
@@ -219,22 +209,6 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
   };
-  /** The bin while a box is dragged: shown from the first movement, its lid open when the mouse is near, ready when it's over. Says whether it's over. */
-  const binAt = (word: string, ev: PointerEvent) => {
-    const dx = ev.clientX - innerWidth / 2, dy = ev.clientY - (innerHeight - BIN_Y);
-    const over = Math.abs(dx) < BIN_HIT.x && Math.abs(dy) < BIN_HIT.y, near = over || Math.hypot(dx, dy) < BIN_NEAR;
-    const sig = `${word}|${near}|${over}`;
-    if (sig !== binSig.current) { binSig.current = sig; clearTimeout(binTimer.current); setBin({ word, near, over }); }
-    return over;
-  };
-  /** The drag is over: the bin gulps what went in, or just goes */
-  const binEnd = (took: boolean) => {
-    binSig.current = "";
-    clearTimeout(binTimer.current);
-    if (!took) { setBin(null); return; }
-    setBin((b) => b && { ...b, near: false, over: false, gulp: true });
-    binTimer.current = window.setTimeout(() => setBin(null), 650);
-  };
 
   /**
    * Rulers: the lines a box being moved can line up with (every other box's edges and middle, and the edges and middle of the card or
@@ -275,15 +249,12 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
     const r = el.getBoundingClientRect(), room = holder(el).getBoundingClientRect().width;
     const s0: PartSize = { ...(sizes?.[m.key] ?? {}) }, z0 = (s0.z ?? 100) / 100, x0 = e.clientX, y0 = e.clientY, pic = m.key === "pic";
     const pull = way === "m" ? rulers(el) : null;
-    // a box being moved can go in the bin, if there's something to take away
-    const word = way === "m" && now.current.onDump ? now.current.rmWord?.(m.key) ?? "" : "";
-    let frame = 0, over = false;
+    let frame = 0;
     const stroke = Date.now(); // one drag, one step to undo
     setDragging(`${m.key}:${m.n}`);
     follow((ev) => {
       let dx = ev.clientX - x0, dy = ev.clientY - y0;
-      if (word) { const o = binAt(word, ev); if (o !== over) { over = o; el.style.opacity = o ? ".35" : ""; } }
-      if (pull) { const p = pull(dx, dy, ev.altKey); dx = p.dx; dy = p.dy; setGuides(over ? [] : p.lines); }
+      if (pull) { const p = pull(dx, dy, ev.altKey); dx = p.dx; dy = p.dy; setGuides(p.lines); }
       const n: PartSize = { ...s0 };
       if (way === "w") n.w = Math.round(clamp(((r.width + dx) / room) * 100, PART_LIMITS.w[0], 100) * 2) / 2;
       if (way === "h") n.h = Math.round(clamp((r.height + dy) / (zoom * z0), PART_LIMITS.h[0], PART_LIMITS.h[1]));
@@ -291,21 +262,10 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
       // a move is counted in the card's own pixels, so it lands where it's dropped whatever the preview's zoom
       if (way === "m") { n.x = Math.round(clamp((s0.x ?? 0) + dx / zoom, PART_LIMITS.x[0], PART_LIMITS.x[1])); n.y = Math.round(clamp((s0.y ?? 0) + dy / zoom, PART_LIMITS.y[0], PART_LIMITS.y[1])); }
       const s = cleanPartSize(n);
-      setTip({ x: ev.clientX, y: ev.clientY, text: over ? (word === "Hide" ? "Let go to hide it" : "Let go to throw it away") : sizeText(s, pic) });
+      setTip({ x: ev.clientX, y: ev.clientY, text: sizeText(s, pic) });
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => onSize(m.key, s, stroke));
-    }, () => {
-      setDragging(""); setTip(null); setGuides([]);
-      if (!word) return;
-      el.style.opacity = "";
-      binEnd(over);
-      if (!over) return;
-      // in the bin: the box goes back to where it was before the drag, then out
-      cancelAnimationFrame(frame);
-      const was = cleanPartSize(s0);
-      onSize(m.key, was, stroke);
-      now.current.onDump?.(m.key, was);
-    });
+    }, () => { setDragging(""); setTip(null); setGuides([]); });
   };
   // a double click on a handle puts that one back
   const unsize = (m: Mark, way: Way) => {
@@ -323,15 +283,13 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
     e.stopPropagation();
     const col = grid.getBoundingClientRect().width / FV_COLS, row = FV_ROW * zoom, r = blk.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
     const inner = blk.querySelector<HTMLElement>(".fv-z"), at = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    let box = start, frame = 0, over = false;
+    let box = start, frame = 0;
     const pull = mode === "move" ? rulers(blk) : null;
-    const binned = mode === "move" && !!now.current.onBlockDump;
     const f = (dx: number, dy: number) => clamp(((r.width + dx) / r.width + (r.height + dy) / r.height) / 2, FV_ZOOM[0] / start.z, FV_ZOOM[1] / start.z);
     setDragging(g.part);
     follow((ev) => {
       let dx = ev.clientX - x0, dy = ev.clientY - y0;
-      if (binned) { const o = binAt("Hide", ev); if (o !== over) { over = o; blk.style.opacity = o ? ".35" : ""; } }
-      if (pull) { const p = pull(dx, dy, ev.altKey); dx = p.dx; dy = p.dy; setGuides(over ? [] : p.lines); }
+      if (pull) { const p = pull(dx, dy, ev.altKey); dx = p.dx; dy = p.dy; setGuides(p.lines); }
       blk.classList.add("stu-held");
       if (mode === "move") {
         blk.style.translate = `${dx / zoom}px ${dy / zoom}px`;
@@ -352,24 +310,14 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
         box = { ...start, w: clamp(Math.round((start.w * k)), 4, FV_COLS - start.x), h: clamp(Math.round(start.h * k), 2, 200), z: Math.round(start.z * k) };
       }
       const name = blockName?.(g.part) ?? g.part;
-      setTip({ x: ev.clientX, y: ev.clientY, text: over ? "Let go to hide this part" : mode === "move" ? `${name} · column ${box.x + 1}` : `${name} · ${Math.round((box.w / FV_COLS) * 100)}% wide${mode === "z" ? ` · size ${box.z}%` : ""}` });
+      setTip({ x: ev.clientX, y: ev.clientY, text: mode === "move" ? `${name} · column ${box.x + 1}` : `${name} · ${Math.round((box.w / FV_COLS) * 100)}% wide${mode === "z" ? ` · size ${box.z}%` : ""}` });
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(measure);
     }, (moved) => {
       setDragging("");
       setTip(null);
       setGuides([]);
-      if (binned) { blk.style.opacity = ""; binEnd(moved && over); }
       if (!moved) { blk.classList.remove("stu-held"); if (mode === "move") onBlockPick?.(g.part, at); return; }
-      if (over) {
-        // in the bin: it stays where it was, then leaves the full view
-        cancelAnimationFrame(frame);
-        blk.style.translate = "";
-        blk.classList.remove("stu-held");
-        now.current.onBlockDump?.(g.part);
-        requestAnimationFrame(measure);
-        return;
-      }
       settle.current = { part: g.part, from: blk.getBoundingClientRect(), z: box.z };
       onBlock(g.part, box);
       requestAnimationFrame(glide); // in case nothing changed and there's no new draw to do it
@@ -454,6 +402,13 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
         {sizes && !typing && marks.filter((m) => m.rs && (dragging ? dragging === `${m.key}:${m.n}` : hover === `${m.key}:${m.n}` || (active === m.key && m.n === 0))).map((m) => (
           <span key={`h${m.key}${m.n}`}>{handles(m.x, m.y, m.w, m.h, (e, way) => sizePart(e, m, way), (way) => unsize(m, way), name(m.key), true)}</span>
         ))}
+        {onRemove && rmWord && !typing && !dragging && marks.filter((m) => hover === `${m.key}:${m.n}` || (active === m.key && m.n === 0)).map((m) => {
+          const word = rmWord(m.key);
+          if (!word) return null;
+          // its top-right corner; on a narrow box it sits higher, clear of the ✥ in the middle of its top
+          return <button key={`rm${m.key}${m.n}`} type="button" className={`stu-del${word === "Hide" ? " hide" : ""}`} style={{ left: m.x + m.w - 11, top: m.w < 64 ? m.y - 27 : m.y - 11 }}
+            title={`${word} ${name(m.key)}`} aria-label={`${word} ${name(m.key)}`} onClick={() => onRemove(m.key)}><i className={`ti ti-${word === "Hide" ? "eye-off" : "trash"}`} aria-hidden /></button>;
+        })}
         {guides.map((g, i) => <i key={i} className={`stu-guide ${g.v ? "v" : "h"}`} style={g.v ? { left: g.at } : { top: g.at }} />)}
         {typing && pen && (
           <textarea key={typeKey} className="stu-type" autoFocus value={typing.value} style={{ left: pen.x, top: pen.y, width: pen.w, height: pen.h, ...pen.css }} aria-label={name(typing.key)}
@@ -463,21 +418,6 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
         )}
       </div>
       {tip && <span className="stu-tip" style={{ left: tip.x + 16, top: tip.y + 18 }}>{tip.text}</span>}
-      {bin && createPortal(<Bin {...bin} />, document.body)}
-    </div>
-  );
-}
-
-/** The bin a dragged box can be dropped in: a drawn can whose lid opens as the box comes near, red and shaking when it's over, and a gulp when it takes one */
-function Bin({ word, near, over, gulp }: BinState) {
-  return (
-    <div className={`stu-bin${near ? " near" : ""}${over ? " over" : ""}${gulp ? " gulp" : ""}`} aria-hidden="true">
-      <span className="stu-bin-say">{gulp ? (word === "Hide" ? "Hidden" : "Gone") : over ? "Let go" : word === "Hide" ? "Drop here to hide" : "Drop here to throw away"}</span>
-      <svg viewBox="0 0 56 64" width="56" height="64">
-        <g className="stu-bin-lid"><rect x="5" y="9" width="46" height="7" rx="3.5" /><rect x="21" y="4" width="14" height="6" rx="3" /></g>
-        <path className="stu-bin-can" d="M9 19h38l-3.6 39a5 5 0 0 1-5 4.5H17.6a5 5 0 0 1-5-4.5Z" />
-        <path className="stu-bin-ribs" d="M21 27v27M28 27v27M35 27v27" />
-      </svg>
     </div>
   );
 }

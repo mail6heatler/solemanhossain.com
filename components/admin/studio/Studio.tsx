@@ -34,20 +34,6 @@ type Face = "sec" | "card" | "fv";
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
-const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
-/** `cur` with what `patch` changed in `was` put back the way `was` had it; anything else in `cur` stays as it is now (Put back after other changes) */
-const putBack = (cur: unknown, was: unknown, patch: unknown): unknown => {
-  if (!plain(cur) || !plain(was) || !plain(patch)) return was;
-  const out: Record<string, unknown> = { ...cur };
-  for (const k of Object.keys(patch)) {
-    if (same(patch[k], was[k])) continue;
-    const w = was[k] === undefined && plain(patch[k]) && plain(cur[k]) ? {} : was[k];
-    if (w === undefined) delete out[k]; else out[k] = putBack(cur[k], w, patch[k]);
-  }
-  return out;
-};
-/** A box dropped in the bin: the entry as it was and what the throw changed, so it can be put back */
-type Thrown = { n: number; id: number; name: string; was: Item; patch: Partial<Item>; hid: boolean };
 const FV_WIDTH = 1040;
 /** Where each thing on the older pages is now. Shown from the ? button. */
 const WHERE: [string, string][] = [
@@ -60,7 +46,7 @@ const WHERE: [string, string][] = [
   ["Size & look", "Drag the card's corner, or press Size & look. The section's own is under Section settings."],
   ["Reactions & comments", "Click the emoji bar on the card: the 8 switches, the counts, who reacted, and every comment with reply, pin, hide and delete."],
   ["Section settings", "Click any part of the section's header, or press Section settings. Belt size and movement are there too."],
-  ["Remove or hide a box", "Drag it into the bin that pops up at the bottom of the screen (in the full view, drag a box by its ✥, or a whole part). It goes at once and is saved; the message offers Undo, and Put back stays under the card while this page is open. Hidden boxes are listed under the card with a Show button."],
+  ["Remove or hide a box", "Point at it on the card or in the full view and press its 🗑 (or 👁 for the card's own design). It asks first, then saves right away. Hidden boxes are listed under the card with a Show button."],
   ["Sliding speed & card buttons", "Under Section settings: how fast this section's row slides, and Show or Hide for React, Comment, Share, Open and the LIVE strip on every card here. Each card has its own in Reactions."],
   ["Save", "The bar at the bottom appears when something changed: Undo, Redo, Discard, Save. Ctrl+S saves."],
   ["Delete", "A card's ⋯, then Delete. It waits in the bin until you save. Deleting the section is at the end of Section settings."],
@@ -92,7 +78,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [dialog, setDialog] = useState<"" | "bin" | "where">("");
-  const [toast, setToast] = useState<{ text: string; n: number; bad?: boolean; undo?: boolean; back?: () => void } | null>(null);
+  const [toast, setToast] = useState<{ text: string; n: number; bad?: boolean; undo?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [busy, startBusy] = useTransition();
   const [rev, setRev] = useState(0);
@@ -107,7 +93,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   const kind = draft.section.layout;
   const win = kind === "windows", trips = kind === "tickets", shelf = kind === "study", comic = kind === "comic", wall = kind === "awards", book = kind === "scrapbook", celled = trips || shelf || comic || wall || book;
   const card = item ? cardLookOf(kind, item) : win ? "browser" : trips ? "ticket" : shelf ? "note" : comic ? "say" : wall ? "medal" : book ? "diary" : "plain";
-  const say = useCallback((text: string, opts: { bad?: boolean; undo?: boolean; back?: () => void } = {}) => setToast((t) => ({ text, n: (t?.n ?? 0) + 1, ...opts })), []);
+  const say = useCallback((text: string, opts: { bad?: boolean; undo?: boolean } = {}) => setToast((t) => ({ text, n: (t?.n ?? 0) + 1, ...opts })), []);
 
   // ---------- changes, with undo ----------
   const change = useCallback((fn: (d: StudioDraft) => StudioDraft, tag = "") => {
@@ -208,7 +194,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     return () => watch.disconnect();
   }, [view, face, sel === null]);
 
-  const save = useCallback(async (note?: unknown, back?: () => void) => {
+  const save = useCallback(async (note?: unknown) => {
     if (!dirty || saving) return;
     setSaving(true);
     setTyping(null);
@@ -224,19 +210,16 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     setSel(res.data.draft.items[at]?.id ?? res.data.draft.items[0]?.id ?? null);
     setRev((r) => r + 1);
     setPop(null);
-    say(typeof note === "string" ? note : "Saved. It's live on your site.", { back });
+    say(typeof note === "string" ? note : "Saved. It's live on your site.");
     router.refresh();
   }, [dirty, saving, draft, sel, say, router, hist.saved]);
-  // a box dropped in the bin saves straight away (the owner's choice): the change goes into the draft, and this saves it once it's drawn;
-  // `soonBack` is the Undo its message offers
+  // the 🗑 on a box saves straight away (the owner's choice): the change goes into the draft, and this saves it once it's drawn
   const saveSoon = useRef("");
-  const soonBack = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
     if (!saveSoon.current || saving) return;
-    const note = saveSoon.current, back = soonBack.current;
+    const note = saveSoon.current;
     saveSoon.current = "";
-    soonBack.current = undefined;
-    if (dirty) save(note, back);
+    if (dirty) save(note);
   }, [draft, dirty, saving, save]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -391,12 +374,12 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     window.addEventListener("pointerup", up);
   };
 
-  // ---------- the bin: a box dragged into it is removed or hidden, saved at once, with Undo (2026-12-05, the owner asked; it replaced a 🗑 on each box) ----------
+  // ---------- 🗑 on a box: remove what's in it, or hide it (2026-12-05, the owner asked; saved at once) ----------
   /**
-   * What dropping a box of the selected card (or of its full view) in the bin does. Something you wrote or uploaded is cleared from the entry, so it
-   * leaves the card and the full view alike; a card button is hidden by that card's own switch; the whole panel by its Buttons panel switch; and
-   * anything else (the card's own design, or what a card can't do without, like its title) is hidden on this card (`hd` in its part sizes) and
-   * listed under the card with Show. New card designs get it for free: any box that isn't listed here is hidden.
+   * What 🗑 does to a box of the selected card (or of its full view). Something you wrote or uploaded is cleared from the entry, so it leaves the
+   * card and the full view alike; a card button is hidden by that card's own switch; the whole panel by its Buttons panel switch; and anything
+   * else (the card's own design, or what a card can't do without, like its title) is hidden on this card (`hd` in its part sizes) and listed under
+   * the card with Show. New card designs get it for free: any box that isn't listed here is hidden.
    */
   const rmFor = (scope: "card" | "fv", key: string, it: Item): { word: "Remove" | "Hide"; patch: Partial<Item>; one?: Partial<Item>; note?: string } | null => {
     const clear = (has: boolean, patch: Partial<Item>, note?: string) => (has ? { word: "Remove" as const, patch, note } : null);
@@ -419,7 +402,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
       case "days": return clear(it.scrap.days.length > 0, { scrap: { ...it.scrap, days: [] } });
       case "gallery": return it.media.length > 1 ? { word: "Remove", patch: { media: it.media.slice(0, 1) } } : null;
       case "pic": return pics.length ? { word: "Remove", patch: { media: it.media.filter((m) => m.type === "audio") }, one: pics.length > 1 ? { media: it.media.filter((m) => m !== pics[0]) } : undefined } : null;
-      case "face": if (it.card.face) return { word: "Remove", patch: { card: { ...it.card, face: "" } }, note: "Without its own photo the card shows your hero photo; drop it in the bin again to hide it." }; break;
+      case "face": if (it.card.face) return { word: "Remove", patch: { card: { ...it.card, face: "" } }, note: "Without its own photo the card shows your hero photo; press 🗑 on it again to hide it." }; break;
       case "t-react": return off("react");
       case "t-talk": case "comments": return off("comments");
       case "t-share": return off("share");
@@ -433,54 +416,32 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     return { word: "Hide", patch: scope === "fv" ? { fv: { ...it.fv, parts } } : { card: { ...it.card, parts } } };
   };
   const rmWord = (scope: "card" | "fv") => (key: string) => (item ? rmFor(scope, key, item)?.word ?? "" : "");
-  // what's been thrown away while this page is open, newest last, to put back
-  const [thrown, setThrown] = useState<Thrown[]>([]);
-  const draftNow = useRef(draft);
-  draftNow.current = draft;
-  const putBackThrow = (t: Thrown) => {
-    const cur = draftNow.current.items.find((i) => i.id === t.id);
-    setThrown((l) => l.filter((x) => x.n !== t.n));
-    if (!cur) { say("That card isn't here any more, so it can't be put back.", { bad: true }); return; }
-    const back = putBack(cur, t.was, t.patch) as Item, patch: Partial<Item> = {};
-    for (const k of Object.keys(t.patch) as (keyof Item)[]) (patch as Record<string, unknown>)[k] = back[k];
-    setTyping(null);
-    setItemOf(t.id, patch);
-    saveSoon.current = `${t.name} is back. Saved, it's live on your site.`;
-  };
-  const throwAway = (key: string, was: Item, patch: Partial<Item>, name: string, hid: boolean, done: string) => {
-    const t: Thrown = { n: Date.now(), id: was.id, name, was, patch, hid };
-    setTyping(null);
-    if (pop?.key === key) setPop(null);
-    setItemOf(was.id, patch);
-    setThrown((l) => [...l, t].slice(-12));
-    saveSoon.current = `${done} Saved, it's live on your site.${dirty ? " Your other unsaved changes are saved with it." : ""}`;
-    soonBack.current = () => putBackThrow(t);
-  };
-  /** a box of the card (or of the full view) dropped in the bin; `size` is where it was before the drag, which only moved it */
-  const dump = (scope: "card" | "fv") => (key: string, size: PartSize | undefined) => {
+  const removePart = (scope: "card" | "fv") => (key: string) => {
     if (!item) return;
-    const own = { ...(scope === "fv" ? item.fv.parts : item.card.parts) };
-    if (size) own[key] = size; else delete own[key];
-    const it: Item = scope === "fv" ? { ...item, fv: { ...item.fv, parts: own } } : { ...item, card: { ...item.card, parts: own } };
-    const r = rmFor(scope, key, it);
+    const r = rmFor(scope, key, item);
     if (!r) return;
-    // the picture box shows the first picture: that one goes, and the next takes its place
-    const first = key === "pic" && !!r.one, name = first ? "First picture" : partName(key, card);
-    throwAway(key, it, first ? r.one! : r.patch, name, r.word === "Hide", `${name} ${r.word === "Hide" ? "hidden" : "thrown away"}.${r.note ? ` ${r.note}` : ""}`);
+    const id = item.id, name = partName(key, card), others = dirty;
+    const go = (patch: Partial<Item>, done: string) => {
+      setTyping(null);
+      setItemOf(id, patch);
+      saveSoon.current = `${done} Saved, it's live on your site.`;
+      if (pop?.key === key) setPop(null);
+    };
+    const also = others ? " Your other unsaved changes are saved with it." : "";
+    if (r.word === "Hide") {
+      setAsk({ title: `Hide the ${name.toLowerCase()} on this card?`, message: `It comes off this card on your site right away. Nothing is deleted: it's listed under the card with a Show button.${also}`, yes: "Yes, hide it",
+        run: () => go(r.patch, `${name} hidden.`) });
+      return;
+    }
+    setAsk({
+      title: key === "pic" ? `Remove ${r.one ? "the pictures" : "the picture"} from this card?` : `Remove the ${name.toLowerCase()} from this card?`,
+      message: `It's deleted from this card and its full view, and saved right away, so it can't be undone.${r.note ? ` ${r.note}` : ""}${also}`,
+      yes: key === "pic" && r.one ? "Remove all" : "Yes, remove",
+      alt: r.one ? { label: "Only the first picture", run: () => go(r.one!, "First picture removed.") } : undefined,
+      run: () => go(r.patch, `${name} removed.`),
+    });
   };
-  /** a full view's whole part dropped in the bin: hidden from the full view (Put back, or Full view's switches, show it again) */
-  const dumpBlock = (part: string) => {
-    if (!item || item.fv.hide[part as FvPart]) return;
-    const name = FV_PARTS.find(([k]) => k === part)?.[1] ?? part;
-    throwAway(`fvb:${part}`, item, { fv: { ...item.fv, hide: { ...item.fv.hide, [part]: true } } }, name, false, `${name} hidden from the full view.`);
-  };
-  /** what was thrown away from this card while the page is open (hidden boxes have their own Show), each with Put back */
-  const thrownList = () => {
-    const mine = item ? thrown.filter((t) => t.id === item.id && !t.hid) : [];
-    if (!mine.length) return null;
-    return <div className="stu-hidden"><span>Thrown away:</span>{mine.map((t) => <button key={t.n} type="button" onClick={() => putBackThrow(t)}><i className="ti ti-arrow-back-up" />Put back {t.name}</button>)}</div>;
-  };
-  /** the boxes hidden on this card (or its full view) by the bin, each with Show */
+  /** the boxes hidden on this card (or its full view) with 🗑, each with Show */
   const hiddenParts = (scope: "card" | "fv") => {
     if (!item) return null;
     const own = (scope === "fv" ? item.fv.parts : item.card.parts) ?? {};
@@ -543,7 +504,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   );
   const cardSurface = item && (
     <div className="stu-cardbox">
-      <Surface labels={labels} name={(k) => partName(k, card)} active={activeFor("card")} onPart={onPart("card")} onOpen={openFull} sizes={item.card.parts ?? {}} onSize={setPartSize} rmWord={rmWord("card")} onDump={dump("card")}
+      <Surface labels={labels} name={(k) => partName(k, card)} active={activeFor("card")} onPart={onPart("card")} onOpen={openFull} sizes={item.card.parts ?? {}} onSize={setPartSize} rmWord={rmWord("card")} onRemove={removePart("card")}
         typing={typingFor("card")} onType={(v) => typing && setTyped("card", typing.key, v)} onTypeEnd={() => setTyping(null)}>
         <div className={`${siteClass} stu-site stu-one${item.visible ? "" : " off"}`} style={siteStyle}>{cardOf(item)}</div>
       </Surface>
@@ -553,7 +514,6 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   const missing = item ? ([["subtitle", item.subtitle], ["body", item.body], ["pic", item.media.length ? "x" : ""], ["date", item.date_label], ["place", item.location], ["mood", item.mood], ["status", item.status], ["tags", item.tags.length ? "x" : ""], ["links", item.links.length ? "x" : ""]] as [string, string][]).filter(([, v]) => !v).map(([k]) => k) : [];
   const cardMore = item && (<>
     {hiddenParts("card")}
-    {thrownList()}
     <div className="stu-chips">
       {missing.length > 0 && <span>Not on this card yet:</span>}
       {missing.map((k) => <button key={k} type="button" onClick={(e) => openPop("card", k, e.currentTarget.getBoundingClientRect())}>＋ {partName(k, card)}</button>)}
@@ -568,7 +528,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     </div>
   </>);
   const fvSurface = item && (
-    <Surface key={`fv${phone ? "p" : "d"}`} className="stu-fvsurf" zoom={fvZoom} width={phone ? Math.min(390, fvWidth) : Math.round(FV_WIDTH * fvZoom)} labels={labels} name={(k) => partName(k, card)} active={activeFor("fv")} onPart={onPart("fv")} sizes={item.fv.parts ?? {}} onSize={setFvPartSize} rmWord={rmWord("fv")} onDump={dump("fv")} onBlockDump={phone ? undefined : dumpBlock}
+    <Surface key={`fv${phone ? "p" : "d"}`} className="stu-fvsurf" zoom={fvZoom} width={phone ? Math.min(390, fvWidth) : Math.round(FV_WIDTH * fvZoom)} labels={labels} name={(k) => partName(k, card)} active={activeFor("fv")} onPart={onPart("fv")} sizes={item.fv.parts ?? {}} onSize={setFvPartSize} rmWord={rmWord("fv")} onRemove={removePart("fv")}
       typing={typingFor("fv")} onType={(v) => typing && setTyped("fv", typing.key, v)} onTypeEnd={() => setTyping(null)}
       blocks={phone ? undefined : blocks} blockName={(p) => FV_PARTS.find(([k]) => k === p)?.[1] ?? p} onBlock={(p, b) => moveBlock(p, b, `drag-${Date.now()}`)} onBlockPick={(p, at) => openPop("fv", `fvb:${p}`, at)}>
       <div key={played} className={`${siteClass} stu-site stu-fvpage`} style={{ ...siteStyle, width: phone ? Math.min(390, fvWidth) : FV_WIDTH }}>
@@ -759,9 +719,8 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
       {!dirty && hist.at < hist.list.length - 1 && <div className="stu-save show"><span className="stu-save-t"><i />Back at the last save</span><button type="button" onClick={redo}><i className="ti ti-arrow-forward-up" />Redo</button></div>}
 
       {toast && (
-        <div key={toast.n} className={`adm-toast stu-toast${toast.bad ? " bad" : ""}${toast.back ? " long" : ""}`} role="status">
+        <div key={toast.n} className={`adm-toast stu-toast${toast.bad ? " bad" : ""}`} role="status">
           {toast.text}{toast.undo && <button type="button" onClick={() => { undo(); setToast(null); }}>Undo</button>}
-          {toast.back && <button type="button" onClick={() => { toast.back!(); setToast(null); }}>Undo</button>}
         </div>
       )}
       <Confirm ask={ask} onClose={() => setAsk(null)} />

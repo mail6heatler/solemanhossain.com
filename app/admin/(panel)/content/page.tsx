@@ -1,10 +1,12 @@
 import { getLookCounts, getSampleItem, getSections, getSettings } from "@/lib/data";
-import { resetAllLooks, saveLook } from "@/app/actions";
+import { resetAllLooks, saveAllSpeed, saveLook } from "@/app/actions";
 import { requireAdmin } from "@/lib/auth";
 import { isCustom } from "@/lib/contentStyle";
 import { ConfirmSubmit } from "@/components/admin/Widgets";
 import LookControls from "@/components/admin/LookControls";
 import { lookSample } from "@/components/admin/lookSample";
+import SaveBox from "@/components/admin/SaveBox";
+import { AllSpeed } from "@/components/admin/RibbonSize";
 
 export default async function ContentControls() {
   await requireAdmin(); // pages render in parallel with the layout, so each page must check too
@@ -13,14 +15,22 @@ export default async function ContentControls() {
 
   return (
     <div className="adm-page">
-      <h1 className="adm-h">Content sizes</h1>
+      <h1 className="adm-h">All sections</h1>
       <p className="adm-sub">
-        Control every card, post and poll at once. A section&apos;s own settings override these, and one entry&apos;s own settings override both.
+        Settings for every section at once: how fast their cards slide, and the size and look of every card, post and poll. A section&apos;s own settings override these, and one entry&apos;s own settings override both.
       </p>
+
+      <form action={saveAllSpeed} id="speed">
+        <div className="adm-label">Sliding speed</div>
+        <div className="c f">
+          <AllSpeed initial={settings.rowSpeed} own={sections.filter((s) => s.row_speed > 0).map((s) => ({ title: s.title, secs: s.row_speed }))} />
+          <SaveBox still label="Save speed" desc="Every row of cards slides at this speed once you save." />
+        </div>
+      </form>
 
       <form action={saveLook}>
         <input type="hidden" name="kind" value="all" />
-        <div className="adm-label">All content</div>
+        <div className="adm-label">Size and look of all content</div>
         <div className="c f">
           <LookControls initial={settings.contentStyle} sample={lookSample(sample)} layout="cards" level="all content" />
         </div>

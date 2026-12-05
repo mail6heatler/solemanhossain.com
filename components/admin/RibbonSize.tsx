@@ -71,17 +71,22 @@ export function SpeedField({ initial, site }: { initial: number; site: number })
 }
 
 /**
- * How fast every section's row of cards slides by itself. A section can set its own (Section settings, Sliding speed).
- * Saved with the page's Save, like everything else on it (the owner, 2026-12-05: it had saved by itself for a day).
+ * One speed for every section's row of cards (the All sections page; the owner asked for one control for all of them, 2026-12-05). It sends
+ * `rowSpeed`, and `every` when the sections with a speed of their own should follow it too (ticked to start with). Saved with its Save.
  */
-export function RowSpeed({ initial }: { initial: number }) {
+export function AllSpeed({ initial, own }: { initial: number; own: { title: string; secs: number }[] }) {
   const [v, setV] = useState(initial);
+  const [every, setEvery] = useState(true);
   return (
     <div className="fl rib-size">
       <input type="hidden" name="rowSpeed" value={v} />
       <SpeedSlider id="rowSpeed" label="Sliding speed for every section" seconds={v} onChange={setV} onClear={v !== 8 ? () => setV(8) : undefined} />
+      {own.length > 0 && (
+        <label className="switch"><input type="checkbox" name="every" checked={every} onChange={(e) => setEvery(e.target.checked)} />
+          Also the {own.length === 1 ? "section" : `${own.length} sections`} with a speed of {own.length === 1 ? "its" : "their"} own ({own.map((o) => `${o.title}: Speed ${rowLevelOf(o.secs)}`).join(", ")})</label>
+      )}
       <div className="hint">
-        Slide right for faster, then Save. At each end the cards swing straight back without stopping, and they stop on the spot while the mouse is on them. A section with its own speed (its Section settings) keeps that one; this is for the rest.
+        Slide right for faster, then Save. {own.length > 0 ? (every ? "Every section then slides at this speed. " : "Sections with their own speed keep it. ") : ""}One section can still get its own speed afterwards, in its settings. At each end the cards swing straight back without stopping, and they stop on the spot under the mouse or a finger.
       </div>
     </div>
   );

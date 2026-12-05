@@ -70,6 +70,18 @@ export async function saveLook(fd: FormData) {
   redirect(kind === "item" ? `/admin/items/${id}?${saved()}#look` : kind === "section" ? `/admin/s/${id}?${saved()}#look` : `/admin/content?${saved()}`);
 }
 
+/**
+ * One sliding speed for every section (the All sections page, 2026-12-05): the site's speed, and with `every` the sections that had a speed of
+ * their own follow it too (their own speed is cleared; a section can still be given one again in its settings).
+ */
+export async function saveAllSpeed(fd: FormData) {
+  await requireAdmin();
+  await saveSettingsData({ rowSpeed: cleanRowSpeed(str(fd, "rowSpeed")) }, "Sliding speed changed");
+  if (bool(fd, "every")) await query("UPDATE sections SET row_speed=0 WHERE row_speed > 0");
+  refresh();
+  redirect(`/admin/content?${saved()}#speed`);
+}
+
 /** Back to default: everything, or just the entries of one section. */
 export async function resetAllLooks() {
   await requireAdmin();
@@ -368,7 +380,7 @@ export async function deleteSectionFromMenu(id: number): Promise<{ ok: true } | 
 
 /**
  * The sticker buttons on cards (lib/cardBar.ts): the dashboard's Card buttons page saves them in one go. `panel` is its switch for the whole
- * Buttons panel on every card, which is all content's hide `bar` (lib/contentStyle.ts), the same as the Content sizes page's.
+ * Buttons panel on every card, which is all content's hide `bar` (lib/contentStyle.ts), the same as the All sections page's.
  */
 export async function saveCardBar(raw: unknown, panel?: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireAdmin();

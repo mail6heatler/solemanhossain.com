@@ -353,7 +353,7 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
         <BoxToggles shown={(k) => it.talk[BAR_BOXES.find(([b]) => b === k)![2]]}
           above={(k) => (!data.settings.cardBar[k] ? "Off for every card on the Card buttons page" : draft.section.bar[k] === false ? "Hidden for this whole section (Section settings, Card buttons)" : "")}
           onFlip={(k, on) => ed.setItem({ talk: { ...it.talk, [BAR_BOXES.find(([b]) => b === k)![2]]: on } })} />
-        <span className="hint">Show or hide React, Comment, Share, Open and the LIVE strip on this card. Hiding Comment also closes comments on its full page. You can also drag any of them on the card into the bin.</span>
+        <span className="hint">Show or hide React, Comment, Share, Open and the LIVE strip on this card. Hiding Comment also closes comments on its full page. You can also press 🗑 on any of them on the card.</span>
       </div>
       <div className="fl stu-f">
         <span className="lab">What this card offers beyond its emojis</span>
@@ -601,7 +601,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
           <SpeedSlider id="stu-row-speed" label={SEC_NAMES.row_speed} seconds={s.row_speed > 0 ? s.row_speed : undefined} site={data.settings.rowSpeed}
             onChange={(n) => ed.setSection({ row_speed: n }, "s-speed")}
             onClear={() => ed.setSection({ row_speed: 0 }, "s-speed")} />
-          <span className="hint">Slide right for faster, then Save. Every card shows on the homepage, in one row that slides by itself when they don&apos;t all fit, swings straight back at each end and stops on the spot while the mouse is on it. Until you move it, it follows the site&apos;s speed (on the <a href="/admin/appearance">Appearance</a> page).</span>
+          <span className="hint">Slide right for faster, then Save. Every card shows on the homepage, in one row that slides by itself when they don&apos;t all fit, swings straight back at each end and stops on the spot while the mouse is on it. Until you move it, it follows the speed for every section (on the <a href="/admin/content#speed">All sections</a> page).</span>
         </div>
       ) })}
       {G({ k: "bar", children: (
