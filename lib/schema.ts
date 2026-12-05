@@ -148,6 +148,9 @@ export const SCHEMA = [
   `ALTER TABLE reactions ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT ''`,
   // the sliding headline before a section can be hidden per section
   `ALTER TABLE sections ADD COLUMN IF NOT EXISTS ribbon BOOLEAN NOT NULL DEFAULT TRUE`,
+  // how fast its row of cards slides (seconds per card; 0 follows the site's settings.rowSpeed), and which of the card buttons its cards show (2026-12-05)
+  `ALTER TABLE sections ADD COLUMN IF NOT EXISTS row_speed REAL NOT NULL DEFAULT 0`,
+  `ALTER TABLE sections ADD COLUMN IF NOT EXISTS bar TEXT NOT NULL DEFAULT '{}'`,
   // "people here now": a random id per browser and when it last checked in (no names, no IPs)
   `CREATE TABLE IF NOT EXISTS presence (
     visitor TEXT PRIMARY KEY,

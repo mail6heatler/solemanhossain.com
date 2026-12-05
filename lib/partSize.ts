@@ -4,8 +4,10 @@
  * `w` is its width as a share of what holds it, `h` the room it gets (a picture's height; for anything else the least it takes up, so words are never cut),
  * `z` how big everything in it is, words included, and `x`, `y` how far it was dragged from where it sits, in the card's pixels.
  * Its side or bottom edge sets `w` or `h`, its corner `z`, its move handle `x` and `y`.
+ * `hd` hides the box on this card (the live editor's 🗑 on a box that's the card's own design, or that a card can't do without, like its title;
+ * 2026-12-05): it's still stored, and the editor lists it under the card with a Show button.
  */
-export type PartSize = { w?: number; h?: number; z?: number; x?: number; y?: number };
+export type PartSize = { w?: number; h?: number; z?: number; x?: number; y?: number; hd?: 1 };
 export type PartSizes = Record<string, PartSize>;
 
 export const PART_LIMITS = { w: [10, 100], h: [16, 900], z: [40, 400], x: [-1200, 1200], y: [-1200, 1200] } as const;
@@ -32,6 +34,7 @@ export function cleanPartSize(raw: unknown): PartSize | undefined {
   if (h !== undefined) s.h = h;
   if (z !== undefined && z !== 100) s.z = z;
   if (x || y) { s.x = x ?? 0; s.y = y ?? 0; }
+  if (o.hd === 1 || o.hd === true) s.hd = 1;
   return Object.keys(s).length ? s : undefined;
 }
 
@@ -52,5 +55,6 @@ export function partStyle(key: string, s?: PartSize): { style?: React.CSSPropert
   if (s.z !== undefined) { style.zoom = s.z / 100; flags.push("z"); }
   // a zoomed box measures its own move in its own, zoomed pixels: undo that, so it lands where it was dropped
   if (s.x || s.y) { const k = (s.z ?? 100) / 100; style.translate = `${(s.x ?? 0) / k}px ${(s.y ?? 0) / k}px`; flags.push("x"); }
+  if (s.hd) { style.display = "none"; flags.push("hd"); }
   return flags.length ? { style, flags: flags.join(" ") } : {};
 }

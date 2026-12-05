@@ -76,7 +76,7 @@ export default async function EntryPage({ params }: P) {
   return (
     <SiteShell settings={settings} sections={sections} onHome={false}>
       <article className="entry">
-        <BackLink href={`/s/${section.slug}`} label={section.title} />
+        <BackLink href={`/#${section.slug}`} label={section.title} />
         <div className="meta" style={{ marginTop: 26 }}>
           {section.code && <span className="chip dark">{section.code}</span>}
           {item.category && <span className="chip">{item.category}</span>}

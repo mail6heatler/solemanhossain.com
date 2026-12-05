@@ -255,6 +255,8 @@ export type SiteSettings = {
   footer: FooterDesign;
   /** How thick the sliding belts between sections are, percent of the normal size (RIBBON_SIZE). */
   ribbonSize: number;
+  /** how many seconds a sliding row of cards takes to pass one card, for every section that doesn't set its own (sections.row_speed) */
+  rowSpeed: number;
   socials: Social[];
   footerLeft: string;
   footerRight: string;
@@ -318,6 +320,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   menu: DEFAULT_MENU,
   footer: DEFAULT_FOOTER,
   ribbonSize: 100,
+  rowSpeed: 8,
   socials: [
     { label: "Email", url: "mailto:you@example.com", icon: "mail" },
     { label: "LinkedIn", url: "https://linkedin.com/in/", icon: "brand-linkedin" },
@@ -352,6 +355,13 @@ export function cleanRibbonSize(v: unknown) {
   return v !== "" && Number.isFinite(n) ? Math.round(Math.min(RIBBON_SIZE[1], Math.max(RIBBON_SIZE[0], n))) : 100;
 }
 
+/** Sliding rows: seconds to pass one card. The site has one (settings.rowSpeed); a section's 0 follows it. */
+export const ROW_SPEED = [3, 20] as const;
+export function cleanRowSpeed(v: unknown, fallback = 8) {
+  const n = Number(v);
+  return v !== "" && v !== null && v !== undefined && Number.isFinite(n) && n > 0 ? Math.round(Math.min(ROW_SPEED[1], Math.max(ROW_SPEED[0], n)) * 2) / 2 : fallback;
+}
+
 export function mergeSettings(raw: unknown): SiteSettings {
   let obj: Partial<SiteSettings> = {};
   try {
@@ -377,6 +387,7 @@ export function mergeSettings(raw: unknown): SiteSettings {
     ops: cleanOps(obj.ops),
   };
   s.ribbonSize = cleanRibbonSize(s.ribbonSize);
+  s.rowSpeed = cleanRowSpeed(s.rowSpeed);
   if (!(s.banner.kind in BANNER_KINDS)) s.banner.kind = DEFAULT_BANNER.kind;
   if (!SELECTABLE.includes(s.defaultTheme)) s.defaultTheme = DEFAULT_SETTINGS.defaultTheme;
   if (s.mood && !MOODS[s.mood]) s.mood = "";

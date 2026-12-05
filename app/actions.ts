@@ -5,7 +5,7 @@ import { alertOwner, binItems, binSection, binWhere, historyPush, ipHash, ipOf, 
 import { deviceName } from "@/lib/ops";
 import { cleanLaunch } from "@/lib/launch";
 import { cleanPopnews } from "@/lib/popnews";
-import { cleanCardBar } from "@/lib/cardBar";
+import { BAR_BOXES, cleanCardBar, cleanSectionBar } from "@/lib/cardBar";
 import { cleanStudy } from "@/lib/studyItem";
 import { cleanComic } from "@/lib/comicItem";
 import { cleanAward } from "@/lib/awardItem";
@@ -32,7 +32,7 @@ import {
   checkCurrentPassword, checkLogin, checkTicket, createSession, currentSid, destroySession, hashPassword, isAdmin, makeTicket, requireAdmin,
 } from "@/lib/auth";
 import { cleanStyle } from "@/lib/contentStyle";
-import { BANNER_KINDS, cleanAdminNav, cleanRibbonSize, EFFECTS, FAN_THEME_KEYS, isSafeUrl, LAYOUTS, MOODS, parseLinks, parseMedia, SELECTABLE, type BannerKind, type Effects, type Skin, type SiteSettings, type Social } from "@/lib/settings";
+import { BANNER_KINDS, cleanAdminNav, cleanRibbonSize, cleanRowSpeed, EFFECTS, FAN_THEME_KEYS, isSafeUrl, LAYOUTS, MOODS, parseLinks, parseMedia, SELECTABLE, type BannerKind, type Effects, type Skin, type SiteSettings, type Social } from "@/lib/settings";
 
 // ---------- helpers ----------
 const str = (fd: FormData, k: string, max = 20000) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -430,6 +430,7 @@ export async function saveAppearance(fd: FormData) {
     mood: MOODS[mood] ? mood : "",
     showMood: bool(fd, "showMood"),
     ribbonSize: cleanRibbonSize(str(fd, "ribbonSize")),
+    ...(fd.has("rowSpeed") ? { rowSpeed: cleanRowSpeed(str(fd, "rowSpeed")) } : {}),
     nowStatus: str(fd, "nowStatus", 120),
     partyWord: str(fd, "partyWord", 12).toLowerCase().replace(/[^a-z]/g, ""),
     effects,
@@ -513,11 +514,14 @@ export async function updateSection(fd: FormData) {
   const cats = str(fd, "categories", 2000).split(/[\n,]/).map((c) => c.trim()).filter(Boolean).join(", ");
   await query(
     `UPDATE sections SET title=$1, slug=$2, code=$3, nav_label=$4, nav_emoji=$5, eyebrow=$6, eyebrow_emoji=$7,
-       subtitle=$8, layout=$9, emojis=$10, categories=$11, empty_text=$12, home_limit=$13, visible=$14, ribbon=$15 WHERE id=$16`,
+       subtitle=$8, layout=$9, emojis=$10, categories=$11, empty_text=$12, visible=$13, ribbon=$14 WHERE id=$15`,
     [str(fd, "title", 160), slug, str(fd, "code", 8), str(fd, "nav_label", 40), str(fd, "nav_emoji", 16),
      str(fd, "eyebrow", 80), str(fd, "eyebrow_emoji", 16), str(fd, "subtitle", 400), layout, str(fd, "emojis", 80),
-     cats, str(fd, "empty_text", 300), Math.max(1, Math.min(60, int(fd, "home_limit", 6))), bool(fd, "visible"), bool(fd, "ribbon"), id]
+     cats, str(fd, "empty_text", 300), bool(fd, "visible"), bool(fd, "ribbon"), id]
   );
+  // sliding speed (empty follows the site) and the card buttons this section shows, only when this form sends them
+  if (fd.has("row_speed")) await query("UPDATE sections SET row_speed=$1 WHERE id=$2", [str(fd, "row_speed") ? cleanRowSpeed(str(fd, "row_speed")) : 0, id]);
+  if (fd.has("bar_sent")) await query("UPDATE sections SET bar=$1 WHERE id=$2", [JSON.stringify(cleanSectionBar(Object.fromEntries(BAR_BOXES.map(([k]) => [k, bool(fd, `bar_${k}`) ? undefined : false])))), id]);
   await saveBoxes("sections", id, fd);
   refresh();
   redirect(`/admin/s/${id}?${saved()}#settings`);
@@ -754,9 +758,9 @@ export async function saveStudio(raw: StudioSave): Promise<{ ok: true; data: Stu
     const cats = list(sec.categories).map((c) => t(c, 100).replace(/,/g, " ")).filter(Boolean).slice(0, 40).join(", ");
     await query(
       `UPDATE sections SET title=$1, slug=$2, code=$3, nav_label=$4, nav_emoji=$5, eyebrow=$6, eyebrow_emoji=$7,
-         subtitle=$8, layout=$9, emojis=$10, categories=$11, empty_text=$12, home_limit=$13, visible=$14, ribbon=$15, style=$16 WHERE id=$17`,
+         subtitle=$8, layout=$9, emojis=$10, categories=$11, empty_text=$12, row_speed=$13, bar=$14, visible=$15, ribbon=$16, style=$17 WHERE id=$18`,
       [title, slug, t(sec.code, 8), t(sec.nav_label, 40), t(sec.nav_emoji, 16), t(sec.eyebrow, 80), t(sec.eyebrow_emoji, 16), t(sec.subtitle, 400), layout, t(sec.emojis, 80),
-       cats, t(sec.empty_text, 300), Math.max(1, Math.min(60, Math.round(Number(sec.home_limit)) || 6)), sec.visible !== false, sec.ribbon !== false, JSON.stringify(cleanStyle(sec.style)), sectionId]
+       cats, t(sec.empty_text, 300), Number(sec.row_speed) > 0 ? cleanRowSpeed(sec.row_speed) : 0, JSON.stringify(cleanSectionBar(sec.bar)), sec.visible !== false, sec.ribbon !== false, JSON.stringify(cleanStyle(sec.style)), sectionId]
     );
     const now = await getSettings();
     await saveSettingsData({

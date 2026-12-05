@@ -41,12 +41,14 @@ const sizeText = (s: PartSize | undefined, pic: boolean) =>
  * `sizes` (a card) gives the part under the mouse, or the one being edited, a side edge, a bottom edge and a corner to drag. `blocks` (a full view) gives each
  * part a move handle as well, and the part follows the mouse exactly, then glides onto the page's fine grid when it's let go.
  */
-export function Surface({ children, className = "", width, zoom = 1, labels, name, active, onPart, onOpen, typing, onType, onTypeEnd, sizes, onSize, blocks, blockName, onBlock, onBlockPick }: {
+export function Surface({ children, className = "", width, zoom = 1, labels, name, active, onPart, onOpen, typing, onType, onTypeEnd, sizes, onSize, blocks, blockName, onBlock, onBlockPick, rmWord, onRemove }: {
   children: React.ReactNode; className?: string; /** how wide it's drawn, when what's inside is zoomed and can't say */ width?: number; zoom?: number; labels: boolean; name: (key: string) => string; active?: string;
   onPart: (key: string, at: DOMRect, shown: string, n: number) => void; onOpen?: () => void;
   typing?: Typing | null; onType?: (value: string) => void; onTypeEnd?: () => void;
   sizes?: PartSizes; onSize?: (key: string, size: PartSize | undefined, stroke?: number) => void;
   blocks?: FvBox[]; blockName?: (part: string) => string; onBlock?: (part: string, box: FvBox) => void; onBlockPick?: (part: string, at: DOMRect) => void;
+  /** the 🗑 on the box under the mouse (or the one being edited): `rmWord` says what it does there ("Remove" or "Hide", empty for none), `onRemove` asks and does it */
+  rmWord?: (key: string) => string; onRemove?: (key: string) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [marks, setMarks] = useState<Mark[]>([]);
@@ -400,6 +402,13 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
         {sizes && !typing && marks.filter((m) => m.rs && (dragging ? dragging === `${m.key}:${m.n}` : hover === `${m.key}:${m.n}` || (active === m.key && m.n === 0))).map((m) => (
           <span key={`h${m.key}${m.n}`}>{handles(m.x, m.y, m.w, m.h, (e, way) => sizePart(e, m, way), (way) => unsize(m, way), name(m.key), true)}</span>
         ))}
+        {onRemove && rmWord && !typing && !dragging && marks.filter((m) => hover === `${m.key}:${m.n}` || (active === m.key && m.n === 0)).map((m) => {
+          const word = rmWord(m.key);
+          if (!word) return null;
+          // its top-right corner; on a narrow box it sits higher, clear of the ✥ in the middle of its top
+          return <button key={`rm${m.key}${m.n}`} type="button" className={`stu-del${word === "Hide" ? " hide" : ""}`} style={{ left: m.x + m.w - 11, top: m.w < 64 ? m.y - 27 : m.y - 11 }}
+            title={`${word} ${name(m.key)}`} aria-label={`${word} ${name(m.key)}`} onClick={() => onRemove(m.key)}><i className={`ti ti-${word === "Hide" ? "eye-off" : "trash"}`} aria-hidden /></button>;
+        })}
         {guides.map((g, i) => <i key={i} className={`stu-guide ${g.v ? "v" : "h"}`} style={g.v ? { left: g.at } : { top: g.at }} />)}
         {typing && pen && (
           <textarea key={typeKey} className="stu-type" autoFocus value={typing.value} style={{ left: pen.x, top: pen.y, width: pen.w, height: pen.h, ...pen.css }} aria-label={name(typing.key)}

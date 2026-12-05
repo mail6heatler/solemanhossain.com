@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Item } from "@/lib/data";
-import { LAYOUTS, MOODS, REACTION_EMOJIS, RIBBON_SIZE, STUDY_STATUSES, TRIP_STATUSES, hasStudio } from "@/lib/settings";
+import { LAYOUTS, MOODS, REACTION_EMOJIS, RIBBON_SIZE, ROW_SPEED, STUDY_STATUSES, TRIP_STATUSES, hasStudio } from "@/lib/settings";
+import { BAR_BOXES, type BarBox } from "@/lib/cardBar";
 import { STUDY_LOOKS, STUDY_MEDIA, studyLookOf, type StudyLook, type StudyMedia } from "@/lib/studyItem";
 import { SCRAP_DAYS, SCRAP_LOOKS, scrapLookOf, type ScrapLook } from "@/lib/scrapItem";
 import { AWARD_LOOKS, AWARD_TEXT_MAX, awardLookOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
@@ -119,7 +120,7 @@ const BY_LOOK: Record<string, Record<string, string>> = {
 export const partName = (key: string, look: string) => (key.startsWith("fvb:") ? FV_PARTS.find(([k]) => k === key.slice(4))?.[1] ?? key : BY_LOOK[look]?.[key] ?? NAMES[key] ?? key);
 export const SEC_NAMES: Record<string, string> = {
   title: "Big title", subtitle: "Subtitle", eyebrow: "Small label", eyebrow_emoji: "Label emoji", code: "Code tag", nav_label: "Menu name", nav_emoji: "Menu emoji", slug: "URL name",
-  emojis: "Floating emojis", categories: "Subsections", layout: "Layout", home_limit: "Cards on the homepage", empty_text: "Message when empty", visible: "Visible on the site",
+  emojis: "Floating emojis", categories: "Subsections", layout: "Layout", row_speed: "Sliding speed", bar: "Card buttons", empty_text: "Message when empty", visible: "Visible on the site",
   ribbon: "Sliding belt", look: "Size & look for every card", motion: "Movement", danger: "Delete this section",
 };
 /** Parts you type straight onto the preview, when what's shown there is exactly what's stored. */
@@ -145,6 +146,27 @@ export type Ed = {
 const DESIGN = ["face", "sticker", "specs", "stats", "bars", "art", "band", "code", "open", "codeview", "sheet", "screen", "brand", "controls", "stub", "spine", "panel", "shot", "record", "chips", "reader", "seal", "owner"];
 /** Boxes whose words are edited somewhere else: the comment box with the reaction bar's switches, the full view's other pictures with the pictures. */
 const ALIAS: Record<string, string> = { tabs: "reacts", "t-react": "reacts", "t-talk": "reacts", "t-share": "reacts", "t-open": "reacts", strip: "reacts", comments: "reacts", gallery: "pic", url: "links", board: "body", term: "status", route: "pass", passinfo: "pass", times: "pass", passname: "pass", bubble: "title", company: "award", span: "award", sign: "award", specs: "award", streak: "days", map: "place" };
+
+/** Show and Hide for each box of the card buttons panel (React, Comment, Share, Open, LIVE). `above` names a level that hides it anyway. */
+function BoxToggles({ shown, above, onFlip }: { shown: (k: BarBox) => boolean; above: (k: BarBox) => string; onFlip: (k: BarBox, on: boolean) => void }) {
+  return (
+    <div className="stu-boxes">
+      {BAR_BOXES.map(([k, label]) => {
+        const on = shown(k), why = above(k);
+        return (
+          <div key={k} className={`stu-boxrow${on && !why ? "" : " off"}`}>
+            <b>{label}</b>
+            <div className="stu-seg2" role="group" aria-label={label}>
+              <button type="button" className={on ? "on" : ""} aria-pressed={on} onClick={() => onFlip(k, true)}><i className="ti ti-eye" />Show</button>
+              <button type="button" className={on ? "" : "on"} aria-pressed={!on} onClick={() => onFlip(k, false)}><i className="ti ti-eye-off" />Hide</button>
+            </div>
+            {why && on && <small>{why}</small>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 const Pills = ({ options, value, onPick }: { options: string[]; value: string; onPick: (v: string) => void }) => (
   <div className="stu-pills">{options.map((o) => <button key={o} type="button" className={o === value ? "on" : ""} onClick={() => onPick(o)}>{o}</button>)}</div>
@@ -324,6 +346,13 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
         <Seg label="Buttons panel on this card" value={it.style.hide?.bar === true ? "hide" : it.style.hide?.bar === false ? "show" : ""} options={[["", "Default"], ["show", "Show"], ["hide", "Hide"]]}
           onChange={(v) => { const hide = { ...it.style.hide }; if (v === "") delete hide.bar; else hide.bar = v === "hide"; ed.setItem({ style: cleanStyle({ ...it.style, hide }) }, "style"); }} />
         <span className="hint">The whole panel: React, Comment, Share, Open and the LIVE strip. Hidden, the card&apos;s writing and pictures take its room, a click on the card still opens its full page, and the full page keeps its reactions and comments. Nothing is deleted. Default follows the section, then <a href="/admin/cardbar">every card</a>.</span>
+      </div>
+      <div className="fl stu-f">
+        <span className="lab">Each box on this card&apos;s panel</span>
+        <BoxToggles shown={(k) => it.talk[BAR_BOXES.find(([b]) => b === k)![2]]}
+          above={(k) => (!data.settings.cardBar[k] ? "Off for every card on the Card buttons page" : draft.section.bar[k] === false ? "Hidden for this whole section (Section settings, Card buttons)" : "")}
+          onFlip={(k, on) => ed.setItem({ talk: { ...it.talk, [BAR_BOXES.find(([b]) => b === k)![2]]: on } })} />
+        <span className="hint">Show or hide React, Comment, Share, Open and the LIVE strip on this card. Hiding Comment also closes comments on its full page. You can also press 🗑 on any of them on the card.</span>
       </div>
       <div className="fl stu-f">
         <span className="lab">What this card offers beyond its emojis</span>
@@ -566,10 +595,17 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
             : "Its name picks its cards' look: the unfiltered manual (or about, bio, who) an instruction manual; beliefs or values a protest sign; currently obsessed with (or now, playing, watching, reading) a story; random facts a collectible card; and anything else a plain note."}</span>
         </div>
       ) })}
-      {G({ k: "home_limit", children: (
+      {G({ k: "row_speed", children: (
         <div className="fl stu-f">
-          <Slider label={SEC_NAMES.home_limit} value={s.home_limit} range={[1, 60]} unit="" fallback={6} onChange={(n) => ed.setSection({ home_limit: n }, "s-limit")} />
-          <span className="hint">More cards than this adds a “See all” button.</span>
+          <Slider label={`${SEC_NAMES.row_speed} (seconds per card)`} value={s.row_speed > 0 ? s.row_speed : undefined} range={ROW_SPEED} unit=" s" fallback={data.settings.rowSpeed} onChange={(n) => ed.setSection({ row_speed: n }, "s-speed")} onClear={() => ed.setSection({ row_speed: 0 }, "s-speed")} />
+          <span className="hint">Every card shows on the homepage, in one row that slides by itself when they don&apos;t all fit. Fewer seconds is faster. Default follows the site&apos;s speed ({data.settings.rowSpeed} s, on the <a href="/admin/appearance">Appearance</a> page).</span>
+        </div>
+      ) })}
+      {G({ k: "bar", children: (
+        <div className="fl stu-f"><span className="lab">{SEC_NAMES.bar} on every card in this section</span>
+          <BoxToggles shown={(k) => s.bar[k] !== false} above={(k) => (data.settings.cardBar[k] ? "" : "Off for every card on the Card buttons page")}
+            onFlip={(k, on) => { const bar = { ...s.bar }; if (on) delete bar[k]; else bar[k] = false; ed.setSection({ bar }, "s-bar-boxes"); }} />
+          <span className="hint">Hide takes that box off every card here. A card&apos;s own Show and Hide is in its Reactions; the whole site&apos;s is the <a href="/admin/cardbar">Card buttons</a> page. A box shows only where all three say Show.</span>
         </div>
       ) })}
       {G({ k: "empty_text", children: <Txt label={SEC_NAMES.empty_text} value={s.empty_text} max={300} onChange={(v) => ed.setSection({ empty_text: v }, "s-empty")} /> })}

@@ -4,7 +4,7 @@ import { REACTION_EMOJIS } from "@/lib/settings";
 import { DEFAULT_TALK, type TalkInfo } from "@/lib/talk";
 import type { FeedEvent } from "@/lib/data";
 import type { PartAttrs } from "./cardParts";
-import { useCardBar } from "./BarCtx";
+import { useCardBar, useSectionBar } from "./BarCtx";
 import { loadReactions, sendReaction } from "./reactLoad";
 import { askName, savedName } from "./askName";
 import { burst, whenSettled } from "./fx";
@@ -45,6 +45,7 @@ export type StillStickers = { counts: Record<string, number>; comments: number; 
  */
 export default function StickerBar({ id, href, label, talk, parts = {}, reactions = true, still }: { id: number; href?: string; label: string; talk?: TalkInfo; parts?: Record<string, PartAttrs>; reactions?: boolean; still?: StillStickers }) {
   const cfg = useCardBar();
+  const sec = useSectionBar();
   const p = (key: string, base?: React.CSSProperties): PartAttrs => { const a = parts[key] ?? {}; return base ? { ...a, style: { ...base, ...a.style } } : a; };
   const t = talk ?? DEFAULT_TALK;
   const [counts, setCounts] = useState<Record<string, number>>(still?.counts ?? {});
@@ -72,10 +73,12 @@ export default function StickerBar({ id, href, label, talk, parts = {}, reaction
     cps: 32 + Math.random() * 12, heldAt: 0 });
   st.current.up = tray;
 
-  const showReact = reactions && cfg.react && t.react;
-  const showTalk = cfg.talk && t.comments;
-  const showShare = cfg.share && t.share;
-  const showOpen = cfg.open && t.open;
+  const showReact = reactions && cfg.react && t.react && sec.react !== false;
+  const showTalk = cfg.talk && t.comments && sec.talk !== false;
+  const showShare = cfg.share && t.share && sec.share !== false;
+  const showOpen = cfg.open && t.open && sec.open !== false;
+  // the LIVE strip: the site, the section and the card each have their own Show and Hide for it (2026-12-05)
+  const showStrip = cfg.strip && t.strip && sec.strip !== false;
   const n = [showReact, showTalk, showShare, showOpen].filter(Boolean).length;
   const total = REACTION_EMOJIS.reduce((a, e) => a + (counts[e] ?? 0), 0);
   const ranked = REACTION_EMOJIS.map((e) => counts[e] ?? 0).sort((a, b) => b - a);
@@ -391,7 +394,7 @@ export default function StickerBar({ id, href, label, talk, parts = {}, reaction
     return () => removeEventListener("lc-bar-play", play);
   });
 
-  if (!n && !cfg.strip) return null;
+  if (!n && !showStrip) return null;
   const stop = (e: React.SyntheticEvent) => { e.preventDefault(); e.stopPropagation(); };
   const ti = still ? { tabIndex: -1 } : {};
   const openInner = <span className="stb-face"><span className="stb-ic"><i className="ti ti-arrows-maximize" aria-hidden /></span><span className="stb-w">Open</span></span>;
@@ -454,7 +457,7 @@ export default function StickerBar({ id, href, label, talk, parts = {}, reaction
           )}
         </div>
       )}
-      {cfg.strip && (
+      {showStrip && (
         <div ref={strip} className="stb-strip" {...p("strip")} aria-live="off">
           <span className="stb-live">LIVE</span>
           <span className="stb-win"><span ref={line} className="stb-line" /></span>

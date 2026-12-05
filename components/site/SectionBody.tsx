@@ -1,10 +1,11 @@
 import type { Item, Message, Section } from "@/lib/data";
-import { MOODS, type SiteSettings } from "@/lib/settings";
+import { MOODS, cleanRowSpeed, type SiteSettings } from "@/lib/settings";
 import Markdown, { excerpt } from "./Markdown";
 import PollCard from "./PollCard";
 import HelloForm from "./HelloForm";
 import Reactions from "./Reactions";
 import SideRow, { type RowFx } from "./SideRow";
+import { SectionBarProvider } from "./BarCtx";
 import PhotoGrid, { PhotoInfo } from "./PhotoGrid";
 import { Cover, MediaBadges } from "./Media";
 import PicZoom from "./PicZoom";
@@ -54,9 +55,15 @@ function Empty({ text }: { text: string }) {
   return <div className="empty reveal r3"><i className="ti ti-pencil" />{shown}</div>;
 }
 
-/** `grid`: the "See all" pages lay everything out in a neat grid. The homepage uses sideways rows. */
-export default function SectionBody({ section, items, settings, wall, grid = false }:
-  { section: Section; items: Item[]; settings: SiteSettings; wall?: Message[]; grid?: boolean }) {
+type BodyProps = { section: Section; items: Item[]; settings: SiteSettings; wall?: Message[]; grid?: boolean };
+
+/** `grid`: the "See all" pages lay everything out in a neat grid. The homepage uses sideways rows, every card in one (2026-12-05).
+ * The section's own Show and Hide for each card button (sections.bar) reaches every StickerBar inside. */
+export default function SectionBody(props: BodyProps) {
+  return <SectionBarProvider value={props.section.bar ?? {}}><Body {...props} /></SectionBarProvider>;
+}
+
+function Body({ section, items, settings, wall, grid = false }: BodyProps) {
   const L = section.layout;
   const fx = settings.effects;
   const st = fx.stagger ? " stagger" : "";
@@ -73,7 +80,8 @@ export default function SectionBody({ section, items, settings, wall, grid = fal
     tags: l.hide("tags") ? [] : it.tags,
   });
   const zoom = (it: Item) => (fx.lightbox && it.media.length > 0 ? <PicZoom media={it.media} title={it.title} /> : null);
-  const rowFx: RowFx = { auto: fx.sideways, count: fx.rowcount };
+  // how fast the row slides: the section's own seconds per card, or the site's (Appearance)
+  const rowFx: RowFx = { auto: fx.sideways, count: fx.rowcount, every: (section.row_speed > 0 ? cleanRowSpeed(section.row_speed) : settings.rowSpeed) * 1000 };
   const row = (className: string, children: React.ReactNode, after?: React.ReactNode) => grid
     ? <div className={`${className} reveal r3${st}`}>{children}</div>
     : <SideRow className={`${className}${st}`} fx={rowFx} after={after}>{children}</SideRow>;

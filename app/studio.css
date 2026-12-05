@@ -243,6 +243,24 @@ html[data-skin] .adm.dark { color-scheme: dark; }
 .stu-grip { position: absolute; z-index: 5; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--stu-on); color: #fff; font-size: 13px; box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(20,40,30,.35); cursor: grab; pointer-events: auto; touch-action: none; transition: scale .15s; }
 .stu-grip:hover { scale: 1.15; }
 .stu-grip:active { cursor: grabbing; }
+/* the 🗑 on a box (2026-12-05): removes what's in it, or hides it when it's the card's own design; red, with an eye for hiding */
+.stu-del { position: absolute; z-index: 6; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: #d64545; color: #fff; font-size: 12px; box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(60,10,10,.35); cursor: pointer; pointer-events: auto; transition: scale .15s; }
+.stu-del.hide { background: #6b6f76; }
+.stu-del:hover { scale: 1.18; }
+/* the card's boxes it hides, each with Show */
+.stu-hidden { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; }
+.stu-hidden > span { color: var(--muted, #6b7280); }
+.stu-hidden button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px; border: 1px dashed currentColor; background: none; color: inherit; font: inherit; cursor: pointer; opacity: .85; }
+.stu-hidden button:hover { opacity: 1; border-style: solid; }
+/* Show and Hide for each box of the card buttons panel */
+.stu-boxes { display: grid; gap: 6px; }
+.stu-boxrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; }
+.stu-boxrow b { font-weight: 600; }
+.stu-boxrow.off b { opacity: .55; text-decoration: line-through; }
+.stu-boxrow small { grid-column: 1 / -1; color: var(--muted, #6b7280); font-size: 12px; }
+.stu-seg2 { display: inline-flex; border: 1px solid var(--card-border, #d6dfd8); border-radius: 99px; overflow: hidden; }
+.stu-seg2 button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+.stu-seg2 button.on { background: var(--stu-on); color: #fff; }
 /* in the editor every box catches the mouse, even decoration the site lets the mouse pass through (the warning sticker), so it can be picked and dragged */
 .stu-inner [data-part] { pointer-events: auto; }
 

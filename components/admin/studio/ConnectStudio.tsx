@@ -10,7 +10,8 @@ import type { PartSize } from "@/lib/partSize";
 import { saveConnectStudio, type ConnectSave } from "@/app/actions";
 import ChatWindow from "@/components/site/ChatWindow";
 import StickerBar from "@/components/site/StickerBar";
-import { CardBarProvider } from "@/components/site/BarCtx";
+import { CardBarProvider, SectionBarProvider } from "@/components/site/BarCtx";
+import type { SectionBar } from "@/lib/cardBar";
 import { Box as CardBox } from "@/components/site/cardParts";
 import type { TalkInfo } from "@/lib/talk";
 import type { ChatNote } from "@/components/site/ChatWall";
@@ -104,8 +105,8 @@ function LinkRow({ l, i, n, useBlob, onChange, onMove, onRemove }: {
  * note, which pieces show and the section's header. One Save writes it all (`saveConnectStudio`); Undo and Redo work on drafts.
  * Testimonials stay entries, edited in the boxes under the editor.
  */
-export default function ConnectStudio({ first, settings, notes, pins, useBlob }: {
-  first: Draft; settings: SiteSettings; notes: ChatNote[]; pins: ConnectPin[]; useBlob: boolean;
+export default function ConnectStudio({ first, settings, notes, pins, useBlob, secBar = {} }: {
+  first: Draft; settings: SiteSettings; notes: ChatNote[]; pins: ConnectPin[]; useBlob: boolean; /** the section's own Show and Hide for each card button */ secBar?: SectionBar;
 }) {
   const router = useRouter();
   const [hist, setHist] = useState<Hist>({ list: [first], at: 0, saved: first, tag: "", time: 0 });
@@ -265,8 +266,8 @@ export default function ConnectStudio({ first, settings, notes, pins, useBlob }:
                       <h2 className="stitle" data-part="sec-title">{d.section.title}</h2>
                       {d.section.subtitle && <p className="ssub" data-part="sec-sub">{d.section.subtitle}</p>}
                     </div></div>
-                    <CardBarProvider value={settings.cardBar}><ChatWindow s={s} notes={notes} pins={pinCards} edit motion={d.chatfx} boardOpen={boardPv}
-                      testi={pins.map((it) => ({ id: it.id, title: it.title, body: it.body || it.title, by: it.subtitle, href: "" }))} /></CardBarProvider>
+                    <CardBarProvider value={settings.cardBar}><SectionBarProvider value={secBar}><ChatWindow s={s} notes={notes} pins={pinCards} edit motion={d.chatfx} boardOpen={boardPv}
+                      testi={pins.map((it) => ({ id: it.id, title: it.title, body: it.body || it.title, by: it.subtitle, href: "" }))} /></SectionBarProvider></CardBarProvider>
                   </div>
                 </section>
               </div>

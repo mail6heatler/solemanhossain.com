@@ -36,10 +36,10 @@ export async function loadStudio(sectionId: number): Promise<StudioData | null> 
     pass: cleanPass("{}"), study: cleanStudy("{}"), comic: cleanComic("{}"), boxes: cleanBoxes("{}"), talk: cleanTalk("{}"), award: cleanAward("{}"),
     scrap: cleanScrap("{}"), card: cleanCard("{}"), fv: cleanFv("{}"),
   };
-  const { id, slug, code, nav_label, nav_emoji, eyebrow, eyebrow_emoji, title, subtitle, layout, emojis, categories, empty_text, home_limit, visible, ribbon, style } = section;
+  const { id, slug, code, nav_label, nav_emoji, eyebrow, eyebrow_emoji, title, subtitle, layout, emojis, categories, empty_text, row_speed, bar, visible, ribbon, style } = section;
   return {
     draft: {
-      section: { id, slug, code, nav_label, nav_emoji, eyebrow, eyebrow_emoji, title, subtitle, layout, emojis, categories, empty_text, home_limit, visible, ribbon, style },
+      section: { id, slug, code, nav_label, nav_emoji, eyebrow, eyebrow_emoji, title, subtitle, layout, emojis, categories, empty_text, row_speed, bar, visible, ribbon, style },
       items, deleted: [], ribbonSize: settings.ribbonSize, notefx: settings.effects.notefx, windowfx: settings.effects.windowfx, tripfx: settings.effects.tripfx, studyfx: settings.effects.studyfx, comicfx: settings.effects.comicfx, awardfx: settings.effects.awardfx, scrapfx: settings.effects.scrapfx, fullfx: settings.effects.fullfx,
     },
     live: await loadLive(items),

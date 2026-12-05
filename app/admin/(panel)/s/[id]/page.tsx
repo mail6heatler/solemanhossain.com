@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { getLookCounts, getMessages, getSampleItem, getSection, getSettings, getItems, getReactionCountsFor, type ReactionCounts } from "@/lib/data";
 import ConnectStudio from "@/components/admin/studio/ConnectStudio";
-import { LAYOUTS, MOODS, hasStudio, isConnectLayout } from "@/lib/settings";
+import { LAYOUTS, MOODS, ROW_SPEED, hasStudio, isConnectLayout } from "@/lib/settings";
+import { BAR_BOXES } from "@/lib/cardBar";
 import { loadStudio } from "@/lib/studioData";
 import Studio from "@/components/admin/studio/Studio";
 import { createItem, deleteSection, moveItem, resetSectionLooks, saveLook, toggleItem, updateSection } from "@/app/actions";
@@ -67,7 +68,7 @@ export default async function SectionAdmin({ params, searchParams }: P) {
       <BoxMemory />
       {isChat && (
         <div style={{ marginBottom: 18 }}>
-          <ConnectStudio key={`cst-${section.id}`} settings={settings} useBlob={!!process.env.BLOB_READ_WRITE_TOKEN} notes={wall}
+          <ConnectStudio key={`cst-${section.id}`} settings={settings} secBar={section.bar} useBlob={!!process.env.BLOB_READ_WRITE_TOKEN} notes={wall}
             pins={items.filter((it) => it.visible).map((it) => ({ id: it.id, title: it.title, body: it.body, subtitle: it.subtitle, category: it.category, talk: it.talk, bar: mergeStyles(settings.contentStyle, section.style, it.style).hide?.bar !== true }))}
             first={{ connect: settings.connect, socials: settings.socials, connectFormTitle: settings.connectFormTitle, chatfx: settings.effects.chatfx, plane: settings.effects.plane,
               section: { id: section.id, title: section.title, eyebrow: section.eyebrow, eyebrow_emoji: section.eyebrow_emoji, subtitle: section.subtitle, nav_label: section.nav_label, nav_emoji: section.nav_emoji, code: section.code } }} />
@@ -153,8 +154,8 @@ export default async function SectionAdmin({ params, searchParams }: P) {
               <div className="fl"><label>Layout</label>
                 <select name="layout" defaultValue={section.layout}>{LAYOUTS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}</select>
               </div>
-              <div className="fl"><label>Entries shown on the homepage</label><input className="inp" type="number" name="home_limit" min={1} max={60} defaultValue={section.home_limit} />
-                <div className="hint">More than this adds a &ldquo;See all&rdquo; button.</div></div>
+              <div className="fl"><label>Sliding speed (seconds per card)</label><input className="inp" type="number" name="row_speed" min={ROW_SPEED[0]} max={ROW_SPEED[1]} step={0.5} defaultValue={section.row_speed > 0 ? section.row_speed : ""} placeholder={`Site default: ${settings.rowSpeed}`} />
+                <div className="hint">Every card shows on the homepage, in a row that slides when they don&apos;t fit. Fewer seconds is faster. Empty follows the site&apos;s speed under Appearance.</div></div>
             </div>
             <div className="fl"><label>Subsections (one per line)</label><textarea name="categories" defaultValue={section.categories.join("\n")} />{section.layout === "study" && <div className="hint">With Study shelf, a subsection&apos;s name picks its entries&apos; object: books give a book; songs, music, podcasts, radio, video, film, listening or watching give a TV player; people give a framed portrait; the internet gives a phone; and anything else a note.</div>}{section.layout === "awards" && <div className="hint">With Achievement wall, a subsection&apos;s name picks its entries&apos; card: hall of fame gets a star on the red carpet; skills, certificates, courses or degrees a certificate; career, jobs or milestones an RFID staff card, bright if you still work there and faded if not; and anything else a newspaper front page, or a card mended in gold if the Mood is heavy.</div>}{section.layout === "notes" && <div className="hint">With Notes, a subsection&apos;s name picks its entries&apos; card: the unfiltered manual (or about, bio, who) an instruction manual; beliefs or values a protest sign; currently obsessed with (or now, playing, watching, reading) a story; random facts a collectible card; and anything else a plain note.</div>}{section.layout === "windows" && <div className="hint">With App windows, a subsection&apos;s name picks its entries&apos; app: data or storytelling a spreadsheet; code or problem solving a code editor; brain dumps or ideas a notes app; side quests or games a pocket games console; and anything else a browser window.</div>}{section.layout === "scrapbook" && <div className="hint">With Scrapbook pages, a subsection&apos;s name picks its entries&apos; page: a photo diary gets a diary page with a taped photo; where you&apos;ve lived a scrap of map with a pin; rituals or habits a habit tracker; random snapshots a pile of photos under a paperclip; and anything else a diary page.</div>}{section.layout === "tickets" && <div className="hint">With Boarding passes, a subsection&apos;s name picks its entries&apos; frame: a quest gets a camera, a bucket list a note with ticks, “Through my eyes” a polaroid, “Moments” a postcard, and anything else a ticket.</div>}</div>
             <div className="f2">
@@ -163,6 +164,10 @@ export default async function SectionAdmin({ params, searchParams }: P) {
             </div>
             <label className="switch"><input type="checkbox" name="visible" defaultChecked={section.visible} />Visible on the site</label>
             <label className="switch"><input type="checkbox" name="ribbon" defaultChecked={section.ribbon} />Show the sliding headline before this section</label>
+            <div className="fl"><label>Card buttons on this section&apos;s cards</label>
+              <input type="hidden" name="bar_sent" value="1" />
+              <div className="fx-grid">{BAR_BOXES.map(([k, label]) => <label key={k} className="switch"><input type="checkbox" name={`bar_${k}`} defaultChecked={section.bar[k] !== false} />{label}</label>)}</div>
+              <div className="hint">Off hides that box on every card here. A card&apos;s own switches and the <a href="/admin/cardbar">Card buttons</a> page can hide it too.</div></div>
           </div>
         </Box>
         <SaveBox label="Save section">

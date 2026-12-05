@@ -10,11 +10,16 @@ import { cleanPass, type TripPass } from "./tripPass";
 import { query, queryOne, Row } from "./db";
 import { mergeSettings, parseLinks, parseMedia, type Link, type Media, type SiteSettings } from "./settings";
 import { cleanStyle, type ContentStyle } from "./contentStyle";
+import { cleanSectionBar, type SectionBar } from "./cardBar";
 
 export type Section = {
   id: number; slug: string; code: string; nav_label: string; nav_emoji: string; eyebrow: string;
   eyebrow_emoji: string; title: string; subtitle: string; layout: string; emojis: string;
   categories: string[]; empty_text: string; home_limit: number; sort: number; visible: boolean; ribbon: boolean;
+  /** seconds its sliding row takes to pass one card; 0 follows the site (settings.rowSpeed). (home_limit is no longer used: every card shows, 2026-12-05) */
+  row_speed: number;
+  /** which of the card buttons (React, Comment, Share, Open, LIVE) its cards hide (lib/cardBar.ts) */
+  bar: SectionBar;
   /** size and look for this section's content */
   style: ContentStyle;
   /** which boxes on its dashboard page are open, as last saved */
@@ -68,7 +73,7 @@ export type Message = {
 
 const splitList = (s: string) => String(s || "").split(",").map((t) => t.trim()).filter(Boolean);
 
-const toSection = (r: Row): Section => ({ ...(r as any), id: Number(r.id), categories: splitList(r.categories), style: cleanStyle(r.style), boxes: cleanBoxes(r.boxes) });
+const toSection = (r: Row): Section => ({ ...(r as any), id: Number(r.id), categories: splitList(r.categories), style: cleanStyle(r.style), boxes: cleanBoxes(r.boxes), row_speed: Number(r.row_speed) || 0, bar: cleanSectionBar(r.bar) });
 const toItem = (r: Row): Item => ({
   ...(r as any),
   id: Number(r.id),

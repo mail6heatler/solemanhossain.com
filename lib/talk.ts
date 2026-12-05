@@ -6,6 +6,7 @@
 export const TALK_FEATURES = [
   ["react", true, "React button on the card", "On cards with the sticker buttons: the emojis come up when someone points at it."],
   ["open", true, "Open button on the card", "On cards with the sticker buttons: opens this entry's full page. A click on the card opens it too."],
+  ["strip", true, "LIVE strip on the card", "On cards with the sticker buttons: the thin strip under them typing recent reactions, comments and shares."],
   ["comments", false, "Let people comment", "A comment box under the emojis, and a 💬 button with the count."],
   ["float", true, "Comments float up with a burst", "A new comment rises from the box when it's sent."],
   ["total", true, "Show the total number of reactions", "Beside the emojis, once there's at least one."],

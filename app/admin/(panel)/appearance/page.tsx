@@ -5,7 +5,7 @@ import { EFFECTS, MOODS, SELECTABLE, SKIN_LABELS } from "@/lib/settings";
 import { HELP } from "@/lib/help";
 import { InfoTip } from "@/components/admin/Widgets";
 import SaveBox from "@/components/admin/SaveBox";
-import RibbonSize from "@/components/admin/RibbonSize";
+import RibbonSize, { RowSpeed } from "@/components/admin/RibbonSize";
 
 const GROUP_INTRO: Record<string, string> = {
   Themes: "Extra theme fun for visitors.",
@@ -93,6 +93,11 @@ export default async function AppearancePage() {
           </div>
         </div>
       ))}
+
+      <div className="adm-label">Sliding cards <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>Every section shows all its cards in one row, which slides by itself when they don&apos;t fit.</span></div>
+      <div className="c">
+        <RowSpeed initial={s.rowSpeed} />
+      </div>
 
       <div className="adm-label">Sliding headlines <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>Choose which sections get the sliding band above them. &ldquo;Sliding headlines before chapters&rdquo; above turns them all off at once.</span></div>
       <div className="c">

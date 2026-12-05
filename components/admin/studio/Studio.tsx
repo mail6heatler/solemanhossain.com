@@ -21,7 +21,7 @@ import { comicOptionsFromTitle, comicReadyOptions } from "@/lib/comicItem";
 import { tripContext } from "@/components/site/TripFrame";
 import EntryFull, { fvPresent } from "@/components/site/EntryFull";
 import { StillReacts, Surface, type Typing } from "./Surface";
-import { CardBarProvider } from "@/components/site/BarCtx";
+import { CardBarProvider, SectionBarProvider } from "@/components/site/BarCtx";
 import StickerBar from "@/components/site/StickerBar";
 import type { FeedEvent } from "@/lib/data";
 import { CARD_KEYS, CardEditor, FullEditor, SEC_NAMES, SectionEditor, TYPED, partName, type Ed } from "./Editors";
@@ -29,7 +29,7 @@ import { CARD_KEYS, CardEditor, FullEditor, SEC_NAMES, SectionEditor, TYPED, par
 type Scope = "card" | "fv" | "sec";
 type Pop = { scope: Scope; key: string; x: number; y: number };
 type Hist = { list: StudioDraft[]; at: number; saved: StudioDraft; tag: string; time: number };
-type Ask = { title: string; message: string; yes: string; run: () => void };
+type Ask = { title: string; message: string; yes: string; run: () => void; /** a second, smaller choice (remove only the first picture) */ alt?: { label: string; run: () => void } };
 type Face = "sec" | "card" | "fv";
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -46,6 +46,8 @@ const WHERE: [string, string][] = [
   ["Size & look", "Drag the card's corner, or press Size & look. The section's own is under Section settings."],
   ["Reactions & comments", "Click the emoji bar on the card: the 8 switches, the counts, who reacted, and every comment with reply, pin, hide and delete."],
   ["Section settings", "Click any part of the section's header, or press Section settings. Belt size and movement are there too."],
+  ["Remove or hide a box", "Point at it on the card or in the full view and press its 🗑 (or 👁 for the card's own design). It asks first, then saves right away. Hidden boxes are listed under the card with a Show button."],
+  ["Sliding speed & card buttons", "Under Section settings: how fast this section's row slides, and Show or Hide for React, Comment, Share, Open and the LIVE strip on every card here. Each card has its own in Reactions."],
   ["Save", "The bar at the bottom appears when something changed: Undo, Redo, Discard, Save. Ctrl+S saves."],
   ["Delete", "A card's ⋯, then Delete. It waits in the bin until you save. Deleting the section is at the end of Section settings."],
   ["Full view", "New. Each card's full view is beside it (or under Full view in Spotlight): layout, background, opening, pull quote, and parts you can drag anywhere."],
@@ -192,7 +194,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     return () => watch.disconnect();
   }, [view, face, sel === null]);
 
-  const save = useCallback(async () => {
+  const save = useCallback(async (note?: unknown) => {
     if (!dirty || saving) return;
     setSaving(true);
     setTyping(null);
@@ -208,9 +210,17 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     setSel(res.data.draft.items[at]?.id ?? res.data.draft.items[0]?.id ?? null);
     setRev((r) => r + 1);
     setPop(null);
-    say("Saved. It's live on your site.");
+    say(typeof note === "string" ? note : "Saved. It's live on your site.");
     router.refresh();
   }, [dirty, saving, draft, sel, say, router, hist.saved]);
+  // the 🗑 on a box saves straight away (the owner's choice): the change goes into the draft, and this saves it once it's drawn
+  const saveSoon = useRef("");
+  useEffect(() => {
+    if (!saveSoon.current || saving) return;
+    const note = saveSoon.current;
+    saveSoon.current = "";
+    if (dirty) save(note);
+  }, [draft, dirty, saving, save]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
@@ -364,6 +374,90 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     window.addEventListener("pointerup", up);
   };
 
+  // ---------- 🗑 on a box: remove what's in it, or hide it (2026-12-05, the owner asked; saved at once) ----------
+  /**
+   * What 🗑 does to a box of the selected card (or of its full view). Something you wrote or uploaded is cleared from the entry, so it leaves the
+   * card and the full view alike; a card button is hidden by that card's own switch; the whole panel by its Buttons panel switch; and anything
+   * else (the card's own design, or what a card can't do without, like its title) is hidden on this card (`hd` in its part sizes) and listed under
+   * the card with Show. New card designs get it for free: any box that isn't listed here is hidden.
+   */
+  const rmFor = (scope: "card" | "fv", key: string, it: Item): { word: "Remove" | "Hide"; patch: Partial<Item>; one?: Partial<Item>; note?: string } | null => {
+    const clear = (has: boolean, patch: Partial<Item>, note?: string) => (has ? { word: "Remove" as const, patch, note } : null);
+    const off = (k: keyof Item["talk"]) => ({ word: "Hide" as const, patch: { talk: { ...it.talk, [k]: false } } });
+    const pics = it.media.filter((m) => m.type !== "audio");
+    switch (key) {
+      case "sub": return clear(!!it.category, { category: "" }, "Its subsection picks its look, so the card may change to the plain look.");
+      case "subtitle": return clear(!!it.subtitle, { subtitle: "" });
+      case "body": case "board": return clear(!!it.body.trim(), { body: "" });
+      case "date": return clear(!!it.date_label, { date_label: "" });
+      case "place": return clear(!!it.location, { location: "" });
+      case "mood": return clear(!!it.mood, { mood: "" });
+      case "status": return clear(!!it.status, { status: "" });
+      case "tags": return clear(it.tags.length > 0, { tags: [] });
+      case "links": return clear(it.links.length > 0, { links: [] });
+      case "quote": return clear(!!it.fv.quote, { fv: { ...it.fv, quote: "" } });
+      case "sfx": return clear(!!it.comic.sfx, { comic: { ...it.comic, sfx: "" } });
+      case "line": return clear(!!it.study.line, { study: { ...it.study, line: "" } });
+      case "ticks": return clear(it.pass.ticks.length > 0, { pass: { ...it.pass, ticks: [] } });
+      case "days": return clear(it.scrap.days.length > 0, { scrap: { ...it.scrap, days: [] } });
+      case "gallery": return it.media.length > 1 ? { word: "Remove", patch: { media: it.media.slice(0, 1) } } : null;
+      case "pic": return pics.length ? { word: "Remove", patch: { media: it.media.filter((m) => m.type === "audio") }, one: pics.length > 1 ? { media: it.media.filter((m) => m !== pics[0]) } : undefined } : null;
+      case "face": if (it.card.face) return { word: "Remove", patch: { card: { ...it.card, face: "" } }, note: "Without its own photo the card shows your hero photo; press 🗑 on it again to hide it." }; break;
+      case "t-react": return off("react");
+      case "t-talk": case "comments": return off("comments");
+      case "t-share": return off("share");
+      case "t-open": return off("open");
+      case "strip": return off("strip");
+      case "tabs": case "reacts": if (scope === "card") return barOff(it) ? null : { word: "Hide", patch: { style: flipBar(it.style, false, secBarOff) } }; break;
+    }
+    const own = scope === "fv" ? it.fv.parts : it.card.parts;
+    if (own?.[key]?.hd) return null;
+    const parts = { ...own, [key]: { ...own?.[key], hd: 1 as const } };
+    return { word: "Hide", patch: scope === "fv" ? { fv: { ...it.fv, parts } } : { card: { ...it.card, parts } } };
+  };
+  const rmWord = (scope: "card" | "fv") => (key: string) => (item ? rmFor(scope, key, item)?.word ?? "" : "");
+  const removePart = (scope: "card" | "fv") => (key: string) => {
+    if (!item) return;
+    const r = rmFor(scope, key, item);
+    if (!r) return;
+    const id = item.id, name = partName(key, card), others = dirty;
+    const go = (patch: Partial<Item>, done: string) => {
+      setTyping(null);
+      setItemOf(id, patch);
+      saveSoon.current = `${done} Saved, it's live on your site.`;
+      if (pop?.key === key) setPop(null);
+    };
+    const also = others ? " Your other unsaved changes are saved with it." : "";
+    if (r.word === "Hide") {
+      setAsk({ title: `Hide the ${name.toLowerCase()} on this card?`, message: `It comes off this card on your site right away. Nothing is deleted: it's listed under the card with a Show button.${also}`, yes: "Yes, hide it",
+        run: () => go(r.patch, `${name} hidden.`) });
+      return;
+    }
+    setAsk({
+      title: key === "pic" ? `Remove ${r.one ? "the pictures" : "the picture"} from this card?` : `Remove the ${name.toLowerCase()} from this card?`,
+      message: `It's deleted from this card and its full view, and saved right away.${r.note ? ` ${r.note}` : ""} Undo can still bring it back while this page is open.${also}`,
+      yes: key === "pic" && r.one ? "Remove all" : "Yes, remove",
+      alt: r.one ? { label: "Only the first picture", run: () => go(r.one!, "First picture removed.") } : undefined,
+      run: () => go(r.patch, `${name} removed.`),
+    });
+  };
+  /** the boxes hidden on this card (or its full view) with 🗑, each with Show */
+  const hiddenParts = (scope: "card" | "fv") => {
+    if (!item) return null;
+    const own = (scope === "fv" ? item.fv.parts : item.card.parts) ?? {};
+    const keys = Object.keys(own).filter((k) => own[k]?.hd);
+    if (!keys.length) return null;
+    const show = (k: string) => {
+      const rest = { ...own[k] };
+      delete rest.hd;
+      const parts = { ...own };
+      if (Object.keys(rest).length) parts[k] = rest; else delete parts[k];
+      setItemOf(item.id, scope === "fv" ? { fv: { ...item.fv, parts } } : { card: { ...item.card, parts } });
+      saveSoon.current = `${partName(k, card)} is showing again. Saved, it's live on your site.`;
+    };
+    return <div className="stu-hidden"><span>Hidden {scope === "fv" ? "in the full view" : "on this card"}:</span>{keys.map((k) => <button key={k} type="button" onClick={() => show(k)}><i className="ti ti-eye" />Show {partName(k, card)}</button>)}</div>;
+  };
+
   const ed: Ed = { data, draft, live, item, card, kind, rev, setItem, setSection, setDraft: change, ask: setAsk, comment, reset, remove, duplicate, play, busy, open: (scope, key) => openPop(scope, key), blocks, setBlock: moveBlock, setPartSize, setFvPartSize };
 
   // ---------- pieces ----------
@@ -395,7 +489,6 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
                 <h2 className="stitle" data-part="title">{draft.section.title}</h2>
                 {draft.section.subtitle && <p className="ssub" data-part="subtitle">{draft.section.subtitle}</p>}
               </div>
-              {shownItems.length > draft.section.home_limit && <span className="see-all" data-part="home_limit">See all {shownItems.length} <i className="ti ti-arrow-right" /></span>}
             </div>
             {shownItems.length === 0 && <div className="empty" data-part="empty_text"><i className="ti ti-pencil" />{!draft.section.empty_text || /dashboard/i.test(draft.section.empty_text) ? "Coming soon." : draft.section.empty_text}</div>}
           </div>
@@ -406,12 +499,12 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   const secMore = (
     <div className="stu-chips">
       <span>Also in this section:</span>
-      {["nav_label", "slug", "categories", "home_limit", "empty_text", "visible", "ribbon", "motion", "look", "layout", "danger"].map((k) => <button key={k} type="button" className={pop?.scope === "sec" && pop.key === k ? "on" : ""} onClick={(e) => openPop("sec", k, e.currentTarget.getBoundingClientRect())}>{SEC_NAMES[k]}</button>)}
+      {["nav_label", "slug", "categories", "row_speed", "bar", "empty_text", "visible", "ribbon", "motion", "look", "layout", "danger"].map((k) => <button key={k} type="button" className={pop?.scope === "sec" && pop.key === k ? "on" : ""} onClick={(e) => openPop("sec", k, e.currentTarget.getBoundingClientRect())}>{SEC_NAMES[k]}</button>)}
     </div>
   );
   const cardSurface = item && (
     <div className="stu-cardbox">
-      <Surface labels={labels} name={(k) => partName(k, card)} active={activeFor("card")} onPart={onPart("card")} onOpen={openFull} sizes={item.card.parts ?? {}} onSize={setPartSize}
+      <Surface labels={labels} name={(k) => partName(k, card)} active={activeFor("card")} onPart={onPart("card")} onOpen={openFull} sizes={item.card.parts ?? {}} onSize={setPartSize} rmWord={rmWord("card")} onRemove={removePart("card")}
         typing={typingFor("card")} onType={(v) => typing && setTyped("card", typing.key, v)} onTypeEnd={() => setTyping(null)}>
         <div className={`${siteClass} stu-site stu-one${item.visible ? "" : " off"}`} style={siteStyle}>{cardOf(item)}</div>
       </Surface>
@@ -419,7 +512,8 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     </div>
   );
   const missing = item ? ([["subtitle", item.subtitle], ["body", item.body], ["pic", item.media.length ? "x" : ""], ["date", item.date_label], ["place", item.location], ["mood", item.mood], ["status", item.status], ["tags", item.tags.length ? "x" : ""], ["links", item.links.length ? "x" : ""]] as [string, string][]).filter(([, v]) => !v).map(([k]) => k) : [];
-  const cardMore = item && (
+  const cardMore = item && (<>
+    {hiddenParts("card")}
     <div className="stu-chips">
       {missing.length > 0 && <span>Not on this card yet:</span>}
       {missing.map((k) => <button key={k} type="button" onClick={(e) => openPop("card", k, e.currentTarget.getBoundingClientRect())}>＋ {partName(k, card)}</button>)}
@@ -432,9 +526,9 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
       {book && card === "ritual" && <button type="button" onClick={(e) => openPop("card", "days", e.currentTarget.getBoundingClientRect())}>Ticked days</button>}
       {comic && item.type !== "poll" && <button type="button" onClick={(e) => { const at = e.currentTarget.getBoundingClientRect(); setItem({ type: "poll", poll_options: comicOptionsFromTitle(item.title) ?? comicReadyOptions(item.category) ?? ["Option A", "Option B"] }); say("It's a poll now: people vote by tapping the panel. Check its options; nothing changes on the site until you save."); openPop("card", "poll", at); }}>Let people vote</button>}
     </div>
-  );
+  </>);
   const fvSurface = item && (
-    <Surface key={`fv${phone ? "p" : "d"}`} className="stu-fvsurf" zoom={fvZoom} width={phone ? Math.min(390, fvWidth) : Math.round(FV_WIDTH * fvZoom)} labels={labels} name={(k) => partName(k, card)} active={activeFor("fv")} onPart={onPart("fv")} sizes={item.fv.parts ?? {}} onSize={setFvPartSize}
+    <Surface key={`fv${phone ? "p" : "d"}`} className="stu-fvsurf" zoom={fvZoom} width={phone ? Math.min(390, fvWidth) : Math.round(FV_WIDTH * fvZoom)} labels={labels} name={(k) => partName(k, card)} active={activeFor("fv")} onPart={onPart("fv")} sizes={item.fv.parts ?? {}} onSize={setFvPartSize} rmWord={rmWord("fv")} onRemove={removePart("fv")}
       typing={typingFor("fv")} onType={(v) => typing && setTyped("fv", typing.key, v)} onTypeEnd={() => setTyping(null)}
       blocks={phone ? undefined : blocks} blockName={(p) => FV_PARTS.find(([k]) => k === p)?.[1] ?? p} onBlock={(p, b) => moveBlock(p, b, `drag-${Date.now()}`)} onBlockPick={(p, at) => openPop("fv", `fvb:${p}`, at)}>
       <div key={played} className={`${siteClass} stu-site stu-fvpage`} style={{ ...siteStyle, width: phone ? Math.min(390, fvWidth) : FV_WIDTH }}>
@@ -496,7 +590,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   const popTitle = pop ? (pop.scope === "sec" ? "Section settings" : pop.key === "fv" ? "Full view options" : pop.key.startsWith("fvb:") ? `Full view · ${partName(pop.key, card)}` : partName(pop.key, card)) : "";
 
   return (
-    <CardBarProvider value={data.settings.cardBar}>
+    <CardBarProvider value={data.settings.cardBar}><SectionBarProvider value={draft.section.bar}>
     <div className={`stu${labels ? "" : " plain"}`} key={draft.section.id}>
       <header className="stu-top">
         <div className="stu-name">
@@ -539,6 +633,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
               <section className="stu-pane">
                 <div className="stu-h"><div><span className="stu-k">Full view</span><small>What opens from the card. Drag a part&apos;s handle to move it.</small></div>{fvTools}</div>
                 <div className="stu-stage full" ref={fvStage}>{fvSurface ?? none}</div>
+                {hiddenParts("fv")}
               </section>
             </div>
           </div>
@@ -564,7 +659,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
                 <div key={face} className={`stu-stage big${face === "fv" ? " full" : ""}`} ref={face === "fv" ? fvStage : undefined}>
                   {face === "sec" ? <div className="stu-wide">{secSurface}</div> : face === "card" ? cardSurface ?? none : fvSurface ?? none}
                 </div>
-                {face === "card" && cardMore}
+                {face === "card" && cardMore}{face === "fv" && hiddenParts("fv")}
               </div>
               <aside className="stu-parts">
                 <span className="stu-k">Parts you can change</span>
@@ -639,7 +734,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
         <dl className="stu-where">{WHERE.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </Dialog>
     </div>
-    </CardBarProvider>
+    </SectionBarProvider></CardBarProvider>
   );
 }
 
@@ -705,6 +800,7 @@ function Confirm({ ask, onClose }: { ask: Ask | null; onClose: () => void }) {
           <p>{ask.message}</p>
           <div className="confirm-btns">
             <button ref={cancel} type="button" className="b-out" onClick={onClose}>Cancel</button>
+            {ask.alt && <button type="button" className="b-out" onClick={() => { const run = ask.alt!.run; onClose(); run(); }}>{ask.alt.label}</button>}
             <button type="button" className="b-yes" onClick={() => { const run = ask.run; onClose(); run(); }}><i className="ti ti-check" />{ask.yes}</button>
           </div>
         </div>

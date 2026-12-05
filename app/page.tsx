@@ -16,7 +16,8 @@ export default async function Home() {
   const blocks = await Promise.all(
     sections.map(async (s) => ({
       section: s,
-      items: await getItems(s.id, { visibleOnly: true, limit: s.home_limit }),
+      // every card of the section, in its sliding row: no "See all" button any more (2026-12-05, the owner asked; the /s/<slug> pages stay for old links)
+      items: await getItems(s.id, { visibleOnly: true }),
       wall: isConnectLayout(s.layout) ? (await getMessages("public")).slice(0, s.layout === "chat" ? 30 : 8) : undefined,
     }))
   );
@@ -35,7 +36,6 @@ export default async function Home() {
 
       {/* ═══ SECTIONS ═══ */}
       {blocks.map(({ section, items, wall }, i) => {
-        const total = counts.get(section.id) ?? 0;
         const ribbonText = `${section.nav_emoji ? `${section.nav_emoji} ` : ""}${section.title}`;
         const ribbon = fx.ribbons && section.ribbon && !(s.heroHidden && i === 0) && (
           <div className={`ribbon ${i % 2 === 1 ? "rev" : ""} ${i === 0 ? "first" : ""}`} aria-hidden style={s.ribbonSize === 100 ? undefined : ({ "--rib": s.ribbonSize / 100 } as React.CSSProperties)}>
@@ -58,9 +58,6 @@ export default async function Home() {
                   <h2 className={`stitle reveal ${fx.splittext ? "split-host" : ""}`}><Split text={section.title} on={fx.splittext} /></h2>
                   {section.subtitle && <p className="ssub reveal r2"><Words text={section.subtitle} on={fx.wordscrub} /></p>}
                 </div>
-                {!isConnectLayout(section.layout) && total > items.length && (
-                  <a className="see-all reveal r2" href={`/s/${section.slug}`}>See all {total} <i className="ti ti-arrow-right" /></a>
-                )}
               </div>
               <SectionBody section={section} items={items} settings={s} wall={wall} />
             </div>

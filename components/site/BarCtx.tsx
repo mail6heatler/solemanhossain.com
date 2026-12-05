@@ -1,10 +1,17 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
-import { cleanCardBar, DEFAULT_CARD_BAR, type CardBarSettings } from "@/lib/cardBar";
+import { cleanCardBar, DEFAULT_CARD_BAR, type CardBarSettings, type SectionBar } from "@/lib/cardBar";
 
 const Ctx = createContext<CardBarSettings>(DEFAULT_CARD_BAR);
 /** The sticker buttons' settings (lib/cardBar.ts) for whatever draws them: StickerBar on the site and its still copy in the live editor. */
 export const useCardBar = () => useContext(Ctx);
+
+const SecCtx = createContext<SectionBar>({});
+/** The section's own Show and Hide for each box of the panel (sections.bar): the homepage, See all pages and the live editor wrap a section's cards in it. */
+export const useSectionBar = () => useContext(SecCtx);
+export function SectionBarProvider({ value, children }: { value: SectionBar; children: React.ReactNode }) {
+  return <SecCtx.Provider value={value}>{children}</SecCtx.Provider>;
+}
 
 /** What the dashboard's Card buttons page sends its screens: the unsaved settings, a counter that asks the first card on screen to show its emojis,
  * and its switch for the Buttons panel on every card (false shows every card without it: html.bar-off, stickerbar.css). */

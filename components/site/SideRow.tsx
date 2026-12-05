@@ -2,11 +2,12 @@
 import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "./fx";
 
-export type RowFx = { auto: boolean; count: boolean; marks?: boolean };
+/** `every`: how many milliseconds the row takes to pass one card when it glides by itself (the section's Sliding speed) */
+export type RowFx = { auto: boolean; count: boolean; marks?: boolean; every?: number };
 
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 
-const CARD_EVERY_MS = 8000; // how long the row takes to pass one card when it glides by itself
+const CARD_EVERY_MS = 8000; // how long the row takes to pass one card when it glides by itself, unless the section says (`every`)
 const FIRST_LOOK_MS = 1200; // a row waits this long the first time it comes on screen
 const AT_END_MS = 1600; // the pause at each end before it turns back
 const AFTER_MOUSE_MS = 1500; // how soon it carries on after the mouse leaves
@@ -70,6 +71,7 @@ export default function SideRow({ className, fx, children, after }: { className:
   const on = useRef<HTMLButtonElement>(null);
   const press = useRef<(d: 1 | -1) => void>(() => {});
   const { auto, count, marks = false } = fx;
+  const every = fx.every && fx.every > 0 ? fx.every : CARD_EVERY_MS;
 
   useEffect(() => {
     const o = outer.current, t = track.current;
@@ -219,7 +221,7 @@ export default function SideRow({ className, fx, children, after }: { className:
       o.dataset.mode = mode;
       cards = kids.map((el) => ({ el, left: el.offsetLeft, right: el.offsetLeft + el.offsetWidth, mid: el.offsetLeft + el.offsetWidth / 2, on: el.classList.contains("passed") }));
       stops = kids.map((el) => clamp(el.offsetLeft - padL, 0, over));
-      if (kids.length > 1) speed = clamp((kids[kids.length - 1].offsetLeft - kids[0].offsetLeft) / (kids.length - 1) / CARD_EVERY_MS, 0.025, 0.07);
+      if (kids.length > 1) speed = clamp((kids[kids.length - 1].offsetLeft - kids[0].offsetLeft) / (kids.length - 1) / every, 0.01, 0.25);
       if (marks && mode === "fit") mark(0, true); // everything is in view, so the whole trail is lit
       if (total.current) total.current.textContent = `/ ${kids.length}`;
       shown = barAt = -1;
@@ -388,7 +390,7 @@ export default function SideRow({ className, fx, children, after }: { className:
       delete o.dataset.mode;
       delete o.dataset.drive;
     };
-  }, [auto, marks]);
+  }, [auto, marks, every]);
 
   return (
     <div ref={outer} className="side">

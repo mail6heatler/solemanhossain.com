@@ -125,7 +125,7 @@ export default function EntryFull({ item, section, settings, factNo, index, edit
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {look.bg === "pic" && wash && <img className="fv-wash" src={wash} alt="" aria-hidden />}
       <div className="fv-top">
-        {edit ? <span className="back"><i className="ti ti-arrow-left" />{section.title}</span> : <BackLink href={`/s/${section.slug}`} label={section.title} />}
+        {edit ? <span className="back"><i className="ti ti-arrow-left" />{section.title}</span> : <BackLink href={`/#${section.slug}`} label={section.title} />}
         <span className="fv-band" aria-hidden {...p("band")}>{band}</span>
       </div>
       <div className="fv-grid">
