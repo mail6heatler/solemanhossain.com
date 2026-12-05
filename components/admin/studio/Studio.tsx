@@ -435,7 +435,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     }
     setAsk({
       title: key === "pic" ? `Remove ${r.one ? "the pictures" : "the picture"} from this card?` : `Remove the ${name.toLowerCase()} from this card?`,
-      message: `It's deleted from this card and its full view, and saved right away.${r.note ? ` ${r.note}` : ""} Undo can still bring it back while this page is open.${also}`,
+      message: `It's deleted from this card and its full view, and saved right away, so it can't be undone.${r.note ? ` ${r.note}` : ""}${also}`,
       yes: key === "pic" && r.one ? "Remove all" : "Yes, remove",
       alt: r.one ? { label: "Only the first picture", run: () => go(r.one!, "First picture removed.") } : undefined,
       run: () => go(r.patch, `${name} removed.`),
