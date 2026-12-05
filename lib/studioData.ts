@@ -34,7 +34,7 @@ export async function loadStudio(sectionId: number): Promise<StudioData | null> 
     id: 0, section_id: section.id, category: "", type: "post", title: "", subtitle: "", body: "", image_url: "", tags: [], links: [], date_label: "", status: "",
     mood: "", location: "", poll_options: [], pinned: false, visible: true, sort: 0, created_at: new Date().toISOString(), media: [], style: {},
     pass: cleanPass("{}"), study: cleanStudy("{}"), comic: cleanComic("{}"), boxes: cleanBoxes("{}"), talk: cleanTalk("{}"), award: cleanAward("{}"),
-    scrap: cleanScrap("{}"), card: cleanCard("{}"), fv: cleanFv("{}"),
+    scrap: cleanScrap("{}"), card: cleanCard("{}"), fv: cleanFv("{}"), trash: [],
   };
   const { id, slug, code, nav_label, nav_emoji, eyebrow, eyebrow_emoji, title, subtitle, layout, emojis, categories, empty_text, row_speed, bar, visible, ribbon, style } = section;
   return {

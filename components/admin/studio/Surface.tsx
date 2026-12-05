@@ -47,7 +47,7 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
   typing?: Typing | null; onType?: (value: string) => void; onTypeEnd?: () => void;
   sizes?: PartSizes; onSize?: (key: string, size: PartSize | undefined, stroke?: number) => void;
   blocks?: FvBox[]; blockName?: (part: string) => string; onBlock?: (part: string, box: FvBox) => void; onBlockPick?: (part: string, at: DOMRect) => void;
-  /** the 🗑 on the box under the mouse (or the one being edited): `rmWord` says what it does there ("Remove" or "Hide", empty for none), `onRemove` asks and does it */
+  /** the 🗑 on the box under the mouse (or the one being edited): `rmWord` says it can go ("Delete", empty for nothing to delete), `onRemove` deletes it at once */
   rmWord?: (key: string) => string; onRemove?: (key: string) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -406,8 +406,8 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
           const word = rmWord(m.key);
           if (!word) return null;
           // its top-right corner; on a narrow box it sits higher, clear of the ✥ in the middle of its top
-          return <button key={`rm${m.key}${m.n}`} type="button" className={`stu-del${word === "Hide" ? " hide" : ""}`} style={{ left: m.x + m.w - 11, top: m.w < 64 ? m.y - 27 : m.y - 11 }}
-            title={`${word} ${name(m.key)}`} aria-label={`${word} ${name(m.key)}`} onClick={() => onRemove(m.key)}><i className={`ti ti-${word === "Hide" ? "eye-off" : "trash"}`} aria-hidden /></button>;
+          return <button key={`rm${m.key}${m.n}`} type="button" className="stu-del" style={{ left: m.x + m.w - 11, top: m.w < 64 ? m.y - 27 : m.y - 11 }}
+            title={`${word} ${name(m.key)}`} aria-label={`${word} ${name(m.key)}`} onClick={() => onRemove(m.key)}><i className="ti ti-trash" aria-hidden /></button>;
         })}
         {guides.map((g, i) => <i key={i} className={`stu-guide ${g.v ? "v" : "h"}`} style={g.v ? { left: g.at } : { top: g.at }} />)}
         {typing && pen && (

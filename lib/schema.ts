@@ -67,6 +67,8 @@ export const SCHEMA = [
   `ALTER TABLE items ADD COLUMN IF NOT EXISTS card TEXT NOT NULL DEFAULT '{}'`,
   // a G1 entry's full view: its layout, background, opening, pull quote and where its parts sit (lib/fullView.ts)
   `ALTER TABLE items ADD COLUMN IF NOT EXISTS fv TEXT NOT NULL DEFAULT '{}'`,
+  // boxes deleted from its card or full view in the live editor, so ＋ can bring them back (lib/partTrash.ts)
+  `ALTER TABLE items ADD COLUMN IF NOT EXISTS trash TEXT NOT NULL DEFAULT '[]'`,
   // which of the reaction bar's extra features this entry has switched on (lib/talk.ts)
   `ALTER TABLE items ADD COLUMN IF NOT EXISTS talk TEXT NOT NULL DEFAULT '{}'`,
   // which boxes on its dashboard page are open, as last saved (lib/boxes.ts)

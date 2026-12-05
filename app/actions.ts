@@ -18,6 +18,7 @@ import { cleanCard } from "@/lib/cardLook";
 import { cleanBoxes } from "@/lib/boxes";
 import { COMMENT_MAX, TALK_FEATURES, cleanTalk } from "@/lib/talk";
 import { cleanFv } from "@/lib/fullView";
+import { cleanTrash } from "@/lib/partTrash";
 import type { StudioData, StudioSave } from "@/lib/studio";
 import { loadStudio } from "@/lib/studioData";
 import { cleanPass } from "@/lib/tripPass";
@@ -821,6 +822,8 @@ export async function saveStudio(raw: StudioSave): Promise<{ ok: true; data: Stu
       if (it.comic) await query("UPDATE items SET comic=$1 WHERE id=$2", [JSON.stringify(cleanComic(it.comic)), id]);
       if (it.award) await query("UPDATE items SET award=$1 WHERE id=$2", [JSON.stringify(cleanAward(it.award)), id]);
       if (it.scrap) await query("UPDATE items SET scrap=$1 WHERE id=$2", [JSON.stringify(cleanScrap(it.scrap)), id]);
+      // what was deleted from its card or full view, for ＋ to bring back
+      if (it.trash) await query("UPDATE items SET trash=$1 WHERE id=$2", [JSON.stringify(cleanTrash(it.trash)), id]);
       // a shelf entry's object, screen, kind and the line that stuck
       if (it.study) await query("UPDATE items SET study=$1 WHERE id=$2", [JSON.stringify(cleanStudy(it.study)), id]);
       // moved to another section: it goes to the front there, as a new entry would

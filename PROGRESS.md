@@ -18,6 +18,10 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
+## Every box deletes, no question, and Deleted with ＋ under the card (2026-12-05, live, waiting for the owner's look)
+
+- The owner saw that some boxes said Hide and some Delete and asked for all to be Delete, and for a box like "Not on this card yet" listing everything deleted with ＋ to bring it back; then "go and remove the pop up". Every box's 🗑 is now red and deletes at once; each delete is kept in a new column `items.trash`, and Deleted under the card (and under the full view) brings any of it back as it was, saved at once. The old "Hidden on this card: Show" line is part of it. Built and type-checked only (the owner's rule).
+
 ## The 🗑 is back, one speed for every section, "All sections" (2026-12-05, live, waiting for the owner's look)
 
 - The owner kept the phone row fixes, asked for the drag-to-bin to go and the 🗑 on every box to come back (the bin's commit was reverted as it was), and for one sliding speed control for every section on the Content sizes page, renamed because it now holds section settings: it's "All sections" (same address, `/admin/content`). Its Sliding speed (`AllSpeed`, saved with its own Save by `saveAllSpeed`) sets the site's speed and, with its box ticked (the default), clears every section's own speed so they all follow. Appearance's slider became a link to it. Built and type-checked only (the owner's rule).

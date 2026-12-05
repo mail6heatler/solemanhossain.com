@@ -34,6 +34,11 @@ html[data-skin] .adm.dark { color-scheme: dark; }
 .stu-chips:empty { display: none; }
 .stu-chips button, .stu-pills button, .stu-pop-f button, .stu-menu-sub button { border: .5px solid var(--input-border); border-radius: 99px; padding: 3px 10px; background: none; color: var(--text-soft); font: 500 11.5px "Space Grotesk"; cursor: pointer; transition: border-color .15s, background .15s; }
 .stu-chips button { border-style: dashed; }
+/* Deleted under the card (and the full view): the same chips, each bringing back what was deleted, with a small picture for a picture */
+.stu-deleted > span { color: #c24141; font-weight: 600; }
+.stu-deleted button { display: inline-flex; align-items: center; gap: 5px; border-color: color-mix(in srgb, #d64545 45%, var(--input-border)); }
+.stu-deleted button img { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; }
+.stu-deleted .stu-forget { margin-left: auto; border-style: solid; color: var(--text-muted); }
 :is(.stu-chips, .stu-pills, .stu-pop-f, .stu-menu-sub) button:hover { border-color: var(--stu-on); color: var(--text-strong); }
 :is(.stu-chips, .stu-pills, .stu-pop-f, .stu-menu-sub) button.on { border-color: var(--mint); background: var(--mint); color: #14231c; font-weight: 600; }
 .stu-none { display: grid; justify-items: center; gap: 4px; padding: 40px 10px; color: var(--text-muted); font-size: 12.5px; }
@@ -245,7 +250,6 @@ html[data-skin] .adm.dark { color-scheme: dark; }
 .stu-grip:active { cursor: grabbing; }
 /* the 🗑 on a box (2026-12-05): removes what's in it, or hides it when it's the card's own design; red, with an eye for hiding */
 .stu-del { position: absolute; z-index: 6; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: #d64545; color: #fff; font-size: 12px; box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(60,10,10,.35); cursor: pointer; pointer-events: auto; transition: scale .15s; }
-.stu-del.hide { background: #6b6f76; }
 .stu-del:hover { scale: 1.18; }
 /* a speed slider's preview: a row of small cards gliding one card every --spd / 5 (RowSpeed, the section editor's Sliding speed) */
 /* the gliding row is placed absolutely, so its width (about 770px) never counts towards the box around it: inside the editor's

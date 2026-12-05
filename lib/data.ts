@@ -1,5 +1,6 @@
 import { cleanFv, type FvInfo } from "@/lib/fullView";
 import { cleanStudy, type StudyInfo } from "./studyItem";
+import { cleanTrash, type Trashed } from "./partTrash";
 import { cleanComic, type ComicInfo } from "./comicItem";
 import { cleanAward, type AwardInfo } from "./awardItem";
 import { cleanScrap, type ScrapInfo } from "./scrapItem";
@@ -53,6 +54,8 @@ export type Item = {
   card: CardInfo;
   /** how its full view is laid out, if the owner changed it (lib/fullView.ts) */
   fv: FvInfo;
+  /** boxes deleted from its card or full view in the live editor, for ＋ to bring back (lib/partTrash.ts) */
+  trash: Trashed[];
 };
 
 export type Message = {
@@ -93,6 +96,7 @@ const toItem = (r: Row): Item => ({
   scrap: cleanScrap(r.scrap),
   card: cleanCard(r.card),
   fv: cleanFv(r.fv),
+  trash: cleanTrash(r.trash),
 });
 const toMessage = (r: Row): Message => ({ ...(r as any), id: Number(r.id), created_at: new Date(r.created_at).toISOString(), seen_at: r.seen_at ? new Date(r.seen_at).toISOString() : null,
   conv: r.conv ?? null, from_owner: !!r.from_owner, react: r.react ?? "", wall_reply: r.wall_reply ?? "", hearts: Number(r.hearts ?? 0) });

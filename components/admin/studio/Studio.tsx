@@ -8,6 +8,7 @@ import { LIMITS, SIZE_PRESETS, cleanStyle, isCustom, lookOf, mergeStyles } from 
 import { FV_PARTS, fvBoxes, fvLook, fvPlace, type FvBox, type FvPart } from "@/lib/fullView";
 import { pinnedFirst, toSave, type StudioData, type StudioDraft, type StudioSection } from "@/lib/studio";
 import type { PartSize } from "@/lib/partSize";
+import { TRASH_MAX, type Trashed } from "@/lib/partTrash";
 import { stickerParts, type PartAttrs, type PartFn } from "@/components/site/cardParts";
 import { saveStudio, studioComment, studioReset } from "@/app/actions";
 import NoteCard from "@/components/site/NoteCard";
@@ -34,6 +35,33 @@ type Face = "sec" | "card" | "fv";
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+/** What `patch` changes in `cur`, as `cur` had it: the smallest piece that puts it back (`null`: it wasn't there). Lists are kept whole. */
+const wasBefore = (cur: unknown, patch: unknown): unknown => {
+  // a group that wasn't there yet (a card's first sized box) is gone through key by key, so putting one back never clears the others
+  if (!plain(patch) || (cur !== undefined && !plain(cur))) return cur === undefined ? null : cur;
+  const was = plain(cur) ? cur : {};
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(patch)) if (!same(was[k], patch[k])) out[k] = wasBefore(was[k], patch[k]);
+  return out;
+};
+/** `cur` with `was` laid back over it: a `null` takes the key away, anything else in `cur` stays as it is now */
+const layBack = (cur: unknown, was: unknown): unknown => {
+  if (!plain(was)) return was;
+  const out: Record<string, unknown> = plain(cur) ? { ...cur } : {};
+  for (const k of Object.keys(was)) {
+    const v = was[k] === null ? undefined : layBack(out[k], was[k]);
+    if (v === undefined) delete out[k]; else out[k] = v;
+  }
+  // a group that only held what was added (a box's "off") goes altogether
+  return !Object.keys(out).length && Object.values(was).every((v) => v === null) ? undefined : out;
+};
+/** Words or a list in `was` that something new now stands in place of, which ＋ would replace */
+const overwrites = (cur: unknown, was: unknown): boolean => {
+  if (plain(was)) return Object.keys(was).some((k) => overwrites(plain(cur) ? cur[k] : undefined, was[k]));
+  const filled = (v: unknown) => (typeof v === "string" && v.trim() !== "") || (Array.isArray(v) && v.length > 0);
+  return filled(cur) && !same(cur, was);
+};
 const FV_WIDTH = 1040;
 /** Where each thing on the older pages is now. Shown from the ? button. */
 const WHERE: [string, string][] = [
@@ -46,7 +74,7 @@ const WHERE: [string, string][] = [
   ["Size & look", "Drag the card's corner, or press Size & look. The section's own is under Section settings."],
   ["Reactions & comments", "Click the emoji bar on the card: the 8 switches, the counts, who reacted, and every comment with reply, pin, hide and delete."],
   ["Section settings", "Click any part of the section's header, or press Section settings. Belt size and movement are there too."],
-  ["Remove or hide a box", "Point at it on the card or in the full view and press its 🗑 (or 👁 for the card's own design). It asks first, then saves right away. Hidden boxes are listed under the card with a Show button."],
+  ["Delete a box", "Point at it on the card or in the full view and press its 🗑. It goes at once and is saved. Everything deleted is listed in Deleted under the card (or under the full view): ＋ brings it back as it was."],
   ["Sliding speed & card buttons", "Under Section settings: how fast this section's row slides, and Show or Hide for React, Comment, Share, Open and the LIVE strip on every card here. Each card has its own in Reactions."],
   ["Save", "The bar at the bottom appears when something changed: Undo, Redo, Discard, Save. Ctrl+S saves."],
   ["Delete", "A card's ⋯, then Delete. It waits in the bin until you save. Deleting the section is at the end of Section settings."],
@@ -65,6 +93,9 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   const [live, setLive] = useState(first.live);
   const [hist, setHist] = useState<Hist>(() => ({ list: [first.draft], at: 0, saved: first.draft, tag: "", time: 0 }));
   const draft = hist.list[hist.at];
+  // the newest draft, for ＋ after a confirmation (it runs later than the draw it was made in)
+  const draftNow = useRef(draft);
+  draftNow.current = draft;
   const dirty = draft !== hist.saved;
   const [sel, setSel] = useState<number | null>(() => (startCard && first.draft.items.some((i) => i.id === startCard) ? startCard : first.draft.items[0]?.id ?? null));
   const [view, setView] = useState<"bench" | "spot">("bench");
@@ -213,7 +244,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     say(typeof note === "string" ? note : "Saved. It's live on your site.");
     router.refresh();
   }, [dirty, saving, draft, sel, say, router, hist.saved]);
-  // the 🗑 on a box saves straight away (the owner's choice): the change goes into the draft, and this saves it once it's drawn
+  // the 🗑 on a box (and ＋ in Deleted) saves straight away (the owner's choice): the change goes into the draft, and this saves it once it's drawn
   const saveSoon = useRef("");
   useEffect(() => {
     if (!saveSoon.current || saving) return;
@@ -262,7 +293,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   };
   const duplicate = (it: Item) => {
     const id = nextId.current--;
-    insert({ ...it, id, title: `${it.title} (copy)`, pinned: false, created_at: new Date().toISOString() });
+    insert({ ...it, id, title: `${it.title} (copy)`, pinned: false, created_at: new Date().toISOString(), trash: [] });
     setSel(id);
     setMenu(null);
     say("Duplicated. The copy goes on the site when you save.");
@@ -374,12 +405,12 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     window.addEventListener("pointerup", up);
   };
 
-  // ---------- 🗑 on a box: remove what's in it, or hide it (2026-12-05, the owner asked; saved at once) ----------
+  // ---------- 🗑 on every box: delete it, saved at once, no question; ＋ in Deleted brings it back (2026-12-05, the owner asked) ----------
   /**
    * What 🗑 does to a box of the selected card (or of its full view). Something you wrote or uploaded is cleared from the entry, so it leaves the
-   * card and the full view alike; a card button is hidden by that card's own switch; the whole panel by its Buttons panel switch; and anything
-   * else (the card's own design, or what a card can't do without, like its title) is hidden on this card (`hd` in its part sizes) and listed under
-   * the card with Show. New card designs get it for free: any box that isn't listed here is hidden.
+   * card and the full view alike; a card button is turned off by that card's own switch; the whole panel by its Buttons panel switch; and
+   * anything else (the card's own design, or what a card can't do without, like its title) is taken off this card (`hd` in its part sizes).
+   * The owner sees one word for all of them: Delete. New card designs get it for free: any box that isn't listed here is taken off the card.
    */
   const rmFor = (scope: "card" | "fv", key: string, it: Item): { word: "Remove" | "Hide"; patch: Partial<Item>; one?: Partial<Item>; note?: string } | null => {
     const clear = (has: boolean, patch: Partial<Item>, note?: string) => (has ? { word: "Remove" as const, patch, note } : null);
@@ -402,7 +433,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
       case "days": return clear(it.scrap.days.length > 0, { scrap: { ...it.scrap, days: [] } });
       case "gallery": return it.media.length > 1 ? { word: "Remove", patch: { media: it.media.slice(0, 1) } } : null;
       case "pic": return pics.length ? { word: "Remove", patch: { media: it.media.filter((m) => m.type === "audio") }, one: pics.length > 1 ? { media: it.media.filter((m) => m !== pics[0]) } : undefined } : null;
-      case "face": if (it.card.face) return { word: "Remove", patch: { card: { ...it.card, face: "" } }, note: "Without its own photo the card shows your hero photo; press 🗑 on it again to hide it." }; break;
+      case "face": if (it.card.face) return { word: "Remove", patch: { card: { ...it.card, face: "" } }, note: "Without its own photo the card shows your hero photo; press 🗑 on it again to take it off too." }; break;
       case "t-react": return off("react");
       case "t-talk": case "comments": return off("comments");
       case "t-share": return off("share");
@@ -415,47 +446,87 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     const parts = { ...own, [key]: { ...own?.[key], hd: 1 as const } };
     return { word: "Hide", patch: scope === "fv" ? { fv: { ...it.fv, parts } } : { card: { ...it.card, parts } } };
   };
-  const rmWord = (scope: "card" | "fv") => (key: string) => (item ? rmFor(scope, key, item)?.word ?? "" : "");
+  const rmWord = (scope: "card" | "fv") => (key: string) => (item && rmFor(scope, key, item) ? "Delete" : "");
   const removePart = (scope: "card" | "fv") => (key: string) => {
     if (!item) return;
     const r = rmFor(scope, key, item);
     if (!r) return;
-    const id = item.id, name = partName(key, card), others = dirty;
-    const go = (patch: Partial<Item>, done: string) => {
-      setTyping(null);
-      setItemOf(id, patch);
-      saveSoon.current = `${done} Saved, it's live on your site.`;
-      if (pop?.key === key) setPop(null);
-    };
-    const also = others ? " Your other unsaved changes are saved with it." : "";
-    if (r.word === "Hide") {
-      setAsk({ title: `Hide the ${name.toLowerCase()} on this card?`, message: `It comes off this card on your site right away. Nothing is deleted: it's listed under the card with a Show button.${also}`, yes: "Yes, hide it",
-        run: () => go(r.patch, `${name} hidden.`) });
-      return;
+    // the picture box shows the first picture: that one goes, and the next takes its place
+    const first = key === "pic" && !!r.one, patch = first ? r.one! : r.patch, name = first ? "Picture" : partName(key, card);
+    // what puts it back: the smallest piece of the entry the delete changes, and any pictures with their places
+    const was = wasBefore(item, patch) as Record<string, unknown>;
+    let m: Trashed["m"];
+    if (patch.media) {
+      const kept = new Set(patch.media.map((x) => x.url));
+      m = item.media.map((x, i) => ({ m: x, i })).filter((x) => !kept.has(x.m.url));
+      delete was.media;
     }
-    setAsk({
-      title: key === "pic" ? `Remove ${r.one ? "the pictures" : "the picture"} from this card?` : `Remove the ${name.toLowerCase()} from this card?`,
-      message: `It's deleted from this card and its full view, and saved right away, so it can't be undone.${r.note ? ` ${r.note}` : ""}${also}`,
-      yes: key === "pic" && r.one ? "Remove all" : "Yes, remove",
-      alt: r.one ? { label: "Only the first picture", run: () => go(r.one!, "First picture removed.") } : undefined,
-      run: () => go(r.patch, `${name} removed.`),
-    });
+    const entry: Trashed = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, k: key, s: scope, at: Date.now(), was, ...(m?.length ? { m } : {}) };
+    // a box deleted again (written anew since) keeps only its latest; pictures each keep their own
+    const trash = [...item.trash.filter((t) => m?.length || t.m || !(t.k === key && t.s === scope)), entry].slice(-TRASH_MAX);
+    setTyping(null);
+    setItemOf(item.id, { ...patch, trash });
+    saveSoon.current = `${name} deleted. Saved, it's live on your site. ＋ under the ${scope === "fv" ? "full view" : "card"} brings it back.${r.note ? ` ${r.note}` : ""}${dirty ? " Your other unsaved changes are saved with it." : ""}`;
+    if (pop?.key === key) setPop(null);
   };
-  /** the boxes hidden on this card (or its full view) with 🗑, each with Show */
-  const hiddenParts = (scope: "card" | "fv") => {
-    if (!item) return null;
-    const own = (scope === "fv" ? item.fv.parts : item.card.parts) ?? {};
-    const keys = Object.keys(own).filter((k) => own[k]?.hd);
-    if (!keys.length) return null;
-    const show = (k: string) => {
-      const rest = { ...own[k] };
-      delete rest.hd;
-      const parts = { ...own };
-      if (Object.keys(rest).length) parts[k] = rest; else delete parts[k];
-      setItemOf(item.id, scope === "fv" ? { fv: { ...item.fv, parts } } : { card: { ...item.card, parts } });
-      saveSoon.current = `${partName(k, card)} is showing again. Saved, it's live on your site.`;
+  /** ＋ on something deleted: back as it was, saved at once; asks first only if something new has been written in its place */
+  const putBack = (t: Trashed) => {
+    if (!item) return;
+    const id = item.id, name = t.m && t.k === "pic" ? "Picture" : partName(t.k, card);
+    const go = () => {
+      const cur = draftNow.current.items.find((i) => i.id === id);
+      if (!cur) return;
+      const back = layBack(cur, t.was) as Item, patch: Partial<Item> = {};
+      for (const k of Object.keys(t.was) as (keyof Item)[]) (patch as Record<string, unknown>)[k] = k === "style" ? cleanStyle(back.style) : back[k];
+      if (t.m?.length) {
+        const media = [...cur.media];
+        for (const x of [...t.m].sort((a, b) => a.i - b.i)) if (!media.some((y) => y.url === x.m.url)) media.splice(Math.min(x.i, media.length), 0, x.m);
+        patch.media = media;
+      }
+      setTyping(null);
+      setItemOf(id, { ...patch, trash: cur.trash.filter((x) => x.id !== t.id) });
+      saveSoon.current = `${name} is back. Saved, it's live on your site.`;
     };
-    return <div className="stu-hidden"><span>Hidden {scope === "fv" ? "in the full view" : "on this card"}:</span>{keys.map((k) => <button key={k} type="button" onClick={() => show(k)}><i className="ti ti-eye" />Show {partName(k, card)}</button>)}</div>;
+    if (overwrites(item, t.was)) setAsk({ title: `Put the deleted ${name.toLowerCase()} back?`, message: `You've written a new one since. Putting the old one back replaces it.`, yes: "Yes, put it back", run: go });
+    else go();
+  };
+  /** A box taken off the card before the Deleted box existed (it has no entry of its own): ＋ just shows it again */
+  const showAgain = (scope: "card" | "fv", k: string) => {
+    if (!item) return;
+    const own = (scope === "fv" ? item.fv.parts : item.card.parts) ?? {};
+    const rest = { ...own[k] };
+    delete rest.hd;
+    const parts = { ...own };
+    if (Object.keys(rest).length) parts[k] = rest; else delete parts[k];
+    setItemOf(item.id, scope === "fv" ? { fv: { ...item.fv, parts } } : { card: { ...item.card, parts } });
+    saveSoon.current = `${partName(k, card)} is back. Saved, it's live on your site.`;
+  };
+  /** Everything deleted from this card (or its full view), each with ＋, like "Not on this card yet" */
+  const deletedBox = (scope: "card" | "fv") => {
+    if (!item) return null;
+    // under the card: everything deleted from this entry; under the full view: what was deleted there
+    const list = item.trash.filter((t) => scope === "card" || t.s === "fv").reverse();
+    const own = (scope === "fv" ? item.fv.parts : item.card.parts) ?? {};
+    const older = Object.keys(own).filter((k) => own[k]?.hd && !list.some((t) => t.k === k));
+    if (!list.length && !older.length) return null;
+    // writing and pictures can be forgotten; a part of the card that's off stays listed, or nothing would bring it back
+    const words = (v: unknown): boolean => (typeof v === "string" ? v.trim() !== "" : Array.isArray(v) ? v.length > 0 : plain(v) && Object.values(v).some(words));
+    const kept = (t: Trashed) => !t.m?.length && !words(t.was);
+    const forget = () => setAsk({ title: "Forget what's deleted here?", message: "The deleted writing and pictures in this list can't come back after this. Parts of the card that are off stay listed.", yes: "Yes, forget them",
+      run: () => { setItemOf(item.id, { trash: item.trash.filter((t) => !list.includes(t) || kept(t)) }); saveSoon.current = "Forgotten. Saved."; } });
+    return (
+      <div className="stu-chips stu-deleted">
+        <span>Deleted from this {scope === "fv" ? "full view" : "card"}:</span>
+        {list.map((t) => (
+          <button key={t.id} type="button" title="Bring it back as it was" onClick={() => putBack(t)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            ＋ {t.m?.[0] && t.m[0].m.type === "image" ? <img src={t.m[0].m.url} alt="" /> : null}{t.m && t.k === "pic" ? "Picture" : partName(t.k, card)}{scope === "card" && t.s === "fv" ? " (full view)" : ""}
+          </button>
+        ))}
+        {older.map((k) => <button key={`o${k}`} type="button" title="Bring it back" onClick={() => showAgain(scope, k)}>＋ {partName(k, card)}</button>)}
+        {list.some((t) => !kept(t)) && <button type="button" className="stu-forget" onClick={forget}>Empty</button>}
+      </div>
+    );
   };
 
   const ed: Ed = { data, draft, live, item, card, kind, rev, setItem, setSection, setDraft: change, ask: setAsk, comment, reset, remove, duplicate, play, busy, open: (scope, key) => openPop(scope, key), blocks, setBlock: moveBlock, setPartSize, setFvPartSize };
@@ -511,9 +582,10 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
       <button type="button" className="stu-corner" title="Drag to resize this card" aria-label="Resize this card" onPointerDown={resize} />
     </div>
   );
-  const missing = item ? ([["subtitle", item.subtitle], ["body", item.body], ["pic", item.media.length ? "x" : ""], ["date", item.date_label], ["place", item.location], ["mood", item.mood], ["status", item.status], ["tags", item.tags.length ? "x" : ""], ["links", item.links.length ? "x" : ""]] as [string, string][]).filter(([, v]) => !v).map(([k]) => k) : [];
+  // something deleted is listed in Deleted, with ＋ to bring it back, not here as well
+  const missing = item ? ([["subtitle", item.subtitle], ["body", item.body], ["pic", item.media.length ? "x" : ""], ["date", item.date_label], ["place", item.location], ["mood", item.mood], ["status", item.status], ["tags", item.tags.length ? "x" : ""], ["links", item.links.length ? "x" : ""]] as [string, string][]).filter(([k, v]) => !v && !item.trash.some((t) => t.k === k)).map(([k]) => k) : [];
   const cardMore = item && (<>
-    {hiddenParts("card")}
+    {deletedBox("card")}
     <div className="stu-chips">
       {missing.length > 0 && <span>Not on this card yet:</span>}
       {missing.map((k) => <button key={k} type="button" onClick={(e) => openPop("card", k, e.currentTarget.getBoundingClientRect())}>＋ {partName(k, card)}</button>)}
@@ -633,7 +705,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
               <section className="stu-pane">
                 <div className="stu-h"><div><span className="stu-k">Full view</span><small>What opens from the card. Drag a part&apos;s handle to move it.</small></div>{fvTools}</div>
                 <div className="stu-stage full" ref={fvStage}>{fvSurface ?? none}</div>
-                {hiddenParts("fv")}
+                {deletedBox("fv")}
               </section>
             </div>
           </div>
@@ -659,7 +731,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
                 <div key={face} className={`stu-stage big${face === "fv" ? " full" : ""}`} ref={face === "fv" ? fvStage : undefined}>
                   {face === "sec" ? <div className="stu-wide">{secSurface}</div> : face === "card" ? cardSurface ?? none : fvSurface ?? none}
                 </div>
-                {face === "card" && cardMore}{face === "fv" && hiddenParts("fv")}
+                {face === "card" && cardMore}{face === "fv" && deletedBox("fv")}
               </div>
               <aside className="stu-parts">
                 <span className="stu-k">Parts you can change</span>
