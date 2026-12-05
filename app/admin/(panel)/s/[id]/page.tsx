@@ -5,7 +5,8 @@ import { LAYOUTS, MOODS, hasStudio, isConnectLayout } from "@/lib/settings";
 import { BAR_BOXES } from "@/lib/cardBar";
 import { loadStudio } from "@/lib/studioData";
 import Studio from "@/components/admin/studio/Studio";
-import { createItem, deleteSection, moveItem, resetSectionLooks, saveLook, toggleItem, updateSection } from "@/app/actions";
+import { createItem, deleteSection, resetSectionLooks, saveItemOrder, saveLook, updateSection } from "@/app/actions";
+import { EyeBtn, MoveBtn, PendingOrder, Slot } from "@/components/admin/PendingOrder";
 import { ConfirmSubmit } from "@/components/admin/Widgets";
 import LookControls from "@/components/admin/LookControls";
 import OrderList from "@/components/admin/OrderList";
@@ -88,9 +89,10 @@ export default async function SectionAdmin({ params, searchParams }: P) {
         </Box>
       )}
 
+      <PendingOrder first={items.map((it) => ({ id: it.id, on: it.visible, pin: it.pinned, group: it.category }))} save={saveItemOrder.bind(null, section.id)} what="Order and hidden entries">
       {items.length > 1 && (
         <Box name="order" id="order" title={`Order on the site: ${items.length} entries`} icon="arrows-sort" open={open("order", false)}>
-          <OrderList sectionId={section.id} initial={items.map((it) => ({ id: it.id, title: it.title, pinned: it.pinned, visible: it.visible, kind: [it.type === "poll" ? "Poll" : "", it.category].filter(Boolean).join(" · ") }))} />
+          <OrderList initial={items.map((it) => ({ id: it.id, title: it.title, pinned: it.pinned, kind: [it.type === "poll" ? "Poll" : "", it.category].filter(Boolean).join(" · ") }))} />
         </Box>
       )}
 
@@ -100,7 +102,7 @@ export default async function SectionAdmin({ params, searchParams }: P) {
             <div className="cat-h">
               <h3>{g.name || "No subsection"}</h3><span className="n">{g.items.length}</span><span className="line" />
             </div>
-            {g.items.map((it) => <Row key={it.id} it={it} all={g.items} reactions={reactions[it.id]} />)}
+            <div className="pend-col">{g.items.map((it) => <Row key={it.id} it={it} reactions={reactions[it.id]} />)}</div>
             <form action={createItem} className="add-row" style={{ marginBottom: 6 }}>
               <input type="hidden" name="section_id" value={section.id} />
               <input type="hidden" name="category" value={g.name} />
@@ -114,6 +116,7 @@ export default async function SectionAdmin({ params, searchParams }: P) {
           </div>
         ))}
       </Box>
+      </PendingOrder>
 
       <Box name="look" title={`Size & look for this section${isCustom(section.style) ? " (customised)" : ""}`} icon="adjustments" open={open("look", isCustom(section.style))}>
         <form action={saveLook} id="look">
@@ -185,30 +188,26 @@ export default async function SectionAdmin({ params, searchParams }: P) {
   );
 }
 
-function Row({ it, all, reactions }: { it: Item; all: Item[]; reactions?: ReactionCounts }) {
-  const idx = all.findIndex((x) => x.id === it.id);
+function Row({ it, reactions }: { it: Item; reactions?: ReactionCounts }) {
   const r = Object.entries(reactions ?? {}).filter(([, n]) => n > 0).map(([e, n]) => `${e} ${n}`).join("  ");
   const desc = [
     it.type === "poll" ? `📊 poll · ${it.poll_options.length} options` : "",
     it.date_label, it.location, it.status, MOODS[it.mood]?.label, it.image_url ? "📷" : "", isCustom(it.style) ? "own size" : "", r,
   ].filter(Boolean).join(" · ");
   return (
-    <div className={`c hov ${it.visible ? "" : "off"}`}>
+    <Slot id={it.id} className="c hov">
       <div className="c-row">
         <div className="grow">
           <div className="c-title"><a href={`/admin/items/${it.id}`}>{it.pinned && "★ "}{it.title}</a></div>
           <div className="c-desc">{desc || it.subtitle || "—"}</div>
         </div>
         <div className="btns">
-          <form action={moveItem}><input type="hidden" name="id" value={it.id} /><input type="hidden" name="section_id" value={it.section_id} /><input type="hidden" name="dir" value="up" />
-            <button className="adm-iconbtn" disabled={idx === 0} aria-label="Move up"><i className="ti ti-arrow-up" /></button></form>
-          <form action={moveItem}><input type="hidden" name="id" value={it.id} /><input type="hidden" name="section_id" value={it.section_id} /><input type="hidden" name="dir" value="down" />
-            <button className="adm-iconbtn" disabled={idx === all.length - 1} aria-label="Move down"><i className="ti ti-arrow-down" /></button></form>
-          <form action={toggleItem}><input type="hidden" name="id" value={it.id} />
-            <button className="adm-iconbtn" aria-label={it.visible ? "Hide" : "Show"} title={it.visible ? "Hide" : "Show"}><i className={`ti ${it.visible ? "ti-eye" : "ti-eye-off"}`} /></button></form>
+          <MoveBtn id={it.id} dir={-1} />
+          <MoveBtn id={it.id} dir={1} />
+          <EyeBtn id={it.id} />
           <a href={`/admin/items/${it.id}`} className="b-out b-sm"><i className="ti ti-edit" />Edit</a>
         </div>
       </div>
-    </div>
+    </Slot>
   );
 }

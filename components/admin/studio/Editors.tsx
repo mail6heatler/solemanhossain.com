@@ -200,11 +200,11 @@ function Comments({ ed, item }: { ed: Ed; item: Item }) {
           <div className="btns">
             <button type="button" className="b-out b-sm" disabled={ed.busy} onClick={() => ed.comment(c.id, "pin")}><i className="ti ti-pin" />{c.pinned ? "Unpin" : "Pin to the top"}</button>
             <button type="button" className="b-out b-sm" disabled={ed.busy} onClick={() => ed.comment(c.id, "hide")}><i className={`ti ${c.hidden ? "ti-eye" : "ti-eye-off"}`} />{c.hidden ? "Show it" : "Hide it"}</button>
-            <button type="button" className="b-danger b-sm" disabled={ed.busy} onClick={() => ed.ask({ title: "Delete this comment?", message: "It's removed for good, right away. This can't be undone. Tip: hiding it keeps it, and only you can see it.", yes: "Yes, delete", run: () => ed.comment(c.id, "delete") })}><i className="ti ti-trash" />Delete</button>
+            <button type="button" className="b-danger b-sm" disabled={ed.busy} onClick={() => ed.ask({ title: "Delete this comment?", message: "It goes when you press Save, for good. Until then Undo brings it back. Tip: hiding it keeps it, and only you can see it.", yes: "Yes, delete", run: () => ed.comment(c.id, "delete") })}><i className="ti ti-trash" />Delete</button>
           </div>
         </div>
       ))}
-      {list.length > 0 && <span className="hint">Replies, pins, hiding and deleting happen right away. They aren&apos;t part of Save or Undo.</span>}
+      {list.length > 0 && <span className="hint">Replies, pins, hiding and deleting reach your site when you press Save, like everything else here. Undo takes them back.</span>}
     </div>
   );
 }
@@ -213,7 +213,7 @@ function ReplyBox({ start, busy, onSave }: { start: string; busy: boolean; onSav
   return (
     <div className="add-row">
       <input className="inp" value={text} maxLength={COMMENT_MAX} placeholder="Write a reply. Visitors see it marked as yours." aria-label="Your reply" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onSave(text); } }} />
-      <button type="button" className="b-out b-sm" disabled={busy || text === start} onClick={() => onSave(text)}><i className="ti ti-corner-down-left" />Save reply</button>
+      <button type="button" className="b-out b-sm" disabled={busy || text === start} onClick={() => onSave(text)}><i className="ti ti-corner-down-left" />Reply</button>
     </div>
   );
 }
@@ -333,7 +333,7 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
             <div key={i} className="stu-vote"><span>{o}</span><div><i style={{ width: `${sum ? ((votes[i] ?? 0) / sum) * 100 : 0}%` }} /></div><b>{votes[i] ?? 0}</b></div>
           ))}
           <span className="hint">{sum} vote{sum === 1 ? "" : "s"} so far.</span>
-          {sum > 0 && <button type="button" className="b-out b-sm" disabled={ed.busy} onClick={() => ed.ask({ title: "Reset votes?", message: "This clears all votes on this poll, right away. It can't be undone.", yes: "Yes, reset", run: () => ed.reset("votes") })}><i className="ti ti-refresh" />Reset votes</button>}
+          {sum > 0 && <button type="button" className="b-out b-sm" disabled={ed.busy} onClick={() => ed.ask({ title: "Reset votes?", message: "This clears all votes on this poll when you press Save. After that it can't be undone.", yes: "Yes, reset", run: () => ed.reset("votes") })}><i className="ti ti-refresh" />Reset votes</button>}
         </div>
       </>;
     }
@@ -363,7 +363,7 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
       <div className="fl stu-f">
         <span className="lab">Reactions so far</span>
         <div className="stu-counts">{REACTION_EMOJIS.map((e) => <span key={e}>{e} <b>{counts[e] ?? 0}</b></span>)}</div>
-        {total > 0 && <button type="button" className="b-out b-sm" disabled={ed.busy} onClick={() => ed.ask({ title: "Reset reactions?", message: "This clears all reactions on this card, right away. It can't be undone.", yes: "Yes, reset", run: () => ed.reset("reactions") })}><i className="ti ti-refresh" />Reset reactions</button>}
+        {total > 0 && <button type="button" className="b-out b-sm" disabled={ed.busy} onClick={() => ed.ask({ title: "Reset reactions?", message: "This clears all reactions on this card when you press Save. After that it can't be undone.", yes: "Yes, reset", run: () => ed.reset("reactions") })}><i className="ti ti-refresh" />Reset reactions</button>}
       </div>
       {it.talk.who && (live.people[it.id]?.length ?? 0) > 0 && (
         <div className="fl stu-f"><span className="lab">Who reacted (only you see this)</span>

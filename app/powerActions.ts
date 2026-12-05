@@ -1,6 +1,6 @@
 "use server";
-// The Power Station's levers and switches (lib/power.ts). Each takes effect at once: it writes the switchboard, nothing public is rebuilt,
-// and visitors hear about it on their next check-in (/api/power, every 5 to 8 seconds).
+// The Power Station's levers and switches (lib/power.ts). The dashboard sends them when the owner presses Save (ZAP when pressed): it writes the
+// switchboard, nothing public is rebuilt, and visitors hear about it on their next check-in (/api/power, every 5 to 8 seconds).
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { cleanPower, type PowerCfg } from "@/lib/power";

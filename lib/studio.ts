@@ -22,9 +22,33 @@ export type StudioDraft = {
   awardfx: boolean;
   scrapfx: boolean;
   fullfx: boolean;
+  /** what the owner did to visitors' comments, reactions and votes since the last save: done by Save, in this order, like everything else */
+  ops: TalkOp[];
 };
 
-/** What visitors have done, which the editor shows but a Save never changes. Each is changed right away by its own button. */
+/**
+ * One waiting change to what visitors left (2026-12-05, the owner: nothing saves by itself): a comment replied to, pinned, hidden or deleted
+ * (`id` is the comment), or a card's reactions or a poll's votes cleared (`id` is the card). `item` is always the card.
+ */
+export type TalkOp = { op: "reply" | "pin" | "hide" | "delete" | "reactions" | "votes"; id: number; item: number; reply?: string };
+
+/** The editor shows what visitors did with the owner's waiting changes already made, so the preview is what Save will leave. */
+export function withOps(live: StudioLive, ops: TalkOp[]): StudioLive {
+  if (!ops.length) return live;
+  const comments = { ...live.comments }, reactions = { ...live.reactions }, people = { ...live.people }, votes = { ...live.votes };
+  for (const o of ops) {
+    if (o.op === "reactions") { reactions[o.item] = {}; people[o.item] = []; continue; }
+    if (o.op === "votes") { votes[o.item] = (votes[o.item] ?? []).map(() => 0); continue; }
+    const list = comments[o.item] ?? [];
+    if (o.op === "delete") comments[o.item] = list.filter((c) => c.id !== o.id);
+    else if (o.op === "reply") comments[o.item] = list.map((c) => (c.id === o.id ? { ...c, reply: (o.reply ?? "").trim(), seen: true } : c));
+    else if (o.op === "hide") comments[o.item] = list.map((c) => (c.id === o.id ? { ...c, hidden: !c.hidden, seen: true } : c));
+    else { const was = list.find((c) => c.id === o.id)?.pinned; comments[o.item] = list.map((c) => (c.id === o.id ? { ...c, pinned: !was, seen: true } : { ...c, pinned: false })); }
+  }
+  return { reactions, people, comments, votes };
+}
+
+/** What visitors have done, which the editor shows. The owner's changes to it wait in the draft's `ops` until Save. */
 export type StudioLive = {
   reactions: Record<number, Record<string, number>>;
   people: Record<number, { emoji: string; name: string; created_at: string }[]>;
@@ -61,6 +85,7 @@ export type StudioSave = {
   fullfx: boolean;
   items: Pick<Item, "id" | "section_id" | "category" | "type" | "title" | "subtitle" | "body" | "tags" | "links" | "date_label" | "status" | "mood" | "location" | "poll_options" | "pinned" | "visible" | "media" | "style" | "card" | "talk" | "fv" | "pass" | "study" | "comic" | "award" | "scrap" | "trash">[];
   deleted: number[];
+  ops: TalkOp[];
 };
 
 export const toSave = (d: StudioDraft): StudioSave => {
@@ -73,6 +98,7 @@ export const toSave = (d: StudioDraft): StudioSave => {
       media: it.media, style: it.style, card: it.card, talk: it.talk, fv: it.fv, pass: it.pass, study: it.study, comic: it.comic, award: it.award, scrap: it.scrap, trash: it.trash,
     })),
     deleted: d.deleted.map((it) => it.id).filter((n) => n > 0),
+    ops: d.ops,
   };
 };
 

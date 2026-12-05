@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import SideNav, { DIV, SideSizer, type NavLink } from "./SideNav";
 import { NavLogo } from "./NavMenu";
-import { saveNavLook } from "@/app/actions";
 import { NAV_LOCKED, type NavLooks } from "@/lib/adminNav";
 
 /* the dashboard's themes (app/adminThemes.css): Classic light or dark, Glass Aurora and Bento Bold, each with colour sets */
@@ -81,20 +80,12 @@ export default function Shell({ sections, unread, notifs, owner, navOrder, navLo
     return () => mo.disconnect();
   }, []);
 
-  // the owner's own names, logos and colours for the menu's links (NavMenu.tsx): kept here so the search and the page's title use them too;
-  // saved one after another, each sending the newest, so quick clicks in the palette can't arrive out of order
+  // the owner's own names, logos and colours for the menu's links (NavMenu.tsx): kept here so the search and the page's title use them too.
+  // They wait for the Save button at the menu's foot (SideNav.tsx); the server's copy only replaces them when nothing is waiting.
   const [looks, setLooks] = useState<NavLooks>(navLook);
-  const looksRef = useRef(looks), saving = useRef(0), chain = useRef<Promise<boolean>>(Promise.resolve(true));
+  const savedLooks = useRef(navLook);
   const lookSig = JSON.stringify(navLook);
-  useEffect(() => { if (!saving.current) { looksRef.current = navLook; setLooks(navLook); } }, [lookSig]); // eslint-disable-line react-hooks/exhaustive-deps
-  const changeLooks = (next: NavLooks) => {
-    looksRef.current = next; setLooks(next); saving.current++;
-    const p = chain.current.then(async () => {
-      try { return (await saveNavLook(looksRef.current)).ok; } catch { return false; } finally { saving.current--; }
-    });
-    chain.current = p;
-    return p;
-  };
+  useEffect(() => { setLooks((cur) => (JSON.stringify(cur) === JSON.stringify(savedLooks.current) ? navLook : cur)); savedLooks.current = navLook; }, [lookSig]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const links = useMemo((): NavLink[] => [
     { href: "/admin", label: "Overview", icon: "layout-dashboard", site: "/" },
@@ -159,7 +150,7 @@ export default function Shell({ sections, unread, notifs, owner, navOrder, navLo
             <span className="sq">{owner.initials.slice(0, 1) || "✦"}</span>
             <span><b>{owner.name.split(" ")[0] || "My"} admin</b><small>{sections.length} sections</small></span>
           </a>
-          <SideNav links={links} def={def} saved={navOrder} isOn={isOn} looks={looks} onLooks={changeLooks} locked={NAV_LOCKED} binOn={binOn}
+          <SideNav links={links} def={def} saved={navOrder} isOn={isOn} looks={looks} savedLooks={navLook} onLooks={setLooks} locked={NAV_LOCKED} binOn={binOn}
             tail={<span className="mobile-only-settings">{links.slice(-1).map((l) => <A key={l.href} l={l} on={isOn(l.href)} />)}</span>} />
           <div className="adm-owner">
             <a href="/admin/settings" className={isOn("/admin/settings") ? "on" : ""}>

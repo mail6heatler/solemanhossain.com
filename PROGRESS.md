@@ -18,6 +18,18 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
+## Nothing in the dashboard saves by itself (2026-12-05, live, waiting for the owner's look)
+
+- The owner kept the Deleted box but said it saved by itself: "nothing should be autosaved it has to be by me. fix the whole dashboard about it".
+- Live editor: 🗑, ＋, Empty, and a comment's reply, pin, hide and delete, and clearing reactions or votes, now only change the draft (Undo takes them back) and reach the site with Save (`ops` in the draft, `withOps`, `commentOp`).
+- Overview (sections) and a section's page (entries): the arrows, the eyes and the order list wait for one Save bar, outlining what's not saved (`PendingOrder`).
+- Settings: one Save bar for every tab instead of saving each change; the site's name and time zone join it.
+- Left menu: dragging, names, logos, pins, hiding and the site switches from its ⋯ wait for Save at the menu's foot.
+- Power Station: the levers and switches wait for the studio's save bar (ZAP still flickers at once).
+- An older entry page: comment replies, pins, hiding, deleting and clearing reactions or votes are ticks done by Save entry.
+- Still acting when pressed, as actions rather than changes: the Inbox (replies, reactions, the Wall, deleting chats, the comment buttons there), Back up now, Restore, the Tools, Add entry or section, Duplicate, Delete and Remove the hero (each asks first). Offered to the owner to make those wait too.
+- Build passed (with a copy of a working test database: a fresh one aborted while three build workers opened it at once).
+
 ## Every box deletes, no question, and Deleted with ＋ under the card (2026-12-05, live, waiting for the owner's look)
 
 - The owner saw that some boxes said Hide and some Delete and asked for all to be Delete, and for a box like "Not on this card yet" listing everything deleted with ＋ to bring it back; then "go and remove the pop up". Every box's 🗑 is now red and deletes at once; each delete is kept in a new column `items.trash`, and Deleted under the card (and under the full view) brings any of it back as it was, saved at once. The old "Hidden on this card: Show" line is part of it. Built and type-checked only (the owner's rule).

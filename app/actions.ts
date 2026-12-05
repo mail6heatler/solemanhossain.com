@@ -19,7 +19,7 @@ import { cleanBoxes } from "@/lib/boxes";
 import { COMMENT_MAX, TALK_FEATURES, cleanTalk } from "@/lib/talk";
 import { cleanFv } from "@/lib/fullView";
 import { cleanTrash } from "@/lib/partTrash";
-import type { StudioData, StudioSave } from "@/lib/studio";
+import type { StudioData, StudioSave, TalkOp } from "@/lib/studio";
 import { loadStudio } from "@/lib/studioData";
 import { cleanPass } from "@/lib/tripPass";
 import { cleanMascot } from "@/lib/mascot";
@@ -28,7 +28,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { query, queryOne } from "@/lib/db";
-import { getComments, getPollCounts, getReactionCounts, getReactionPeople, getSettings, type Comment } from "@/lib/data";
+import { getComments, getSettings, type Comment } from "@/lib/data";
 import {
   checkCurrentPassword, checkLogin, checkTicket, createSession, currentSid, destroySession, hashPassword, isAdmin, makeTicket, requireAdmin,
 } from "@/lib/auth";
@@ -548,36 +548,6 @@ export async function deleteSection(fd: FormData) {
   redirect("/admin?deleted=1");
 }
 
-export async function toggleSection(fd: FormData) {
-  await requireAdmin();
-  await query("UPDATE sections SET visible = NOT visible WHERE id=$1", [int(fd, "id")]);
-  refresh();
-}
-
-async function reorder(table: "sections" | "items", id: number, dir: "up" | "down", sectionId?: number) {
-  // an entry swaps with its neighbour in the same subsection, but the whole section is renumbered:
-  // numbering one subsection alone made it collide with the others, so the site's order drifted from the dashboard's
-  const all = await query(
-    table === "items"
-      ? "SELECT id, category FROM items WHERE section_id=$1 ORDER BY pinned DESC, sort, id"
-      : "SELECT id, '' AS category FROM sections ORDER BY sort, id",
-    table === "items" ? [sectionId] : []
-  );
-  const ids = all.map((r) => Number(r.id));
-  const i = ids.indexOf(id);
-  let j = dir === "up" ? i - 1 : i + 1;
-  while (i >= 0 && j >= 0 && j < ids.length && all[j].category !== all[i].category) j += dir === "up" ? -1 : 1;
-  if (i < 0 || j < 0 || j >= ids.length) return;
-  [ids[i], ids[j]] = [ids[j], ids[i]];
-  for (const [k, rid] of ids.entries()) await query(`UPDATE ${table} SET sort=$1 WHERE id=$2`, [k + 1, rid]);
-}
-
-export async function moveSection(fd: FormData) {
-  await requireAdmin();
-  await reorder("sections", int(fd, "id"), str(fd, "dir") === "up" ? "up" : "down");
-  refresh();
-}
-
 // ---------- items ----------
 export async function createItem(fd: FormData) {
   await requireAdmin();
@@ -625,6 +595,25 @@ export async function updateItem(fd: FormData) {
     const on = new Set(fd.getAll("talk").map(String));
     await query("UPDATE items SET talk=$1 WHERE id=$2", [JSON.stringify(Object.fromEntries(TALK_FEATURES.map(([k]) => [k, on.has(k)]))), id]);
   }
+  // the comments, reactions and votes boxes: replies, pins, hiding, deleting and clearing are ticked on the page and done by this Save
+  // (the owner, 2026-12-05: nothing saves by itself)
+  const cids = fd.getAll("c_ids").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  if (cids.length) {
+    const rows = await query("SELECT id, reply, pinned, hidden FROM comments WHERE item_id=$1", [id]);
+    const mine = new Map(rows.map((r) => [Number(r.id), r]));
+    let pinned = 0;
+    for (const cid of cids) {
+      const r = mine.get(cid);
+      if (!r) continue;
+      if (bool(fd, `c_del_${cid}`)) { await binWhere("comment", "comments", "id=$1", [cid], (x) => `Comment by ${x[0].name}`); await query("DELETE FROM comments WHERE id=$1", [cid]); continue; }
+      const reply = str(fd, `c_reply_${cid}`, COMMENT_MAX), hidden = bool(fd, `c_hide_${cid}`), pin = bool(fd, `c_pin_${cid}`) && !pinned;
+      if (pin) pinned = cid;
+      if (reply !== String(r.reply ?? "") || hidden !== !!r.hidden || pin !== !!r.pinned)
+        await query("UPDATE comments SET reply=$1, hidden=$2, pinned=$3, seen=TRUE WHERE id=$4", [reply, hidden, pin, cid]);
+    }
+  }
+  if (bool(fd, "reset_reactions")) await query("DELETE FROM reactions WHERE item_id=$1", [id]);
+  if (bool(fd, "reset_votes")) await query("DELETE FROM votes WHERE item_id=$1", [id]);
   await saveBoxes("items", id, fd);
   refresh();
   redirect(`/admin/items/${id}?${saved()}`);
@@ -638,37 +627,25 @@ export async function deleteItem(fd: FormData) {
   redirect(row ? `/admin/s/${row.section_id}?deleted=1` : "/admin");
 }
 
-export async function toggleItem(fd: FormData) {
-  await requireAdmin();
-  await query("UPDATE items SET visible = NOT visible WHERE id=$1", [int(fd, "id")]);
-  refresh();
-}
-
-export async function moveItem(fd: FormData) {
-  await requireAdmin();
-  await reorder("items", int(fd, "id"), str(fd, "dir") === "up" ? "up" : "down", int(fd, "section_id"));
-  refresh();
-}
-
-/** Sets a section's whole order from the dashboard's drag-and-drop list. Pinned entries still come first on the site. */
-export async function saveItemOrder(sectionId: number, ids: number[]) {
+/**
+ * Saves a section's entries' order and which are shown, from its dashboard page's order list, arrows and eyes (`PendingOrder`): they wait for this
+ * Save. Pinned entries still come first on the site.
+ */
+export async function saveItemOrder(sectionId: number, ids: number[], hidden: number[] = []) {
   await requireAdmin();
   const own = new Set((await query("SELECT id FROM items WHERE section_id=$1", [sectionId])).map((r) => Number(r.id)));
-  const clean = ids.filter((id) => own.has(Number(id)));
-  for (const [k, id] of clean.entries()) await query("UPDATE items SET sort=$1 WHERE id=$2 AND section_id=$3", [k + 1, id, sectionId]);
+  const clean = (Array.isArray(ids) ? ids : []).map(Number).filter((id) => own.has(id)), off = new Set((Array.isArray(hidden) ? hidden : []).map(Number));
+  for (const [k, id] of clean.entries()) await query("UPDATE items SET sort=$1, visible=$2 WHERE id=$3 AND section_id=$4", [k + 1, !off.has(id), id, sectionId]);
   refresh();
 }
 
-export async function resetPoll(fd: FormData) {
+/** Saves the homepage's order of sections and which are shown, from the Overview's arrows and eyes (`PendingOrder`), which wait for this Save. */
+export async function saveSectionOrder(ids: number[], hidden: number[] = []) {
   await requireAdmin();
-  await query("DELETE FROM votes WHERE item_id=$1", [int(fd, "id")]);
-  redirect(`/admin/items/${int(fd, "id")}?${saved()}`);
-}
-
-export async function resetReactions(fd: FormData) {
-  await requireAdmin();
-  await query("DELETE FROM reactions WHERE item_id=$1", [int(fd, "id")]);
-  redirect(`/admin/items/${int(fd, "id")}?${saved()}`);
+  const all = new Set((await query("SELECT id FROM sections")).map((r) => Number(r.id)));
+  const clean = (Array.isArray(ids) ? ids : []).map(Number).filter((id) => all.has(id)), off = new Set((Array.isArray(hidden) ? hidden : []).map(Number));
+  for (const [k, id] of clean.entries()) await query("UPDATE sections SET sort=$1, visible=$2 WHERE id=$3", [k + 1, !off.has(id), id]);
+  refresh();
 }
 
 // ---------- messages (admin) ----------
@@ -692,23 +669,6 @@ export async function messageAction(fd: FormData) {
   const f = str(fd, "f", 20);
   const tab = ["unread", "public", "reactions", "comments"].includes(f) ? `f=${f}&` : "";
   redirect(`/admin/inbox?${tab}done=${encodeURIComponent(op)}&t=${Date.now()}`);
-}
-
-// ---------- comments (admin) ----------
-export async function commentAction(fd: FormData) {
-  await requireAdmin();
-  const id = int(fd, "id"), op = str(fd, "op");
-  const row = await queryOne("SELECT item_id, pinned FROM comments WHERE id=$1", [id]);
-  if (!row) return;
-  const itemId = Number(row.item_id);
-  if (op === "reply") await query("UPDATE comments SET reply=$1, seen=TRUE WHERE id=$2", [str(fd, "reply", COMMENT_MAX), id]);
-  if (op === "hide") await query("UPDATE comments SET hidden = NOT hidden, seen=TRUE WHERE id=$1", [id]);
-  if (op === "delete") { await binWhere("comment", "comments", "id=$1", [id], (rows) => `Comment by ${rows[0].name}`); await query("DELETE FROM comments WHERE id=$1", [id]); }
-  if (op === "pin") { // one at a time: pinning another replaces it
-    await query("UPDATE comments SET pinned=FALSE WHERE item_id=$1", [itemId]);
-    if (!row.pinned) await query("UPDATE comments SET pinned=TRUE, seen=TRUE WHERE id=$1", [id]);
-  }
-  redirect(`/admin/items/${itemId}?${saved()}#comments`);
 }
 
 // ---------- visitor: say hello ----------
@@ -830,6 +790,16 @@ export async function saveStudio(raw: StudioSave): Promise<{ ok: true; data: Stu
       const target = Number(it.section_id);
       if (target !== sectionId && sectionIds.has(target)) await query("UPDATE items SET section_id=$1, sort=(SELECT COALESCE(MIN(sort),1)-1 FROM items WHERE section_id=$1) WHERE id=$2", [target, id]);
     }
+    // what the owner did to visitors' comments, reactions and votes, waiting for this Save, in the order it was done
+    for (const o of list(raw.ops).slice(0, 500) as TalkOp[]) {
+      const item = Number(o?.item), cid = Number(o?.id);
+      if (!own.has(item) || gone.has(item)) continue;
+      if (o.op === "reactions") await query("DELETE FROM reactions WHERE item_id=$1", [item]);
+      else if (o.op === "votes") await query("DELETE FROM votes WHERE item_id=$1", [item]);
+      else if (o.op === "reply" || o.op === "pin" || o.op === "hide" || o.op === "delete") {
+        if (await queryOne("SELECT id FROM comments WHERE id=$1 AND item_id=$2", [cid, item])) await commentOp(cid, o.op, String(o.reply ?? ""));
+      }
+    }
     refresh();
     const data = await loadStudio(sectionId);
     return data ? { ok: true, data } : { ok: false, error: "Saved, but the page couldn't be read back. Reload it." };
@@ -839,9 +809,8 @@ export async function saveStudio(raw: StudioSave): Promise<{ ok: true; data: Stu
   }
 }
 
-/** A comment's reply, pin, hide or delete from the live editor. It happens right away, and the entry's comments come back. */
-export async function studioComment(id: number, op: "reply" | "pin" | "hide" | "delete", reply = ""): Promise<Comment[] | null> {
-  await requireAdmin();
+/** A comment's reply, pin, hide or delete. The live editor's Save does them (`ops`); an entry's page asks for them with its own buttons. */
+async function commentOp(id: number, op: "reply" | "pin" | "hide" | "delete", reply = "") {
   const row = await queryOne("SELECT item_id, pinned FROM comments WHERE id=$1", [Number(id)]);
   if (!row) return null;
   const itemId = Number(row.item_id);
@@ -852,15 +821,12 @@ export async function studioComment(id: number, op: "reply" | "pin" | "hide" | "
     await query("UPDATE comments SET pinned=FALSE WHERE item_id=$1", [itemId]);
     if (!row.pinned) await query("UPDATE comments SET pinned=TRUE, seen=TRUE WHERE id=$1", [id]);
   }
-  return getComments(itemId, true);
+  return itemId;
 }
-
-/** Clears an entry's reactions or a poll's votes from the live editor, right away, and says what's left. */
-export async function studioReset(kind: "reactions" | "votes", itemId: number, options = 0) {
+export async function studioComment(id: number, op: "reply" | "pin" | "hide" | "delete", reply = ""): Promise<Comment[] | null> {
   await requireAdmin();
-  const id = Number(itemId);
-  await query(kind === "votes" ? "DELETE FROM votes WHERE item_id=$1" : "DELETE FROM reactions WHERE item_id=$1", [id]);
-  return { reactions: await getReactionCounts(id), people: await getReactionPeople(id), votes: await getPollCounts(id, Math.max(0, Math.min(8, Number(options) || 0))) };
+  const itemId = await commentOp(id, op, reply);
+  return itemId === null ? null : getComments(itemId, true);
 }
 
 // ---------- the Inbox as chats (components/admin/ChatInbox.tsx) ----------

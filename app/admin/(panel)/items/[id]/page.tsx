@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getComments, getItem, getReactionPeople, getSection, getSections, getSettings, getPollCounts, getReactionCounts } from "@/lib/data";
 import { MOODS, REACTION_EMOJIS, STUDY_STATUSES, hasStudio } from "@/lib/settings";
-import { commentAction, deleteItem, resetPoll, resetReactions, saveLook, updateItem } from "@/app/actions";
+import { deleteItem, saveLook, updateItem } from "@/app/actions";
 import { ConfirmSubmit, LinksEditor, MediaField } from "@/components/admin/Widgets";
 import LookControls from "@/components/admin/LookControls";
 import { lookSample } from "@/components/admin/lookSample";
@@ -176,8 +176,7 @@ export default async function ItemEditor({ params }: P) {
               </div>
             </div>
             {reactionTotal > 0 && (
-              <form action={resetReactions}><input type="hidden" name="id" value={item.id} />
-                <ConfirmSubmit title="Reset reactions?" message="This clears all reactions on this entry. It can't be undone." yes="Yes, reset" className="b-out b-sm"><i className="ti ti-refresh" />Reset reactions</ConfirmSubmit></form>
+              <label className="switch" title="Cleared when you press Save entry. After that it can't be undone."><input type="checkbox" form="entry" name="reset_reactions" />Clear all reactions when I save</label>
             )}
           </div>
 
@@ -191,6 +190,7 @@ export default async function ItemEditor({ params }: P) {
 
           <div className="fl" id="comments"><span className="lab">Comments ({comments.length})</span>
             {comments.length === 0 && <div className="c-desc" style={{ whiteSpace: "normal" }}>{item.talk.comments ? "No comments yet. They show up here the moment someone posts one." : "Comments are off for this entry. Turn on Let people comment above, then press Save entry."}</div>}
+            {comments.length > 0 && <div className="hint" style={{ marginBottom: 6 }}>Replies, pins, hiding and deleting happen when you press Save entry, with everything else on this page. One comment can be pinned at a time.</div>}
             {comments.map((c) => (
               <div key={c.id} className={`c msg talk-admin${c.seen ? "" : " unread"}${c.hidden ? " off" : ""}`}>
                 <div className="grow" style={{ flex: 1, minWidth: 0 }}>
@@ -202,18 +202,12 @@ export default async function ItemEditor({ params }: P) {
                     {c.hidden && <span className="tagx amber">hidden from visitors</span>}
                   </div>
                   <p>{c.body}</p>
-                  <form action={commentAction} className="add-row" style={{ marginTop: 10 }}>
-                    <input type="hidden" name="id" value={c.id} /><input type="hidden" name="op" value="reply" />
-                    <input className="inp" name="reply" defaultValue={c.reply} maxLength={COMMENT_MAX} placeholder="Write a reply. Visitors see it marked as yours." aria-label="Your reply" />
-                    <button className="b-out b-sm"><i className="ti ti-corner-down-left" />Save reply</button>
-                  </form>
+                  <input type="hidden" form="entry" name="c_ids" value={c.id} />
+                  <input className="inp" form="entry" name={`c_reply_${c.id}`} defaultValue={c.reply} maxLength={COMMENT_MAX} placeholder="Write a reply. Visitors see it marked as yours." aria-label="Your reply" style={{ marginTop: 10 }} />
                   <div className="btns" style={{ marginTop: 8 }}>
-                    <form action={commentAction}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="op" value="pin" />
-                      <button className="b-out b-sm"><i className="ti ti-pin" />{c.pinned ? "Unpin" : "Pin to the top"}</button></form>
-                    <form action={commentAction}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="op" value="hide" />
-                      <button className="b-out b-sm"><i className={`ti ${c.hidden ? "ti-eye" : "ti-eye-off"}`} />{c.hidden ? "Show it" : "Hide it"}</button></form>
-                    <form action={commentAction}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="op" value="delete" />
-                      <ConfirmSubmit title="Delete this comment?" message="It's removed for good. This can't be undone. Tip: hiding it keeps it, and only you can see it." yes="Yes, delete" className="b-danger b-sm"><i className="ti ti-trash" />Delete</ConfirmSubmit></form>
+                    <label className="switch"><input type="checkbox" form="entry" name={`c_pin_${c.id}`} defaultChecked={c.pinned} />Pinned to the top</label>
+                    <label className="switch"><input type="checkbox" form="entry" name={`c_hide_${c.id}`} defaultChecked={c.hidden} />Hidden from visitors</label>
+                    <label className="switch" title="Tip: hiding it keeps it, and only you can see it."><input type="checkbox" form="entry" name={`c_del_${c.id}`} />Delete it when I save</label>
                   </div>
                 </div>
               </div>
@@ -231,8 +225,7 @@ export default async function ItemEditor({ params }: P) {
         <div className="grow"><div className="c-title">Danger zone</div><div className="c-desc">Hiding is reversible. Deleting is not.</div></div>
         <div className="btns">
           {isPoll && (
-            <form action={resetPoll}><input type="hidden" name="id" value={item.id} />
-              <ConfirmSubmit title="Reset votes?" message="This clears all votes on this poll. It can't be undone." yes="Yes, reset" className="b-out b-sm"><i className="ti ti-refresh" />Reset votes</ConfirmSubmit></form>
+            <label className="switch" title="Cleared when you press Save entry. After that it can't be undone."><input type="checkbox" form="entry" name="reset_votes" />Clear all votes when I save</label>
           )}
           <form action={deleteItem}><input type="hidden" name="id" value={item.id} />
             <ConfirmSubmit title={`Delete "${item.title}"?`} message="This entry is removed for good. It can't be undone. Tip: hiding it keeps everything safe." yes="Yes, delete"><i className="ti ti-trash" />Delete</ConfirmSubmit></form>

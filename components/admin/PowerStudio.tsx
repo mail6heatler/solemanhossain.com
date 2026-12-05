@@ -4,7 +4,7 @@ import { causeOf, lightOf, mainOff, POWER_CITIES, POWER_DAYS, POWER_LIGHTS, POWE
 import type { PowerLive } from "@/lib/powerServer";
 import { powerClearLog, powerLive, powerSet } from "@/app/powerActions";
 import type { PowerStudioMsg } from "@/components/site/PowerCut";
-import { SiteScreens } from "./ChromeStudio";
+import { SaveBar, SiteScreens } from "./ChromeStudio";
 
 type Sec = { slug: string; name: string };
 const TRAVEL = 140;
@@ -79,8 +79,9 @@ const dhakaTime = (ms: number) => new Intl.DateTimeFormat("en-GB", { timeZone: "
 
 /**
  * The Power Station (lib/power.ts): the real homepage on two screens (`/?power=studio`, which follows this page at once and never counts as a
- * visitor) and the switchboard beside it. Every lever and switch takes effect immediately (powerSet): visitors hear about it within 5 to 8
- * seconds. The gauges, grid map and log book check in every 5 seconds (powerLive). "Try it on the screens only" plays a cut in the screens alone.
+ * visitor) and the switchboard beside it. Every lever and switch shows on the two screens at once and reaches visitors when Save is pressed
+ * (powerSet; the owner, 2026-12-05: nothing saves by itself), within 5 to 8 seconds. ZAP is an action and happens when pressed. The gauges, grid
+ * map and log book check in every 5 seconds (powerLive). "Try it on the screens only" plays a cut in the screens alone.
  */
 export default function PowerStudio({ first, sections }: { first: PowerLive; sections: Sec[] }) {
   const [live, setLive] = useState(first);
@@ -97,7 +98,11 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
   const names = Object.fromEntries(sections.map((s) => [s.slug, s.name]));
 
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(null), 4500); return () => clearTimeout(t); }, [note]);
-  const take = (l: PowerLive) => { offset.current = l.now - Date.now(); setLive(l); if (!pending.current) setCfg(l.cfg); };
+  // what's been changed and waits for Save; the gauges' check-ins never undo it
+  const [wait, setWait] = useState<Partial<PowerCfg>>({});
+  const waitRef = useRef(wait); waitRef.current = wait;
+  const [saving, setSaving] = useState(false);
+  const take = (l: PowerLive) => { offset.current = l.now - Date.now(); setLive(l); if (!pending.current) setCfg({ ...l.cfg, ...waitRef.current }); };
   useEffect(() => {
     let t = 0;
     const loop = async () => {
@@ -109,12 +114,23 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
     return () => { clearTimeout(t); clearInterval(c); };
   }, []);
 
-  const set = async (patch: Partial<PowerCfg>) => {
-    setCfg((c) => ({ ...c, ...patch }));
+  const set = (patch: Partial<PowerCfg>) => { setCfg((c) => ({ ...c, ...patch })); setWait((w) => ({ ...w, ...patch })); };
+  const dirty = (Object.keys(wait) as (keyof PowerCfg)[]).some((k) => JSON.stringify(wait[k]) !== JSON.stringify(live.cfg[k]));
+  const save = async () => {
+    if (!dirty || saving) return;
+    setSaving(true); pending.current++;
+    const r = await powerSet(waitRef.current).catch(() => null);
+    pending.current--; setSaving(false);
+    if (r?.ok) { setWait({}); waitRef.current = {}; take(r.live); setNote({ t: "Saved. Visitors get it within a few seconds." }); }
+    else setNote({ t: r && !r.ok ? r.error : "That didn't reach the switchboard. Check your connection and try again.", bad: true });
+  };
+  const discard = () => { setWait({}); waitRef.current = {}; setCfg(live.cfg); setLines({ cut: live.cfg.cutLines, back: live.cfg.backLines }); };
+  /** ZAP: a flicker for everyone on the site right now, an action rather than a setting, so it happens when pressed */
+  const zap = async () => {
     pending.current++;
-    const r = await powerSet(patch).catch(() => null);
+    const r = await powerSet({ surgeAt: 1 }).catch(() => null);
     pending.current--;
-    if (r?.ok) take(r.live); else setNote({ t: r && !r.ok ? r.error : "That didn't reach the switchboard. Check your connection and try again.", bad: true });
+    if (r?.ok) take(r.live); else setNote({ t: "That didn't reach the switchboard. Check your connection and try again.", bad: true });
   };
 
   const off = mainOff(cfg, now), sch = schedNow(cfg, now), cutAll = cfg.on && (off || sch.on);
@@ -127,8 +143,8 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
     setHy(down ? TRAVEL : 0);
     if (down === off) return;
     sparks(sparkBox.current); clunk(sound);
-    void set({ main: !down });
-    setNote({ t: down ? (cfg.timerMin ? `Power cut for everyone. It comes back by itself in ${fmtMin(cfg.timerMin)}.` : "Power cut for everyone. Push the lever up to bring it back.") : "Power's back for everyone." });
+    set({ main: !down });
+    setNote({ t: down ? `Lever down. Press Save to cut the power for everyone${cfg.timerMin ? `; it comes back by itself ${fmtMin(cfg.timerMin)} later` : ""}.` : "Lever up. Press Save to bring the power back for everyone." });
   };
   const onDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!cover) return;
@@ -149,13 +165,13 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
   const knob = () => {
     const i = POWER_TIMERS.indexOf(cfg.timerMin as (typeof POWER_TIMERS)[number]);
     const next = POWER_TIMERS[(i + 1) % POWER_TIMERS.length];
-    noise(sound, .03, .25); void set({ timerMin: next });
+    noise(sound, .03, .25); set({ timerMin: next });
   };
   const toggleList = <K extends "secOff" | "cityOff">(k: K, v: string) => {
     const l = cfg[k] as string[], was = l.includes(v);
-    clunk(sound); void set({ [k]: was ? l.filter((x) => x !== v) : [...l, v] } as Partial<PowerCfg>);
+    clunk(sound); set({ [k]: was ? l.filter((x) => x !== v) : [...l, v] } as Partial<PowerCfg>);
   };
-  const toggleDev = (v: "desk" | "phone") => { clunk(sound); void set({ devOff: cfg.devOff.includes(v) ? cfg.devOff.filter((x) => x !== v) : [...cfg.devOff, v] }); };
+  const toggleDev = (v: "desk" | "phone") => { clunk(sound); set({ devOff: cfg.devOff.includes(v) ? cfg.devOff.filter((x) => x !== v) : [...cfg.devOff, v] }); };
   const kAng = [-120, -60, 0, 60, 120][Math.max(0, POWER_TIMERS.indexOf(cfg.timerMin as (typeof POWER_TIMERS)[number]))];
   const left = off && cfg.offUntil ? Math.max(0, Math.ceil((cfg.offUntil - now) / 60000)) : 0;
   const nextTxt = sch.on ? `ON NOW · ${Math.max(1, Math.ceil((sch.until - now) / 60000))} MIN LEFT` : !cfg.schedOn ? "SCHEDULE OFF" : live.next < 0 ? "NOTHING PLANNED" : `${String(Math.floor(live.next / 60)).padStart(2, "0")}H ${String(live.next % 60).padStart(2, "0")}M`;
@@ -166,9 +182,9 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
   return (
     <div className="stu cs pws">
       <header className="stu-top">
-        <div className="stu-name"><h1 className="adm-h">Power Station</h1><p className="adm-sub"><i className={`pws-lamp${cutAll ? " off blink" : partial ? " off" : !cfg.on ? " dim" : ""}`} /> {status}</p></div>
+        <div className="stu-name"><h1 className="adm-h">Power Station</h1><p className="adm-sub"><i className={`pws-lamp${cutAll ? " off blink" : partial ? " off" : !cfg.on ? " dim" : ""}`} /> {status}{dirty ? " · changes not saved" : ""}</p></div>
         <div className="btns stu-topbtns">
-          <label className="switch cs-show"><input type="checkbox" checked={cfg.on} onChange={(e) => void set({ on: e.target.checked })} />{cfg.on ? "On on your site" : "Off on your site"}</label>
+          <label className="switch cs-show"><input type="checkbox" checked={cfg.on} onChange={(e) => set({ on: e.target.checked })} />{cfg.on ? "On on your site" : "Off on your site"}</label>
           <button type="button" className="b-out b-sm" aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? "🔊 Sound on" : "🔇 Sound off"}</button>
           <a href="/" target="_blank" className="b-out b-sm"><i className="ti ti-eye" />View site</a>
         </div>
@@ -214,8 +230,8 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
                     </div>
                   </div>
                   <div className="pws-btns">
-                    <div className="pws-col"><span className="pws-plate small">Surge</span><button type="button" className="pws-surge" aria-label="Surge: everyone's lights flicker for 2 seconds" onClick={() => { noise(sound, .4, .3); void set({ surgeAt: 1 }); setNote({ t: "Zap! Everyone on the site right now sees the lights flicker." }); }}>ZAP</button></div>
-                    <div className="pws-col"><span className="pws-plate small">Generator</span><Rocker on={cfg.gen} label="Generator" onClick={() => void set({ gen: !cfg.gen })} /><span className="pws-note">Dim yellow light during a cut, and a hum visitors can switch on</span></div>
+                    <div className="pws-col"><span className="pws-plate small">Surge</span><button type="button" className="pws-surge" aria-label="Surge: everyone's lights flicker for 2 seconds" onClick={() => { noise(sound, .4, .3); void zap(); setNote({ t: "Zap! Everyone on the site right now sees the lights flicker." }); }}>ZAP</button></div>
+                    <div className="pws-col"><span className="pws-plate small">Generator</span><Rocker on={cfg.gen} label="Generator" onClick={() => set({ gen: !cfg.gen })} /><span className="pws-note">Dim yellow light during a cut, and a hum visitors can switch on</span></div>
                   </div>
                 </div>
               </div>
@@ -226,7 +242,7 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
               <div className="pws-zone"><b>Devices</b><div className="pws-minis"><Mini label="Computers" on={!cfg.devOff.includes("desk")} onClick={() => toggleDev("desk")} /><Mini label="Phones" on={!cfg.devOff.includes("phone")} onClick={() => toggleDev("phone")} /></div></div>
               <div className="pws-zone"><b>Cities</b><div className="pws-minis">{POWER_CITIES.map((c) => <Mini key={c} label={c} on={!cfg.cityOff.includes(c)} onClick={() => toggleList("cityOff", c)} />)}</div></div>
               <div className="pws-ips"><b>IPS</b><span>Keep</span>
-                <select className="inp" value={cfg.ips} aria-label="Section kept lit" onChange={(e) => void set({ ips: e.target.value })}><option value="">nothing</option>{sections.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select>
+                <select className="inp" value={cfg.ips} aria-label="Section kept lit" onChange={(e) => set({ ips: e.target.value })}><option value="">nothing</option>{sections.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select>
                 <span>lit during any cut</span></div>
             </Panel>
 
@@ -258,11 +274,11 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
             </Panel>
 
             <Panel id="pws-sched" title="Schedule board" sub="Load shedding at set times in Dhaka time, like a DESCO notice. Visitors who come then get it.">
-              <label className="switch"><input type="checkbox" checked={cfg.schedOn} onChange={(e) => void set({ schedOn: e.target.checked })} />{cfg.schedOn ? "The schedule runs" : "The schedule is off (kept, not deleted)"}</label>
+              <label className="switch"><input type="checkbox" checked={cfg.schedOn} onChange={(e) => set({ schedOn: e.target.checked })} />{cfg.schedOn ? "The schedule runs" : "The schedule is off (kept, not deleted)"}</label>
               <div className="pws-board">
                 {cfg.sched.length ? cfg.sched.map((s, i) => (
                   <div key={i} className="pws-brow"><Flip text={`${s.d.toUpperCase().padEnd(5)} ${s.t}  ${String(s.m).padStart(3)} MIN  ALL SITE`} />
-                    <button type="button" className="x" aria-label={`Remove ${s.t}`} onClick={() => void set({ sched: cfg.sched.filter((_, j) => j !== i) })}>×</button></div>
+                    <button type="button" className="x" aria-label={`Remove ${s.t}`} onClick={() => set({ sched: cfg.sched.filter((_, j) => j !== i) })}>×</button></div>
                 )) : <div className="pws-brow"><Flip text="NO CUTS PLANNED" /></div>}
               </div>
               <div className="pws-brow"><span className="pws-plate small">Next cut in</span><Flip amber text={nextTxt} /></div>
@@ -270,7 +286,7 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
                 <input className="inp" type="time" value={slot.t} aria-label="Time" onChange={(e) => setSlot({ ...slot, t: e.target.value || "20:30" })} />
                 <select className="inp" value={slot.m} aria-label="How long" onChange={(e) => setSlot({ ...slot, m: +e.target.value })}>{[15, 30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{fmtMin(m)}</option>)}</select>
                 <select className="inp" value={slot.d} aria-label="Days" onChange={(e) => setSlot({ ...slot, d: e.target.value })}>{POWER_DAYS.map((d) => <option key={d}>{d}</option>)}</select>
-                <button type="button" className="b-out b-sm" onClick={() => void set({ sched: [...cfg.sched, slot].slice(0, 12), schedOn: true })}>Add to board</button>
+                <button type="button" className="b-out b-sm" onClick={() => set({ sched: [...cfg.sched, slot].slice(0, 12), schedOn: true })}>Add to board</button>
               </div>
             </Panel>
 
@@ -278,26 +294,26 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
               <div className={`pws-show${cfg.trayOn ? "" : " off"}`}>
                 <div><b>Light tray on the site</b><span>{cfg.trayOn ? "Showing: visitors in the dark see the Load shedding box with its lights." : "Hidden: nobody sees the box; visitors keep the first light in the list."}</span></div>
                 <div className="pws-seg" role="group" aria-label="Light tray on the site">
-                  <button type="button" aria-pressed={cfg.trayOn} onClick={() => { if (!cfg.trayOn) void set({ trayOn: true }); }}>👁 Show</button>
-                  <button type="button" aria-pressed={!cfg.trayOn} onClick={() => { if (cfg.trayOn) void set({ trayOn: false }); }}>🙈 Hide</button>
+                  <button type="button" aria-pressed={cfg.trayOn} onClick={() => { if (!cfg.trayOn) set({ trayOn: true }); }}>👁 Show</button>
+                  <button type="button" aria-pressed={!cfg.trayOn} onClick={() => { if (cfg.trayOn) set({ trayOn: false }); }}>🙈 Hide</button>
                 </div>
               </div>
               <div className="pws-zone"><b>Lights in the tray</b>
-                <div className="hst-chips">{POWER_LIGHTS.map(([k, e, n]) => { const on = cfg.tray.includes(k); return <button key={k} type="button" className={`hst-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => { if (on && cfg.tray.length === 1) { setNote({ t: "Keep at least one light in the tray." }); return; } void set({ tray: on ? cfg.tray.filter((x) => x !== k) : POWER_LIGHTS.map(([x]) => x).filter((x) => x === k || cfg.tray.includes(x)) }); }}>{e} {n}</button>; })}</div></div>
+                <div className="hst-chips">{POWER_LIGHTS.map(([k, e, n]) => { const on = cfg.tray.includes(k); return <button key={k} type="button" className={`hst-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => { if (on && cfg.tray.length === 1) { setNote({ t: "Keep at least one light in the tray." }); return; } set({ tray: on ? cfg.tray.filter((x) => x !== k) : POWER_LIGHTS.map(([x]) => x).filter((x) => x === k || cfg.tray.includes(x)) }); }}>{e} {n}</button>; })}</div></div>
               <div className="pws-form">
-                <label>A candle lasts <select className="inp" value={cfg.candleMin} onChange={(e) => void set({ candleMin: +e.target.value })}>{[5, 10, 15, 30, 60, 120].map((m) => <option key={m} value={m}>{fmtMin(m)}</option>)}</select></label>
-                <label>Matches in a box <select className="inp" value={cfg.matches} onChange={(e) => void set({ matches: +e.target.value })}>{[5, 10, 20, 30].map((m) => <option key={m}>{m}</option>)}</select></label>
+                <label>A candle lasts <select className="inp" value={cfg.candleMin} onChange={(e) => set({ candleMin: +e.target.value })}>{[5, 10, 15, 30, 60, 120].map((m) => <option key={m} value={m}>{fmtMin(m)}</option>)}</select></label>
+                <label>Matches in a box <select className="inp" value={cfg.matches} onChange={(e) => set({ matches: +e.target.value })}>{[5, 10, 20, 30].map((m) => <option key={m}>{m}</option>)}</select></label>
               </div>
-              <label className="switch"><input type="checkbox" checked={cfg.others} onChange={(e) => void set({ others: e.target.checked })} />Show other visitors&apos; lights (their city and light; where it wanders is made up)</label>
-              <label className="switch"><input type="checkbox" checked={cfg.charger} onChange={(e) => void set({ charger: e.target.checked })} />Notice the charger stopping and ask &quot;Did the power go out?&quot; (Chrome and Edge share this; iPhones don&apos;t)</label>
-              <label className="switch"><input type="checkbox" checked={cfg.wifi} onChange={(e) => void set({ wifi: e.target.checked })} />Notice the Wi-Fi dropping and ask the same</label>
-              <label className="switch"><input type="checkbox" checked={cfg.react} onChange={(e) => void set({ react: e.target.checked })} />Reaction buttons in the tray (😩 😂 😱 🥵 ❤️), counted in the log book</label>
-              <label className="switch"><input type="checkbox" checked={cfg.mz} onChange={(e) => void set({ mz: e.target.checked })} />Mini Shourobh holds his lantern and talks</label>
+              <label className="switch"><input type="checkbox" checked={cfg.others} onChange={(e) => set({ others: e.target.checked })} />Show other visitors&apos; lights (their city and light; where it wanders is made up)</label>
+              <label className="switch"><input type="checkbox" checked={cfg.charger} onChange={(e) => set({ charger: e.target.checked })} />Notice the charger stopping and ask &quot;Did the power go out?&quot; (Chrome and Edge share this; iPhones don&apos;t)</label>
+              <label className="switch"><input type="checkbox" checked={cfg.wifi} onChange={(e) => set({ wifi: e.target.checked })} />Notice the Wi-Fi dropping and ask the same</label>
+              <label className="switch"><input type="checkbox" checked={cfg.react} onChange={(e) => set({ react: e.target.checked })} />Reaction buttons in the tray (😩 😂 😱 🥵 ❤️), counted in the log book</label>
+              <label className="switch"><input type="checkbox" checked={cfg.mz} onChange={(e) => set({ mz: e.target.checked })} />Mini Shourobh holds his lantern and talks</label>
               <div className="fl"><label>The &quot;Current ase?&quot; pill (bottom left, with the Current gese button)</label>
-                <div className="hst-chips">{([["always", "Always"], ["cuts", "Only when someone nearby has no power"], ["off", "Never"]] as const).map(([k, l]) => <button key={k} type="button" className={`hst-chip${cfg.ase === k ? " on" : ""}`} aria-pressed={cfg.ase === k} onClick={() => void set({ ase: k })}>{l}</button>)}</div>
+                <div className="hst-chips">{([["always", "Always"], ["cuts", "Only when someone nearby has no power"], ["off", "Never"]] as const).map(([k, l]) => <button key={k} type="button" className={`hst-chip${cfg.ase === k ? " on" : ""}`} aria-pressed={cfg.ase === k} onClick={() => set({ ase: k })}>{l}</button>)}</div>
                 <div className="hint">Visitors can hide it for their visit with ✕. Without it, iPhone visitors can&apos;t start their own power cut.</div></div>
-              <div className="fl"><label htmlFor="pws-cut">When the lights go, he says (one per line, one is picked)</label><textarea id="pws-cut" className="inp" rows={3} maxLength={600} value={lines.cut} onChange={(e) => setLines({ ...lines, cut: e.target.value })} onBlur={() => { if (lines.cut !== cfg.cutLines) void set({ cutLines: lines.cut }); }} /></div>
-              <div className="fl"><label htmlFor="pws-back">When they come back</label><textarea id="pws-back" className="inp" rows={2} maxLength={600} value={lines.back} onChange={(e) => setLines({ ...lines, back: e.target.value })} onBlur={() => { if (lines.back !== cfg.backLines) void set({ backLines: lines.back }); }} /></div>
+              <div className="fl"><label htmlFor="pws-cut">When the lights go, he says (one per line, one is picked)</label><textarea id="pws-cut" className="inp" rows={3} maxLength={600} value={lines.cut} onChange={(e) => { setLines({ ...lines, cut: e.target.value }); set({ cutLines: e.target.value }); }} /></div>
+              <div className="fl"><label htmlFor="pws-back">When they come back</label><textarea id="pws-back" className="inp" rows={2} maxLength={600} value={lines.back} onChange={(e) => { setLines({ ...lines, back: e.target.value }); set({ backLines: e.target.value }); }} /></div>
               <div className="hint">Always there, so nobody gets stuck: the visitor&apos;s &quot;I have IPS 🔋&quot; button, which brings the light back just for them.</div>
             </Panel>
 
@@ -316,6 +332,7 @@ export default function PowerStudio({ first, sections }: { first: PowerLive; sec
           </div>
         </div>
       </div>
+      <SaveBar dirty={dirty} saving={saving} onSave={save} onDiscard={discard} />
     </div>
   );
 }

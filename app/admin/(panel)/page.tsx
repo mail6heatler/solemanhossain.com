@@ -1,6 +1,7 @@
 import { getSections, getItemCounts, getRecentItems, getMessages, getStats, countUnread, getLiveCount, getReactionTotals, getRecentReactions, getSettings } from "@/lib/data";
 import { LAYOUTS } from "@/lib/settings";
-import { createSection, moveSection, toggleSection } from "@/app/actions";
+import { createSection, saveSectionOrder } from "@/app/actions";
+import { EyeBtn, HiddenNote, MoveBtn, PendingOrder, Slot } from "@/components/admin/PendingOrder";
 import { layoutIcon } from "@/lib/settings";
 import { requireAdmin } from "@/lib/auth";
 import CountUp from "@/components/admin/CountUp";
@@ -133,32 +134,31 @@ export default async function Overview() {
       </div>
 
       <div className="adm-label">Sections on your homepage <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>in order</span></div>
+      <PendingOrder first={sections.map((s) => ({ id: s.id, on: s.visible }))} save={saveSectionOrder} what="Order and hidden sections">
       <div className="ov-secs">
         {sections.map((s, i) => {
           const n = counts.get(s.id) ?? 0, most = Math.max(1, ...sections.map((x) => counts.get(x.id) ?? 0));
           return (
-            <div key={s.id} className={`c hov ov-sec ${s.visible ? "" : "off"}`} style={{ "--hue": HUES[i % HUES.length] } as React.CSSProperties}>
+            <Slot key={s.id} id={s.id} className="c hov ov-sec" style={{ "--hue": HUES[i % HUES.length] } as React.CSSProperties}>
               <div className="c-row">
                 <span className="ov-ico"><i className={`ti ti-${layoutIcon(s.layout)}`} /></span>
                 <div className="grow">
                   <div className="c-title"><a href={`/admin/s/${s.id}`}>{s.code && <em className="ov-code">{s.code}</em>}{s.title}</a></div>
-                  <div className="c-desc">{n} entr{n === 1 ? "y" : "ies"} · {LAYOUTS.find((l) => l.value === s.layout)?.label ?? s.layout}{!s.visible && " · hidden"}</div>
+                  <div className="c-desc">{n} entr{n === 1 ? "y" : "ies"} · {LAYOUTS.find((l) => l.value === s.layout)?.label ?? s.layout}<HiddenNote id={s.id} /></div>
                 </div>
               </div>
               <div className="ov-meter" aria-hidden="true"><i style={{ width: `${Math.round((n / most) * 100)}%` }} /></div>
               <div className="btns ov-acts">
-                <form action={moveSection}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="dir" value="up" />
-                  <button className="adm-iconbtn" disabled={i === 0} aria-label="Move up"><i className="ti ti-arrow-up" /></button></form>
-                <form action={moveSection}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="dir" value="down" />
-                  <button className="adm-iconbtn" disabled={i === sections.length - 1} aria-label="Move down"><i className="ti ti-arrow-down" /></button></form>
-                <form action={toggleSection}><input type="hidden" name="id" value={s.id} />
-                  <button className="adm-iconbtn" aria-label={s.visible ? "Hide" : "Show"} title={s.visible ? "Hide from site" : "Show on site"}><i className={`ti ${s.visible ? "ti-eye" : "ti-eye-off"}`} /></button></form>
+                <MoveBtn id={s.id} dir={-1} />
+                <MoveBtn id={s.id} dir={1} />
+                <EyeBtn id={s.id} what=" on the site" />
                 <a href={`/admin/s/${s.id}`} className="b-out b-sm"><i className="ti ti-adjustments" />Manage</a>
               </div>
-            </div>
+            </Slot>
           );
         })}
       </div>
+      </PendingOrder>
       <form action={createSection} className="c add-row ov-add">
         <span className="ov-ico plus"><i className="ti ti-plus" /></span>
         <input className="inp" name="title" placeholder="New section, e.g. Music, Workouts, Recipes…" required />

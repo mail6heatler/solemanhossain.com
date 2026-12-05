@@ -1,16 +1,16 @@
 "use client";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Item, Section } from "@/lib/data";
 import { LIVE_THEMES, MOODS, SKIN_LABELS, hasStudio, type Skin } from "@/lib/settings";
 import { cardLookOf } from "@/lib/cardLook";
 import { LIMITS, SIZE_PRESETS, cleanStyle, isCustom, lookOf, mergeStyles } from "@/lib/contentStyle";
 import { FV_PARTS, fvBoxes, fvLook, fvPlace, type FvBox, type FvPart } from "@/lib/fullView";
-import { pinnedFirst, toSave, type StudioData, type StudioDraft, type StudioSection } from "@/lib/studio";
+import { pinnedFirst, toSave, withOps, type StudioData, type StudioDraft, type StudioSection, type TalkOp } from "@/lib/studio";
 import type { PartSize } from "@/lib/partSize";
 import { TRASH_MAX, type Trashed } from "@/lib/partTrash";
 import { stickerParts, type PartAttrs, type PartFn } from "@/components/site/cardParts";
-import { saveStudio, studioComment, studioReset } from "@/app/actions";
+import { saveStudio } from "@/app/actions";
 import NoteCard from "@/components/site/NoteCard";
 import WinCard from "@/components/site/WinCard";
 import TripCard from "@/components/site/TripCard";
@@ -74,7 +74,7 @@ const WHERE: [string, string][] = [
   ["Size & look", "Drag the card's corner, or press Size & look. The section's own is under Section settings."],
   ["Reactions & comments", "Click the emoji bar on the card: the 8 switches, the counts, who reacted, and every comment with reply, pin, hide and delete."],
   ["Section settings", "Click any part of the section's header, or press Section settings. Belt size and movement are there too."],
-  ["Delete a box", "Point at it on the card or in the full view and press its 🗑. It goes at once and is saved. Everything deleted is listed in Deleted under the card (or under the full view): ＋ brings it back as it was."],
+  ["Delete a box", "Point at it on the card or in the full view and press its 🗑. It goes from the preview at once, and from your site when you press Save. Everything deleted is listed in Deleted under the card (or under the full view): ＋ brings it back as it was."],
   ["Sliding speed & card buttons", "Under Section settings: how fast this section's row slides, and Show or Hide for React, Comment, Share, Open and the LIVE strip on every card here. Each card has its own in Reactions."],
   ["Save", "The bar at the bottom appears when something changed: Undo, Redo, Discard, Save. Ctrl+S saves."],
   ["Delete", "A card's ⋯, then Delete. It waits in the bin until you save. Deleting the section is at the end of Section settings."],
@@ -85,14 +85,17 @@ const WHERE: [string, string][] = [
  * The live editor for a section laid out as Notes (G1) or App windows (G2): one page for its header and settings, every card, their order, and each card's full view.
  * Two views of the same thing: Workbench shows the cards, the section, the card and its full view side by side; Spotlight puts one of them big on a stage.
  * The previews are the site's own components (NoteCard or WinCard, and EntryFull), so what's edited is what visitors get. Nothing is stored until Save, which writes
- * everything at once (`saveStudio`); comments and resets are the exception and happen right away.
+ * everything at once (`saveStudio`): deleting a box, bringing it back, and what's done to visitors' comments, reactions and votes too (the owner, 2026-12-05:
+ * nothing saves by itself).
  */
 export default function Studio({ data: first, startCard }: { data: StudioData; startCard?: number }) {
   const router = useRouter();
   const [data, setData] = useState(first);
-  const [live, setLive] = useState(first.live);
+  const [seen, setLive] = useState(first.live);
   const [hist, setHist] = useState<Hist>(() => ({ list: [first.draft], at: 0, saved: first.draft, tag: "", time: 0 }));
   const draft = hist.list[hist.at];
+  // what visitors did, with the owner's waiting changes to it already made: what Save will leave
+  const live = useMemo(() => withOps(seen, draft.ops), [seen, draft.ops]);
   // the newest draft, for ＋ after a confirmation (it runs later than the draw it was made in)
   const draftNow = useRef(draft);
   draftNow.current = draft;
@@ -111,7 +114,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   const [dialog, setDialog] = useState<"" | "bin" | "where">("");
   const [toast, setToast] = useState<{ text: string; n: number; bad?: boolean; undo?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [busy, startBusy] = useTransition();
+  const busy = saving;
   const [rev, setRev] = useState(0);
   const [played, setPlayed] = useState(0);
   const [fvWidth, setFvWidth] = useState(FV_WIDTH);
@@ -244,14 +247,6 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     say(typeof note === "string" ? note : "Saved. It's live on your site.");
     router.refresh();
   }, [dirty, saving, draft, sel, say, router, hist.saved]);
-  // the 🗑 on a box (and ＋ in Deleted) saves straight away (the owner's choice): the change goes into the draft, and this saves it once it's drawn
-  const saveSoon = useRef("");
-  useEffect(() => {
-    if (!saveSoon.current || saving) return;
-    const note = saveSoon.current;
-    saveSoon.current = "";
-    if (dirty) save(note);
-  }, [draft, dirty, saving, save]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
@@ -315,19 +310,18 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     say("Back to the last save.");
   } });
 
-  // ---------- things that happen right away ----------
-  const comment = (id: number, op: "reply" | "pin" | "hide" | "delete", reply = "") => { if (!item) return; const itemId = item.id; startBusy(async () => {
-    const list = await studioComment(id, op, reply).catch(() => null);
-    if (!list) { say("That didn't work. Try again.", { bad: true }); return; }
-    setLive((l) => ({ ...l, comments: { ...l.comments, [itemId]: list } }));
-    say(op === "reply" ? "Reply saved." : op === "delete" ? "Comment deleted." : "Done.");
-  }); };
-  const reset = (kind: "reactions" | "votes") => { if (!item) return; const it = item; startBusy(async () => {
-    const r = await studioReset(kind, it.id, it.poll_options.length).catch(() => null);
-    if (!r) { say("That didn't work. Try again.", { bad: true }); return; }
-    setLive((l) => ({ ...l, reactions: { ...l.reactions, [it.id]: r.reactions }, people: { ...l.people, [it.id]: r.people }, votes: { ...l.votes, [it.id]: r.votes } }));
-    say(kind === "votes" ? "Votes cleared." : "Reactions cleared.");
-  }); };
+  // ---------- what visitors left: replies, pins, hiding, deleting and clearing wait for Save like everything else ----------
+  const talkOp = (o: TalkOp) => change((d) => ({ ...d, ops: [...(o.op === "reply" ? d.ops.filter((x) => !(x.op === "reply" && x.id === o.id)) : d.ops), o] }));
+  const comment = (id: number, op: "reply" | "pin" | "hide" | "delete", reply = "") => {
+    if (!item) return;
+    talkOp({ op, id, item: item.id, ...(op === "reply" ? { reply } : {}) });
+    say(`${op === "reply" ? "Reply written" : op === "delete" ? "Comment deleted" : op === "pin" ? "Pin changed" : "Comment hidden or shown"}. Press Save to put it on your site.`, { undo: true });
+  };
+  const reset = (kind: "reactions" | "votes") => {
+    if (!item) return;
+    talkOp({ op: kind, id: item.id, item: item.id });
+    say(`${kind === "votes" ? "Votes" : "Reactions"} cleared here. Press Save to clear them on your site.`, { undo: true });
+  };
 
   // ---------- pointing at the previews ----------
   const openPop = (scope: Scope, key: string, at?: DOMRect | null) => {
@@ -405,7 +399,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     window.addEventListener("pointerup", up);
   };
 
-  // ---------- 🗑 on every box: delete it, saved at once, no question; ＋ in Deleted brings it back (2026-12-05, the owner asked) ----------
+  // ---------- 🗑 on every box: delete it, no question, kept by Save like any change; ＋ in Deleted brings it back (2026-12-05, the owner asked) ----------
   /**
    * What 🗑 does to a box of the selected card (or of its full view). Something you wrote or uploaded is cleared from the entry, so it leaves the
    * card and the full view alike; a card button is turned off by that card's own switch; the whole panel by its Buttons panel switch; and
@@ -466,10 +460,10 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     const trash = [...item.trash.filter((t) => m?.length || t.m || !(t.k === key && t.s === scope)), entry].slice(-TRASH_MAX);
     setTyping(null);
     setItemOf(item.id, { ...patch, trash });
-    saveSoon.current = `${name} deleted. Saved, it's live on your site. ＋ under the ${scope === "fv" ? "full view" : "card"} brings it back.${r.note ? ` ${r.note}` : ""}${dirty ? " Your other unsaved changes are saved with it." : ""}`;
+    say(`${name} deleted. Press Save to put it on your site; ＋ under the ${scope === "fv" ? "full view" : "card"} brings it back.${r.note ? ` ${r.note}` : ""}`, { undo: true });
     if (pop?.key === key) setPop(null);
   };
-  /** ＋ on something deleted: back as it was, saved at once; asks first only if something new has been written in its place */
+  /** ＋ on something deleted: back as it was, until Save like any change; asks first only if something new has been written in its place */
   const putBack = (t: Trashed) => {
     if (!item) return;
     const id = item.id, name = t.m && t.k === "pic" ? "Picture" : partName(t.k, card);
@@ -485,7 +479,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
       }
       setTyping(null);
       setItemOf(id, { ...patch, trash: cur.trash.filter((x) => x.id !== t.id) });
-      saveSoon.current = `${name} is back. Saved, it's live on your site.`;
+      say(`${name} is back. Press Save to put it on your site.`, { undo: true });
     };
     if (overwrites(item, t.was)) setAsk({ title: `Put the deleted ${name.toLowerCase()} back?`, message: `You've written a new one since. Putting the old one back replaces it.`, yes: "Yes, put it back", run: go });
     else go();
@@ -499,7 +493,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     const parts = { ...own };
     if (Object.keys(rest).length) parts[k] = rest; else delete parts[k];
     setItemOf(item.id, scope === "fv" ? { fv: { ...item.fv, parts } } : { card: { ...item.card, parts } });
-    saveSoon.current = `${partName(k, card)} is back. Saved, it's live on your site.`;
+    say(`${partName(k, card)} is back. Press Save to put it on your site.`, { undo: true });
   };
   /** Everything deleted from this card (or its full view), each with ＋, like "Not on this card yet" */
   const deletedBox = (scope: "card" | "fv") => {
@@ -513,7 +507,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     const words = (v: unknown): boolean => (typeof v === "string" ? v.trim() !== "" : Array.isArray(v) ? v.length > 0 : plain(v) && Object.values(v).some(words));
     const kept = (t: Trashed) => !t.m?.length && !words(t.was);
     const forget = () => setAsk({ title: "Forget what's deleted here?", message: "The deleted writing and pictures in this list can't come back after this. Parts of the card that are off stay listed.", yes: "Yes, forget them",
-      run: () => { setItemOf(item.id, { trash: item.trash.filter((t) => !list.includes(t) || kept(t)) }); saveSoon.current = "Forgotten. Saved."; } });
+      run: () => { setItemOf(item.id, { trash: item.trash.filter((t) => !list.includes(t) || kept(t)) }); say("Emptied. Press Save to make it final.", { undo: true }); } });
     return (
       <div className="stu-chips stu-deleted">
         <span>Deleted from this {scope === "fv" ? "full view" : "card"}:</span>

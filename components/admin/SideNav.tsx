@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { deleteSectionFromMenu, renameSectionOnSite, saveAdminNav, setSectionVisible } from "@/app/actions";
+import { deleteSectionFromMenu, renameSectionOnSite, saveAdminNav, saveNavLook, setSectionVisible } from "@/app/actions";
 import { copySection } from "@/app/toolActions";
 import type { NavLook, NavLooks } from "@/lib/adminNav";
 import NavMenu, { NavLogo, type Anchor, type MenuActs, type MenuTarget } from "./NavMenu";
@@ -18,6 +18,9 @@ import NavMenu, { NavLogo, type Anchor, type MenuActs, type MenuTarget } from ".
  * Each link also has a ⋯ button (and a right-click) for its own name, logo and colour, pinning, hiding from the menu and, for a section,
  * the site's switches, duplicating and deleting (NavMenu.tsx, settings.adminNavLook). Pinned links sit above the rest, hidden ones in
  * the Hidden drawer at the foot; only the main list is draggable (`data-k`), and every row that has a menu carries `data-m`.
+ * Since 2026-12-05 (the owner: nothing saves by itself) every one of those changes, and a section renamed or shown/hidden on the site from
+ * here, waits for the Save button at the menu's foot ("Menu changes not saved"); Undo there puts it all back. Duplicate and Delete still act
+ * when pressed, after asking.
  */
 export type NavLink = {
   href: string; label: string; icon: string; emoji?: string; color?: string; hidden?: boolean; badge?: number;
@@ -56,22 +59,45 @@ function indexOf(order: string[], key: string) {
   return -1;
 }
 
-export default function SideNav({ links, def, saved, isOn, tail, looks, onLooks, locked, binOn }: {
+export default function SideNav({ links, def, saved, isOn, tail, looks, savedLooks, onLooks, locked, binOn }: {
   links: NavLink[]; def: string[]; saved: string[]; isOn: (href: string) => boolean; tail?: React.ReactNode;
-  looks: NavLooks; onLooks: (next: NavLooks) => Promise<boolean>; locked: string[]; binOn: boolean;
+  looks: NavLooks; savedLooks: NavLooks; onLooks: (next: NavLooks) => void; locked: string[]; binOn: boolean;
 }) {
-  const byHref = new Map(links.map((l) => [l.href, l]));
   const router = useRouter();
+  // a section renamed or shown/hidden on the site from here waits for Save too (the owner, 2026-12-05: nothing saves by itself)
+  const [site, setSite] = useState<Record<number, { title?: string; visible?: boolean }>>({});
+  const byHref = new Map(links.map((l) => {
+    const op = l.sec ? site[l.sec.id] : undefined;
+    if (!op) return [l.href, l];
+    const on = op.visible ?? l.sec!.visible;
+    return [l.href, { ...l, label: op.title && !looks[l.href]?.label ? op.title : l.label, hidden: !on, sec: { ...l.sec!, visible: on } }];
+  }));
   const [menu, setMenu] = useState<{ k: string; anchor: Anchor } | null>(null);
   const looksRef = useRef(looks); looksRef.current = looks;
   const [order, setOrder] = useState(() => arrange(saved, def));
+  // what's saved, to tell what waits for the menu's Save: the order and the links' looks
+  const [savedOrder, setSavedOrder] = useState(saved);
+  const [lkBase, setLkBase] = useState(savedLooks);
+  const [saving, setSaving] = useState(false);
   const [dragK, setDragK] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const navRef = useRef<HTMLElement>(null);
   const orderRef = useRef(order); orderRef.current = order;
   const busy = useRef(false), clickedAt = useRef(0), before = useRef<Map<string, DOMRect> | null>(null), noteT = useRef(0);
+  const base = arrange(savedOrder, def);
+  const pending = order.join() !== base.join() || JSON.stringify(looks) !== JSON.stringify(lkBase) || Object.keys(site).length > 0;
+  const pendingRef = useRef(pending); pendingRef.current = pending;
+  // the server's order and looks (after a save, or a section added or deleted): a waiting order keeps its moves among today's pages
   const sig = `${def.join(",")}#${saved.join(",")}`;
-  useEffect(() => { if (!busy.current) setOrder(arrange(saved, def)); }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setSavedOrder(saved); if (!busy.current) setOrder((cur) => (pendingRef.current ? arrange(cur, def) : arrange(saved, def))); }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lookSig = JSON.stringify(savedLooks);
+  useEffect(() => setLkBase(savedLooks), [lookSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!pending) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [pending]);
 
   // the others glide into their new places (each from where it was a moment ago)
   useLayoutEffect(() => {
@@ -86,11 +112,31 @@ export default function SideNav({ links, def, saved, isOn, tail, looks, onLooks,
   }, [order]);
 
   const say = (t: string) => { setNote(t); clearTimeout(noteT.current); noteT.current = window.setTimeout(() => setNote(""), 2600); };
-  const keep = async (next: string[], done: string) => {
-    say("Keeping the order…");
-    const r = await saveAdminNav(next).catch(() => null);
-    say(r?.ok ? done : "That didn't keep. Check your connection and drag again.");
+  /** the menu's Save: its order, its links' names, logos, pins and hiding, and sections renamed or shown/hidden on the site from here */
+  const saveAll = async () => {
+    setSaving(true); setNote("");
+    let ok = true;
+    if (order.join() !== base.join()) {
+      const keepIt = order.join() === def.join() ? [] : order;
+      const r = await saveAdminNav(keepIt).catch(() => null);
+      if (r?.ok) setSavedOrder(keepIt); else ok = false;
+    }
+    if (JSON.stringify(looks) !== JSON.stringify(lkBase)) {
+      const r = await saveNavLook(looks).catch(() => null);
+      if (r?.ok) setLkBase(looks); else ok = false;
+    }
+    const left: typeof site = {};
+    for (const [id, op] of Object.entries(site)) {
+      const a = op.title ? await renameSectionOnSite(Number(id), op.title).catch(() => null) : { ok: true };
+      const b = op.visible !== undefined ? await setSectionVisible(Number(id), op.visible).catch(() => null) : { ok: true };
+      if (!a?.ok || !b?.ok) { left[Number(id)] = op; ok = false; }
+    }
+    setSite(left);
+    setSaving(false);
+    say(ok ? "Saved ✓" : "Some of it didn't save. Check your connection and press Save again.");
+    router.refresh();
   };
+  const undoAll = () => { place(base); onLooks(lkBase); setSite({}); say("Back as it was saved"); };
   const place = (next: string[]) => {
     const nav = navRef.current;
     if (nav) before.current = new Map([...nav.querySelectorAll<HTMLElement>("[data-k]")].map((el) => [el.dataset.k as string, el.getBoundingClientRect()]));
@@ -174,7 +220,7 @@ export default function SideNav({ links, def, saved, isOn, tail, looks, onLooks,
       document.documentElement.classList.remove("adm-sorting");
       setDragK(null);
       const now = orderRef.current;
-      if (drop && now.join() !== from.join()) void keep(now, "Order kept on every device ✓");
+      if (drop && now.join() !== from.join()) say("Moved. Press Save below to keep it");
       else if (!drop && now.join() !== from.join()) place(from);
     }
     addEventListener("pointermove", move, { passive: false });
@@ -192,8 +238,7 @@ export default function SideNav({ links, def, saved, isOn, tail, looks, onLooks,
     const next = { ...looksRef.current };
     if (!patch || !Object.keys(cur).length) delete next[k]; else next[k] = cur as NavLook;
     looksRef.current = next;
-    say("Keeping it…");
-    void onLooks(next).then((ok) => say(ok ? "Kept on every device ✓" : "That didn't keep. Check your connection and try again."));
+    onLooks(next);
   };
   const openMenu = (k: string, btn: HTMLElement) => {
     if (menu?.k === k) { setMenu(null); return; }
@@ -206,11 +251,9 @@ export default function SideNav({ links, def, saved, isOn, tail, looks, onLooks,
       put: (patch) => putLook(k, patch),
       rename: async (name, onSite) => {
         if (onSite && sec) {
-          say("Renaming on the site…");
-          const r = await renameSectionOnSite(sec.id, name);
-          if (!r.ok) { say(r.error); return false; }
+          if (!name.replace(/^\s*G\d+\s*·\s*/i, "").trim()) { say("Type a name first."); return false; }
           if (looksRef.current[k]?.label) putLook(k, { label: "" });
-          router.refresh(); say("Renamed here and on the site ✓");
+          setSite((s2) => ({ ...s2, [sec.id]: { ...s2[sec.id], title: name } }));
           return true;
         }
         putLook(k, { label: name === (l?.base?.label ?? l?.label) ? "" : name });
@@ -218,8 +261,8 @@ export default function SideNav({ links, def, saved, isOn, tail, looks, onLooks,
       },
       siteVisible: (on) => {
         if (!sec) return;
-        say(on ? "Showing it on the site…" : "Hiding it on the site…");
-        void setSectionVisible(sec.id, on).then((r) => { say(r.ok ? (on ? "Showing on the site ✓" : "Hidden on the site ✓") : r.error); router.refresh(); });
+        const was = links.find((x) => x.href === k)?.sec?.visible;
+        setSite((s2) => { const op: { title?: string; visible?: boolean } = { ...s2[sec.id], visible: on }; if (on === was) delete op.visible; const n = { ...s2 }; if (Object.keys(op).length) n[sec.id] = op; else delete n[sec.id]; return n; });
       },
       duplicate: () => {
         if (!sec) return;
@@ -294,12 +337,20 @@ export default function SideNav({ links, def, saved, isOn, tail, looks, onLooks,
           })}
         </details>
       )}
-      {(custom || note || goneDivs.length > 0) && (
+      {(custom || note || goneDivs.length > 0 || pending) && (
         <div className="adm-navfoot">
-          {note ? <span className="adm-navnote" role="status">{note}</span> : (
+          {note && <span className="adm-navnote" role="status">{note}</span>}
+          {pending && (
+            <div className="adm-navsave">
+              <span>Menu changes not saved</span>
+              <button type="button" className="adm-navreset" disabled={saving} onClick={undoAll} title="Put the menu back as it was saved"><i className="ti ti-arrow-back-up" />Undo</button>
+              <button type="button" className="adm-navreset adm-navok" disabled={saving} onClick={saveAll}><i className="ti ti-device-floppy" />{saving ? "Saving…" : "Save"}</button>
+            </div>
+          )}
+          {!note && (
             <>
-              {custom && <button type="button" className="adm-navreset" onClick={() => { place(def); void keep([], "Usual order back ✓"); }} title="Put the menu back in the order the dashboard comes with"><i className="ti ti-arrow-back-up" />Usual order</button>}
-              {goneDivs.length > 0 && <button type="button" className="adm-navreset" onClick={() => goneDivs.forEach((k) => putLook(k, { hidden: false }))} title="Bring back the divider lines you removed"><i className="ti ti-separator" />Bring back lines ({goneDivs.length})</button>}
+              {custom && <button type="button" className="adm-navreset" onClick={() => place(def)} title="Put the menu back in the order the dashboard comes with (then Save)"><i className="ti ti-arrow-back-up" />Usual order</button>}
+              {goneDivs.length > 0 && <button type="button" className="adm-navreset" onClick={() => goneDivs.forEach((k) => putLook(k, { hidden: false }))} title="Bring back the divider lines you removed (then Save)"><i className="ti ti-separator" />Bring back lines ({goneDivs.length})</button>}
             </>
           )}
         </div>

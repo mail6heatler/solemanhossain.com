@@ -9,29 +9,32 @@ import {
 } from "@/app/opsActions";
 import { UploadField } from "../Widgets";
 import PasswordInput from "../PasswordInput";
-import { AutoText, Card, Chips, kb, Range, Sure, Sw, Txt, useAct, useOps, When } from "./kit";
+import { Card, Chips, kb, Range, Sure, Sw, Txt, useAct, useOps, useStaged, When } from "./kit";
 
 // ================= General =================
 export function GeneralTab({ siteTitle, siteText, username, timezone }: { siteTitle: string; siteText: string; username: string; timezone: string }) {
-  const [t, setT] = useState(siteTitle), [d, setD] = useState(siteText);
+  const [t, setT] = useState(siteTitle), [d, setD] = useState(siteText), [was, setWas] = useState({ t: siteTitle, d: siteText });
   const zones = useMemo(() => { try { return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf("timeZone"); } catch { return [timezone]; } }, [timezone]);
-  const tz = useAct();
-  const [zone, setZone] = useState(timezone);
+  const [zone, setZone] = useState(timezone), [wasZone, setWasZone] = useState(timezone);
+  // both wait for the Save bar at the bottom, like everything else on this page
+  const nameWaits = t !== was.t || d !== was.d, zoneWaits = zone !== wasZone;
+  useStaged("site-name", nameWaits, async () => { const r = await saveSiteText(t, d); if (r.ok) setWas({ t, d }); return r; }, () => { setT(was.t); setD(was.d); });
+  useStaged("time-zone", zoneWaits, async () => { const r = await saveTimezone(zone); if (r.ok) setWasZone(zone); return r; }, () => setZone(wasZone));
+  const waits = <span className="ops-sv">Not saved yet</span>;
   const user = useAct();
   const [u, setU] = useState(username);
   return (<>
-    <Card title="Site name" icon="world">
+    <Card title="Site name" icon="world" state={nameWaits ? waits : null}>
       <div className="f2">
-        <AutoText id="ops-title" label="Browser tab title" value={t} max={120} save={(v) => { setT(v); return saveSiteText(v, d); }} />
-        <AutoText id="ops-desc" label="Description (Google and link previews)" value={d} max={300} save={(v) => { setD(v); return saveSiteText(t, v); }} />
+        <Txt id="ops-title" label="Browser tab title" value={t} max={120} onChange={setT} />
+        <Txt id="ops-desc" label="Description (Google and link previews)" value={d} max={300} area onChange={setD} />
       </div>
-      <div className="hint">Saves by itself a second after you stop typing. Theme and effects are on <a href="/admin/appearance">Appearance</a>; the menu bar and footer have their own pages. Your own link-preview picture and the icons are under <a href="/admin/settings?tab=status">Site status</a>.</div>
+      <div className="hint">Saved with the Save bar at the bottom. Theme and effects are on <a href="/admin/appearance">Appearance</a>; the menu bar and footer have their own pages. Your own link-preview picture and the icons are under <a href="/admin/settings?tab=status">Site status</a>.</div>
     </Card>
-    <Card title="Time zone" icon="clock">
+    <Card title="Time zone" icon="clock" state={zoneWaits ? waits : null}>
       <div className="fl"><label htmlFor="ops-tz">Your clock&apos;s time zone</label>
-        <select id="ops-tz" className="inp" value={zone} onChange={(e) => { setZone(e.target.value); tz.run("tz", () => saveTimezone(e.target.value)); }}>{(zones.includes(zone) ? zones : [zone, ...zones]).map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</select></div>
-      <div className="hint">Used by the hero&apos;s clock, Auto theme, the banner&apos;s countdown, Mini Shourobh&apos;s moments and the menu bar&apos;s time. Saves when you pick one.</div>
-      <tz.Msg />
+        <select id="ops-tz" className="inp" value={zone} onChange={(e) => setZone(e.target.value)}>{(zones.includes(zone) ? zones : [zone, ...zones]).map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</select></div>
+      <div className="hint">Used by the hero&apos;s clock, Auto theme, the banner&apos;s countdown, Mini Shourobh&apos;s moments and the menu bar&apos;s time.</div>
     </Card>
     <Card title="Login name" icon="user">
       <div className="btns"><input className="inp" value={u} onChange={(e) => setU(e.target.value)} autoComplete="off" aria-label="Username you sign in with" style={{ maxWidth: 260 }} /><button type="button" className="b-mint b-sm" disabled={u.trim() === username || u.trim().length < 3 || !!user.busy} onClick={() => user.run("u", () => saveUsername(u))}>Save name</button></div>

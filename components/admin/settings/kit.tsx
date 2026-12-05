@@ -1,43 +1,103 @@
 "use client";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { OpsSettings } from "@/lib/ops";
 import { saveOpsGroup } from "@/app/opsActions";
 
 // The Settings page's building blocks (2026-11-27, the owner's "one box per feature"): every feature is one card with its switch in
-// the corner, its options and its lists. Switches, sliders and choices save the moment they change; words save a second after
-// typing stops. Each card says Saving… / Saved ✓ for itself, so there is no Save bar.
+// the corner, its options and its lists. Since 2026-12-05 (the owner: nothing saves by itself) switches, sliders, choices and words only
+// change the page: a card says "Not saved yet", and the Save bar at the bottom saves them all. Buttons that do something (Back up now,
+// Restore, Send a test…) still do it when pressed.
 
 export type R = { ok: true; note?: string } | { ok: false; error: string };
-type St = "saving" | "saved" | "error";
-type Ctx = { ops: OpsSettings; set: <K extends keyof OpsSettings>(k: K, v: Partial<OpsSettings[K]> | OpsSettings[K], soon?: boolean) => void; st: Partial<Record<keyof OpsSettings, St>>; err: Partial<Record<keyof OpsSettings, string>> };
+type St = "saved" | "error";
+/** something on the page that isn't in settings.ops (the site's name, the time zone) and waits for the same Save bar */
+type Staged = { run: () => Promise<R>; reset: () => void };
+type Ctx = {
+  ops: OpsSettings; set: <K extends keyof OpsSettings>(k: K, v: Partial<OpsSettings[K]> | OpsSettings[K], soon?: boolean) => void;
+  st: Partial<Record<keyof OpsSettings, St>>; err: Partial<Record<keyof OpsSettings, string>>; changed: (k: keyof OpsSettings) => boolean;
+  stage: (key: string, x: Staged | null) => void;
+};
 const OpsCtx = createContext<Ctx | null>(null);
 export const useOps = () => useContext(OpsCtx)!;
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export function OpsProvider({ first, children }: { first: OpsSettings; children: React.ReactNode }) {
   const router = useRouter();
+  const [base, setBase] = useState(first);
   const [ops, setOps] = useState(first);
-  const cur = useRef(first);
-  const timers = useRef<Partial<Record<keyof OpsSettings, number>>>({});
+  const [staged, setStaged] = useState<Record<string, Staged>>({});
   const [st, setSt] = useState<Ctx["st"]>({}), [err, setErr] = useState<Ctx["err"]>({});
-  const set: Ctx["set"] = (k, v, soon) => {
-    const was = cur.current[k];
+  const [busy, setBusy] = useState(false), [note, setNote] = useState(""), [done, setDone] = useState(0);
+  const keys = (Object.keys(ops) as (keyof OpsSettings)[]).filter((k) => !same(ops[k], base[k]));
+  const count = keys.length + Object.keys(staged).length;
+  // after a save the server's settings come back: start from them, unless something new waits
+  const sig = JSON.stringify(first), waiting = useRef(false);
+  waiting.current = count > 0;
+  useEffect(() => { if (!waiting.current) { setBase(first); setOps(first); } }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!count) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [count]);
+  const set: Ctx["set"] = (k, v) => setOps((cur) => {
+    const was = cur[k];
     // a group of options takes the changed ones; a list (short links) or a single switch is replaced whole
-    const next = { ...cur.current, [k]: typeof was === "object" && was !== null && !Array.isArray(was) ? { ...(was as object), ...(v as object) } : v } as OpsSettings;
-    cur.current = next; setOps(next);
-    clearTimeout(timers.current[k]);
-    timers.current[k] = window.setTimeout(async () => {
-      setSt((s) => ({ ...s, [k]: "saving" }));
-      const r = await saveOpsGroup(k, cur.current[k]).catch(() => ({ ok: false, error: "That didn't save. Check your connection." }) as R);
-      if (r.ok) { setSt((s) => ({ ...s, [k]: "saved" })); setErr((e) => ({ ...e, [k]: "" })); router.refresh(); }
+    return { ...cur, [k]: typeof was === "object" && was !== null && !Array.isArray(was) ? { ...(was as object), ...(v as object) } : v } as OpsSettings;
+  });
+  const stage = useCallback((key: string, x: Staged | null) => setStaged((s) => { if (!x && !(key in s)) return s; const n = { ...s }; if (x) n[key] = x; else delete n[key]; return n; }), []);
+  const save = async () => {
+    setBusy(true); setNote("");
+    let next = base, bad = "";
+    for (const k of keys) {
+      const r = await saveOpsGroup(k, ops[k]).catch(() => ({ ok: false, error: "That didn't save. Check your connection." }) as R);
+      if (r.ok) { next = { ...next, [k]: ops[k] }; setSt((s) => ({ ...s, [k]: "saved" })); setErr((e) => ({ ...e, [k]: "" })); }
       else {
-        // put the switch back as it was saved, and say why
-        if (k === "private") { const back = { ...cur.current, private: { ...cur.current.private, on: false } }; cur.current = back; setOps(back); }
+        bad = r.error;
+        // private mode can't go on without its password: the switch goes back, and its card says why
+        if (k === "private") setOps((o) => ({ ...o, private: { ...o.private, on: base.private.on } }));
         setSt((s) => ({ ...s, [k]: "error" })); setErr((e) => ({ ...e, [k]: r.error }));
       }
-    }, soon ? 900 : 250);
+    }
+    for (const [key, x] of Object.entries(staged)) {
+      const r = await x.run().catch(() => ({ ok: false, error: "That didn't save. Check your connection." }) as R);
+      if (r.ok) stage(key, null); else bad = r.error;
+    }
+    setBase(next);
+    setBusy(false);
+    if (bad) setNote(bad); else setDone((n) => n + 1);
+    router.refresh();
   };
-  return <OpsCtx.Provider value={{ ops, set, st, err }}>{children}</OpsCtx.Provider>;
+  const undo = () => { setOps(base); for (const x of Object.values(staged)) x.reset(); setStaged({}); setErr({}); setSt({}); setNote(""); };
+  return (
+    <OpsCtx.Provider value={{ ops, set, st, err, changed: (k) => !same(ops[k], base[k]), stage }}>
+      {children}
+      {done > 0 && !count && <div key={done} className="adm-toast" role="status">✅ Saved — it&apos;s live on your site</div>}
+      {count > 0 && (
+        <div className="save-bar">
+          <div className="grow">
+            <div className="c-title">{count === 1 ? "1 box" : `${count} boxes`} not saved yet</div>
+            <div className="c-desc">{note ? <span style={{ color: "var(--danger)" }}>{note}</span> : "Nothing changes on your site until you press Save."}</div>
+          </div>
+          <div className="save-btns">
+            <button type="button" className="b-out" disabled={busy} onClick={undo}><i className="ti ti-arrow-back-up" />Undo all</button>
+            <button type="button" className="b-mint" disabled={busy} onClick={save}><i className="ti ti-device-floppy" />{busy ? "Saving…" : "Save"}</button>
+          </div>
+        </div>
+      )}
+    </OpsCtx.Provider>
+  );
+}
+
+/** Something outside settings.ops that waits for the Settings page's Save bar: `run` saves it, `reset` puts it back as it was saved. */
+export function useStaged(key: string, changed: boolean, run: () => Promise<R>, reset: () => void) {
+  const o = useContext(OpsCtx);
+  const fns = useRef({ run, reset });
+  fns.current = { run, reset };
+  const stage = o?.stage;
+  useEffect(() => { stage?.(key, changed ? { run: () => fns.current.run(), reset: () => fns.current.reset() } : null); }, [key, changed, stage]);
+  useEffect(() => () => stage?.(key, null), [key, stage]);
 }
 
 /** a feature's card: its name, its switch in the corner, whether it saved, then everything about it */
@@ -46,15 +106,14 @@ export function Card({ title, icon, k, flag, onLabel = "On", offLabel = "Off", s
   state?: React.ReactNode; children?: React.ReactNode; danger?: boolean;
 }) {
   const o = useContext(OpsCtx);
-  const s = k ? o?.st[k] : undefined, e = k ? o?.err[k] : undefined;
+  const s = k ? o?.st[k] : undefined, e = k ? o?.err[k] : undefined, waits = k ? o?.changed(k) : false;
   const [shown, setShown] = useState<St | undefined>(undefined);
   useEffect(() => { setShown(s); if (s === "saved") { const t = setTimeout(() => setShown(undefined), 1800); return () => clearTimeout(t); } }, [s, o?.ops]);
   return (
-    <section className={`c f ops-box${danger ? " ops-danger" : ""}${flag && !flag.value ? " off" : ""}`}>
+    <section className={`c f ops-box${danger ? " ops-danger" : ""}${flag && !flag.value ? " off" : ""}${waits ? " pend-ch" : ""}`}>
       <div className="ops-h">
         <i className={`ti ti-${icon}`} aria-hidden /><b>{title}</b>
-        {shown === "saving" && <span className="ops-sv">Saving…</span>}
-        {shown === "saved" && <span className="ops-sv ok">Saved ✓</span>}
+        {waits ? <span className="ops-sv">Not saved yet</span> : shown === "saved" && <span className="ops-sv ok">Saved ✓</span>}
         {state}
         {flag && <label className="switch ops-flip" title={flag.value ? "Switch off" : "Switch on"}><input type="checkbox" checked={flag.value} onChange={(ev) => flag.set(ev.target.checked)} aria-label={`${title}: ${flag.value ? onLabel : offLabel}`} /><span>{flag.value ? onLabel : offLabel}</span></label>}
       </div>
@@ -104,21 +163,5 @@ export function Sure({ label, yes, icon, onYes, disabled, danger = true }: { lab
       <button type="button" className={danger ? "b-yes b-sm" : "b-mint b-sm"} onClick={() => { setAsk(false); onYes(); }}>{yes}</button>
       <button type="button" className="b-out b-sm" autoFocus onClick={() => setAsk(false)}>Cancel</button>
     </span>
-  );
-}
-
-/** words that save a second after typing stops, with Saving… / Saved ✓ beside them (for fields that aren't in settings.ops) */
-export function AutoText({ id, label, value, max, save, area, placeholder }: { id: string; label: string; value: string; max: number; save: (v: string) => Promise<R>; area?: boolean; placeholder?: string }) {
-  const [v, setV] = useState(value), [st, setSt] = useState<St | undefined>(), [e, setE] = useState("");
-  const t = useRef(0);
-  const change = (x: string) => {
-    setV(x); clearTimeout(t.current);
-    t.current = window.setTimeout(async () => { setSt("saving"); const r = await save(x).catch(() => ({ ok: false, error: "That didn't save." }) as R); setSt(r.ok ? "saved" : "error"); setE(r.ok ? "" : r.error); }, 900);
-  };
-  return (
-    <div className="fl"><label htmlFor={id}>{label} {st === "saving" && <span className="ops-sv">Saving…</span>}{st === "saved" && <span className="ops-sv ok">Saved ✓</span>}</label>
-      {area ? <textarea id={id} className="inp" rows={3} maxLength={max} value={v} placeholder={placeholder} onChange={(ev) => change(ev.target.value)} /> : <input id={id} className="inp" maxLength={max} value={v} placeholder={placeholder} onChange={(ev) => change(ev.target.value)} />}
-      {e && <div className="err">{e}</div>}
-    </div>
   );
 }

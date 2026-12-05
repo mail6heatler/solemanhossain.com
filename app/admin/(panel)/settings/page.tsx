@@ -22,7 +22,7 @@ const TABS: [Tab, string, string][] = [
 
 /**
  * Settings in six tabs (?tab=). Every feature is one card with everything about it: its switch, its options and its lists
- * (components/admin/settings). Switches and options save the moment they change; there is no Save bar.
+ * (components/admin/settings). Switches, options and words wait for the Save bar at the bottom (the owner, 2026-12-05: nothing saves by itself).
  */
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requireAdmin(); // pages render in parallel with the layout, so each page must check too
@@ -33,7 +33,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="adm-page">
       <h1 className="adm-h">Settings</h1>
-      <p className="adm-sub">Your site&apos;s name and login, backups, security, status, visitors and tools. Changes save by themselves.</p>
+      <p className="adm-sub">Your site&apos;s name and login, backups, security, status, visitors and tools. Nothing changes on your site until you press Save at the bottom; buttons like Back up now do their job when pressed.</p>
       <nav className="ops-tabs" aria-label="Settings sections">
         {TABS.map(([k, label, icon]) => <a key={k} href={`/admin/settings${k === "general" ? "" : `?tab=${k}`}`} className={k === tab ? "on" : ""} aria-current={k === tab ? "page" : undefined}><i className={`ti ti-${icon}`} />{label}</a>)}
       </nav>

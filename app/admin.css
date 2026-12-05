@@ -654,3 +654,14 @@ details.c[open] > summary .ti-chevron-down { transform: rotate(180deg); }
 .adm-login .pw-in > input { padding-right: 40px; }
 .adm-login .pw-eye { width: 32px; padding: 0; margin: 0; background: none; color: #bbb; }
 .adm-login .pw-eye:hover { background: rgba(255,255,255,.08); }
+
+/* lists whose order and show/hide wait for Save (components/admin/PendingOrder.tsx): rows take their place by `order`; a change not saved yet is outlined */
+.pend-col { display: flex; flex-direction: column; }
+.pend-ch { outline: 2px dashed color-mix(in srgb, var(--mint, #2f9e7a) 75%, transparent); outline-offset: 2px; }
+.order-list li.pend-ch { outline-offset: -2px; }
+/* the left menu's Save (SideNav.tsx): its changes wait for it */
+.adm-navsave { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 6px 4px; margin-bottom: 4px; border-radius: 10px; background: color-mix(in srgb, var(--mint) 14%, transparent); }
+.adm-navsave > span { flex: 1 0 100%; padding: 0 2px 2px; font: 600 11px/1.3 inherit; color: var(--mint); }
+.adm-navreset.adm-navok { background: var(--mint); color: #1b2620; }
+.adm-navreset.adm-navok:hover { background: var(--mint); color: #000; filter: brightness(1.06); }
+.adm-navreset:disabled { opacity: .55; cursor: default; }
