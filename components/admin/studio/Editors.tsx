@@ -355,7 +355,7 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
         <BoxToggles shown={(k) => it.talk[BAR_BOXES.find(([b]) => b === k)![2]]}
           above={(k) => (!data.settings.cardBar[k] ? "Off for every card on the Card buttons page" : draft.section.bar[k] === false ? "Hidden for this whole section (Section settings, Card buttons)" : "")}
           onFlip={(k, on) => ed.setItem({ talk: { ...it.talk, [BAR_BOXES.find(([b]) => b === k)![2]]: on } })} />
-        <span className="hint">Show or hide React, Comment, Share, Open and the LIVE strip on this card. Hiding Comment also closes comments on its full page. You can also press 🗑 on any of them on the card.</span>
+        <span className="hint">Show or hide React, Comment, Share, Open and the LIVE strip on this card. Hiding Comment also closes comments on its full page. You can also drag any of them on the card into the bin.</span>
       </div>
       <div className="fl stu-f">
         <span className="lab">What this card offers beyond its emojis</span>
