@@ -248,17 +248,21 @@ html[data-skin] .adm.dark { color-scheme: dark; }
 .stu-del.hide { background: #6b6f76; }
 .stu-del:hover { scale: 1.18; }
 /* a speed slider's preview: a row of small cards gliding one card every --spd / 5 (RowSpeed, the section editor's Sliding speed) */
-.spd-demo { overflow: hidden; margin: 8px 0 4px; padding: 8px 0; border-radius: 10px; background: color-mix(in srgb, currentColor 6%, transparent); }
-.spd-track { display: flex; gap: 8px; width: max-content; padding-left: 8px; animation: spd-go var(--spd, 40s) linear infinite alternate; }
-.spd-track i { flex: 0 0 56px; height: 38px; display: grid; place-items: center; border-radius: 8px; background: var(--stu-on, #2f7a57); color: #fff; font-style: normal; font-weight: 700; font-size: 13px; }
+/* the gliding row is placed absolutely, so its width (about 770px) never counts towards the box around it: inside the editor's
+   grid boxes it used to stretch them, and the whole box scrolled sideways (the owner, 2026-12-05) */
+.spd-demo { position: relative; overflow: hidden; height: 44px; min-width: 0; margin: 6px 0 2px; border-radius: 10px; background: color-mix(in srgb, currentColor 6%, transparent); }
+.spd-track { position: absolute; left: 0; top: 6px; display: flex; gap: 8px; width: max-content; padding-left: 8px; animation: spd-go var(--spd, 40s) linear infinite alternate; }
+.spd-track i { flex: 0 0 56px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: var(--stu-on, #2f7a57); color: #fff; font-style: normal; font-weight: 700; font-size: 13px; }
 @keyframes spd-go { to { transform: translateX(-320px); } }
 @media (prefers-reduced-motion: reduce) { .spd-track { animation: none; } }
-.spd-ticks, .spd-ends { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; color: var(--text-muted, #7b857f); }
+.spd-pick { min-width: 0; }
+.spd-ticks, .spd-ends { display: flex; justify-content: space-between; gap: 4px; min-width: 0; font-size: 11px; line-height: 1.3; color: var(--text-muted, #7b857f); }
 .spd-ticks { padding: 0 2px; font-variant-numeric: tabular-nums; }
-.spd-ticks span { width: 1.4em; text-align: center; }
+.spd-ticks span { flex: 0 1 1.4em; min-width: 0; text-align: center; }
 .spd-ticks .on { color: var(--text-strong, #1f2a24); font-weight: 700; }
-.spd-ends { margin-top: 2px; }
-.spd-ends span:nth-child(2) { text-align: center; }
+.spd-ends { margin-top: 1px; }
+.spd-ends span { min-width: 0; }
+.spd-ends span:nth-child(2) { flex: 1; text-align: center; }
 .spd-state { font-weight: 600; }
 .spd-state.saved { color: var(--stu-on, #2f7a57); }
 .spd-state.bad { color: #d64545; }
