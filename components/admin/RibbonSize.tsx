@@ -1,6 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
-import { saveRowSpeed } from "@/app/actions";
+import { useState } from "react";
 import { RIBBON_SIZE, ROW_LEVELS, ROW_LEVEL_WORDS, rowLevelOf, rowSecsOf } from "@/lib/settings";
 
 /** The size of the sliding belts between sections, with a live one to judge it by. It keeps following the screen: this is a multiplier. */
@@ -73,24 +72,16 @@ export function SpeedField({ initial, site }: { initial: number; site: number })
 
 /**
  * How fast every section's row of cards slides by itself. A section can set its own (Section settings, Sliding speed).
- * It saves by itself a moment after the slider stops (2026-12-05: the owner moved it and the site didn't change, because it waited for Save).
+ * Saved with the page's Save, like everything else on it (the owner, 2026-12-05: it had saved by itself for a day).
  */
 export function RowSpeed({ initial }: { initial: number }) {
   const [v, setV] = useState(initial);
-  const [state, setState] = useState<"" | "saving" | "saved" | "bad">("");
-  const timer = useRef(0);
-  const put = (n: number) => {
-    setV(n);
-    setState("saving");
-    clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => { saveRowSpeed(n).then(() => setState("saved"), () => setState("bad")); }, 600);
-  };
   return (
     <div className="fl rib-size">
-      <SpeedSlider id="rowSpeed" label="Sliding speed for every section" seconds={v} onChange={put} onClear={v !== 8 ? () => put(8) : undefined} />
+      <input type="hidden" name="rowSpeed" value={v} />
+      <SpeedSlider id="rowSpeed" label="Sliding speed for every section" seconds={v} onChange={setV} onClear={v !== 8 ? () => setV(8) : undefined} />
       <div className="hint">
-        <span className={`spd-state ${state}`}>{state === "saving" ? "Saving…" : state === "saved" ? "Saved ✓ It's live on your site." : state === "bad" ? "That didn't save. Check your connection and try again." : "Saves by itself."}</span>{" "}
-        Slide right for faster. At each end the cards swing straight back without stopping, and they stop on the spot while the mouse is on them. A section with its own speed (its Section settings) keeps that one; this is for the rest.
+        Slide right for faster, then Save. At each end the cards swing straight back without stopping, and they stop on the spot while the mouse is on them. A section with its own speed (its Section settings) keeps that one; this is for the rest.
       </div>
     </div>
   );

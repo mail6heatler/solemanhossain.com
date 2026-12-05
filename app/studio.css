@@ -284,9 +284,6 @@ html[data-skin] .adm.dark { color-scheme: dark; }
 .spd-ends { margin-top: 1px; }
 .spd-ends span { min-width: 0; }
 .spd-ends span:nth-child(2) { flex: 1; text-align: center; }
-.spd-state { font-weight: 600; }
-.spd-state.saved { color: var(--stu-on, #2f7a57); }
-.spd-state.bad { color: #d64545; }
 /* the card's boxes it hides, each with Show */
 .stu-hidden { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; }
 .stu-hidden > span { color: var(--muted, #6b7280); }

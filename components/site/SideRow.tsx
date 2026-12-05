@@ -12,7 +12,7 @@ const FIRST_LOOK_MS = 1200; // a row waits this long the first time it comes on 
 // No stop at the ends (the owner, 2026-12-05): it eases into an end and swings straight back out, TURN_MS each way.
 const TURN_MS = 250;
 const PICK_UP_MS = 100; // how quickly it's back to full speed when the mouse leaves or a finger lifts (the mouse stops it on the spot)
-const AFTER_FINGER_MS = 300; // after a finger lifts, or a swipe's glide ends, before it picks up again
+const AFTER_SWIPE_MS = 150; // a finger's swipe: it picks up this long after the row stops gliding (at once where the browser says, `scrollend`)
 const LOOKING_MS = 4000; // after the dock sent it to a card: someone wants to look at that one
 const PICTURES_AHEAD = 1; // how many screens' worth of cards past the edge already have their pictures
 
@@ -85,11 +85,11 @@ export default function SideRow({ className, fx, children, after }: { className:
     let light = root.classList.contains("lite");
     let mode: "fit" | "slide" = "fit";
     let byHand = false;
-    let over = 0, half = 1, lastW = 0;
+    let over = 0, reach = 0, half = 1, lastW = 0;
     let pos = 0, burst = 0, speed = 0.04, velocity = 0;
     let dir: 1 | -1 = 1;
     let raf = 0, nap = 0, lastT = 0, awake = false;
-    let onScreen = false, firstLook = true, hover = false, touching = false, focused = false, quick = false;
+    let onScreen = false, firstLook = true, hover = false, touching = false, swiped = false, focused = false, quick = false;
     let hold = 0, overlay = false, overlayAt = 0;
     let shown = -1, barAt = -1, arrowsAt = "";
     let cards: { el: HTMLElement; left: number; right: number; mid: number; on: boolean }[] = [];
@@ -162,7 +162,8 @@ export default function SideRow({ className, fx, children, after }: { className:
     const waitFor = (time: number) => {
       if (!auto || light || still || !onScreen || hover || touching || focused) return Infinity;
       if (time < hold) return hold - time;
-      if (root.classList.contains("scrolling")) return 200;
+      // a computer's row waits while the page scrolls; a phone's keeps going (the owner, 2026-12-05: it stopped every time the page moved)
+      if (byHand && root.classList.contains("scrolling")) return 200;
       if (time - overlayAt > 400) { overlayAt = time; overlay = !!document.querySelector(".lb, dialog[open]"); }
       return overlay ? 400 : 0;
     };
@@ -215,6 +216,18 @@ export default function SideRow({ className, fx, children, after }: { className:
     };
     const waitAtLeast = (ms: number) => { hold = Math.max(hold, performance.now() + ms); };
 
+    /**
+     * A phone's row is moved by the browser's scrolling, which may not reach as far as the cards say (padding it leaves out, or a section shrunk
+     * to fit the screen): the glide then went on unseen past the browser's end, and the row stood still there before coming back (the owner,
+     * 2026-12-05). So its end is wherever the browser can really scroll to.
+     */
+    const fitEnd = () => {
+      if (byHand) return;
+      const real = t.scrollWidth - t.clientWidth;
+      if (real > 0) over = Math.min(reach, real);
+      if (pos > over) pos = over;
+    };
+
     const measure = () => {
       const kids = (Array.from(t.children) as HTMLElement[]).filter((k) => !k.hasAttribute("data-rider")); // what rides along isn't a card
       const last = kids[kids.length - 1];
@@ -230,7 +243,9 @@ export default function SideRow({ className, fx, children, after }: { className:
       const end = last.offsetLeft + last.offsetWidth + (parseFloat(css.paddingRight) || 0);
       half = t.clientWidth / 2;
       lastW = window.innerWidth;
-      over = Math.max(0, end - t.clientWidth);
+      reach = Math.max(0, end - t.clientWidth);
+      over = reach;
+      fitEnd();
       mode = over > 40 ? "slide" : "fit";
       o.dataset.mode = mode;
       cards = kids.map((el) => ({ el, left: el.offsetLeft, right: el.offsetLeft + el.offsetWidth, mid: el.offsetLeft + el.offsetWidth / 2, on: el.classList.contains("passed") }));
@@ -288,8 +303,10 @@ export default function SideRow({ className, fx, children, after }: { className:
       quick = true;
       kick();
     };
-    const fingerDown = () => { touching = true; velocity = 0; burst = 0; };
-    const fingerUp = () => { touching = false; quick = true; waitAtLeast(AFTER_FINGER_MS); kick(); };
+    // A finger on the row stops it on the spot, like the mouse. Lifting it starts it again at once, unless it swiped the row: then it
+    // goes again as soon as the swipe's glide ends (the owner, 2026-12-05: no stop and delay on phones).
+    const fingerDown = () => { touching = true; swiped = false; velocity = 0; burst = 0; };
+    const fingerUp = () => { touching = false; quick = true; if (swiped) waitAtLeast(AFTER_SWIPE_MS); kick(); };
     // the browser's scrolling moved it, not this script: a finger, its momentum, a scrollbar or keyboard focus
     const scrolled = () => {
       if (byHand || velocity || burst) return;
@@ -297,10 +314,13 @@ export default function SideRow({ className, fx, children, after }: { className:
       if (Math.abs(x - pos) <= 2) return;
       dir = x > pos ? 1 : -1;
       pos = x;
+      swiped = true;
       quick = true;
-      waitAtLeast(AFTER_FINGER_MS); // a swipe's glide: it picks up once that has ended
+      waitAtLeast(AFTER_SWIPE_MS); // a swipe's glide: it picks up once that has ended
       kick();
     };
+    // where the browser says a scroll has ended, a swipe's glide is over: go again now
+    const scrollDone = () => { if (byHand || !swiped || touching) return; swiped = false; hold = 0; kick(); };
     // The plain wheel is the page's. A wheel over the row means the mouse is on it, so the row stops there, in case the wheel is
     // scrolling a long card's text; if the page moves instead, that ends it (pageMoved) and the row carries on once the page rests.
     // A sideways trackpad swipe does move a computer's row, as the browser would for a row it scrolls itself.
@@ -346,8 +366,9 @@ export default function SideRow({ className, fx, children, after }: { className:
     const inView = new IntersectionObserver(([e]) => {
       onScreen = e.isIntersecting;
       if (!onScreen) return;
-      waitAtLeast(firstLook ? FIRST_LOOK_MS : 500);
+      waitAtLeast(firstLook ? FIRST_LOOK_MS : byHand ? 500 : 0);
       firstLook = false;
+      fitEnd(); // a section shrunk to fit the screen since it was measured scrolls less far
       lastT = performance.now();
       kick();
     }, { rootMargin: "-12% 0px" });
@@ -363,6 +384,7 @@ export default function SideRow({ className, fx, children, after }: { className:
     t.addEventListener("touchend", fingerUp, { passive: true });
     t.addEventListener("touchcancel", fingerUp, { passive: true });
     t.addEventListener("scroll", scrolled, { passive: true });
+    t.addEventListener("scrollend", scrollDone, { passive: true });
     // passive, so the page never waits for this script before it scrolls
     t.addEventListener("wheel", wheel, { passive: true });
     t.addEventListener("pointerenter", keepSwipe);
@@ -391,6 +413,7 @@ export default function SideRow({ className, fx, children, after }: { className:
       t.removeEventListener("touchend", fingerUp);
       t.removeEventListener("touchcancel", fingerUp);
       t.removeEventListener("scroll", scrolled);
+      t.removeEventListener("scrollend", scrollDone);
       t.removeEventListener("wheel", wheel);
       t.removeEventListener("pointerenter", keepSwipe);
       t.removeEventListener("pointerleave", freeSwipe);

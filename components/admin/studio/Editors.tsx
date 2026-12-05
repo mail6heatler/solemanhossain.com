@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Item } from "@/lib/data";
-import { LAYOUTS, MOODS, REACTION_EMOJIS, RIBBON_SIZE, STUDY_STATUSES, TRIP_STATUSES, hasStudio, rowLevelOf } from "@/lib/settings";
+import { LAYOUTS, MOODS, REACTION_EMOJIS, RIBBON_SIZE, STUDY_STATUSES, TRIP_STATUSES, hasStudio } from "@/lib/settings";
 import { BAR_BOXES, type BarBox } from "@/lib/cardBar";
 import { STUDY_LOOKS, STUDY_MEDIA, studyLookOf, type StudyLook, type StudyMedia } from "@/lib/studyItem";
 import { SCRAP_DAYS, SCRAP_LOOKS, scrapLookOf, type ScrapLook } from "@/lib/scrapItem";
@@ -133,8 +133,6 @@ export type Ed = {
   setItem: (patch: Partial<Item>, tag?: string) => void;
   setSection: (patch: Partial<StudioSection>, tag?: string) => void;
   setDraft: (fn: (d: StudioDraft) => StudioDraft, tag?: string) => void;
-  /** saves the page by itself once a slider has stopped moving (Sliding speed) */
-  autosave: (note: string) => void;
   ask: (c: { title: string; message: string; yes: string; run: () => void }) => void;
   comment: (id: number, op: "reply" | "pin" | "hide" | "delete", reply?: string) => void;
   reset: (kind: "reactions" | "votes") => void;
@@ -601,9 +599,9 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
       {G({ k: "row_speed", children: (
         <div className="fl stu-f">
           <SpeedSlider id="stu-row-speed" label={SEC_NAMES.row_speed} seconds={s.row_speed > 0 ? s.row_speed : undefined} site={data.settings.rowSpeed}
-            onChange={(n) => { ed.setSection({ row_speed: n }, "s-speed"); ed.autosave(`Sliding speed ${rowLevelOf(n)} of 10. Saved, it's live on your site.`); }}
-            onClear={() => { ed.setSection({ row_speed: 0 }, "s-speed"); ed.autosave(`Sliding speed back to the site's (Speed ${rowLevelOf(data.settings.rowSpeed)}). Saved, it's live on your site.`); }} />
-          <span className="hint">Slide right for faster, and it saves by itself. Every card shows on the homepage, in one row that slides by itself when they don&apos;t all fit, swings straight back at each end and stops on the spot while the mouse is on it. Until you move it, it follows the site&apos;s speed (on the <a href="/admin/appearance">Appearance</a> page).</span>
+            onChange={(n) => ed.setSection({ row_speed: n }, "s-speed")}
+            onClear={() => ed.setSection({ row_speed: 0 }, "s-speed")} />
+          <span className="hint">Slide right for faster, then Save. Every card shows on the homepage, in one row that slides by itself when they don&apos;t all fit, swings straight back at each end and stops on the spot while the mouse is on it. Until you move it, it follows the site&apos;s speed (on the <a href="/admin/appearance">Appearance</a> page).</span>
         </div>
       ) })}
       {G({ k: "bar", children: (
