@@ -27,7 +27,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - Left menu: dragging, names, logos, pins, hiding and the site switches from its ⋯ wait for Save at the menu's foot.
 - Power Station: the levers and switches wait for the studio's save bar (ZAP still flickers at once).
 - An older entry page: comment replies, pins, hiding, deleting and clearing reactions or votes are ticks done by Save entry.
-- Still acting when pressed, as actions rather than changes: the Inbox (replies, reactions, the Wall, deleting chats, the comment buttons there), Back up now, Restore, the Tools, Add entry or section, Duplicate, Delete and Remove the hero (each asks first). Offered to the owner to make those wait too.
+- Still acting when pressed, as actions rather than changes: the Inbox (replies, reactions, the Wall, deleting chats, the comment buttons there), Back up now, Restore, the Tools, Add entry or section, Duplicate, Delete and Remove the hero (each asks first). Offered to make those wait too; the owner said no, so they stay as they are.
 - Build passed (with a copy of a working test database: a fresh one aborted while three build workers opened it at once).
 
 ## Every box deletes, no question, and Deleted with ＋ under the card (2026-12-05, live, waiting for the owner's look)
