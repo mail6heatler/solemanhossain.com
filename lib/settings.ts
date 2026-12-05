@@ -355,11 +355,23 @@ export function cleanRibbonSize(v: unknown) {
   return v !== "" && Number.isFinite(n) ? Math.round(Math.min(RIBBON_SIZE[1], Math.max(RIBBON_SIZE[0], n))) : 100;
 }
 
-/** Sliding rows: seconds to pass one card. The site has one (settings.rowSpeed); a section's 0 follows it. */
-export const ROW_SPEED = [3, 20] as const;
+/**
+ * Sliding rows: seconds to pass one card. The site has one (settings.rowSpeed); a section's 0 follows it.
+ * The dashboard shows it as Speed 1 to 10, right for faster (ROW_LEVELS, the owner's pick from a preview, 2026-12-05).
+ */
+export const ROW_SPEED = [0.3, 20] as const;
+export const ROW_LEVELS = [20, 12, 8, 5, 3, 2, 1.3, 0.8, 0.5, 0.3] as const;
+export const ROW_LEVEL_WORDS = ["Very slow", "Slow", "Easy", "Steady", "Brisk", "Quick", "Fast", "Very fast", "Racing", "Turbo"] as const;
+/** the Speed (1 to 10) nearest to a number of seconds per card */
+export function rowLevelOf(secs: number) {
+  let best = 0;
+  for (let i = 1; i < ROW_LEVELS.length; i++) if (Math.abs(Math.log(ROW_LEVELS[i] / secs)) < Math.abs(Math.log(ROW_LEVELS[best] / secs))) best = i;
+  return best + 1;
+}
+export const rowSecsOf = (level: number) => ROW_LEVELS[Math.min(ROW_LEVELS.length, Math.max(1, Math.round(level))) - 1];
 export function cleanRowSpeed(v: unknown, fallback = 8) {
   const n = Number(v);
-  return v !== "" && v !== null && v !== undefined && Number.isFinite(n) && n > 0 ? Math.round(Math.min(ROW_SPEED[1], Math.max(ROW_SPEED[0], n)) * 2) / 2 : fallback;
+  return v !== "" && v !== null && v !== undefined && Number.isFinite(n) && n > 0 ? Math.round(Math.min(ROW_SPEED[1], Math.max(ROW_SPEED[0], n)) * 10) / 10 : fallback;
 }
 
 export function mergeSettings(raw: unknown): SiteSettings {

@@ -253,6 +253,12 @@ html[data-skin] .adm.dark { color-scheme: dark; }
 .spd-track i { flex: 0 0 56px; height: 38px; display: grid; place-items: center; border-radius: 8px; background: var(--stu-on, #2f7a57); color: #fff; font-style: normal; font-weight: 700; font-size: 13px; }
 @keyframes spd-go { to { transform: translateX(-320px); } }
 @media (prefers-reduced-motion: reduce) { .spd-track { animation: none; } }
+.spd-ticks, .spd-ends { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; color: var(--text-muted, #7b857f); }
+.spd-ticks { padding: 0 2px; font-variant-numeric: tabular-nums; }
+.spd-ticks span { width: 1.4em; text-align: center; }
+.spd-ticks .on { color: var(--text-strong, #1f2a24); font-weight: 700; }
+.spd-ends { margin-top: 2px; }
+.spd-ends span:nth-child(2) { text-align: center; }
 .spd-state { font-weight: 600; }
 .spd-state.saved { color: var(--stu-on, #2f7a57); }
 .spd-state.bad { color: #d64545; }

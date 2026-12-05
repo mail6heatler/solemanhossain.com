@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Item } from "@/lib/data";
-import { LAYOUTS, MOODS, REACTION_EMOJIS, RIBBON_SIZE, ROW_SPEED, STUDY_STATUSES, TRIP_STATUSES, hasStudio } from "@/lib/settings";
+import { LAYOUTS, MOODS, REACTION_EMOJIS, RIBBON_SIZE, STUDY_STATUSES, TRIP_STATUSES, hasStudio, rowLevelOf } from "@/lib/settings";
 import { BAR_BOXES, type BarBox } from "@/lib/cardBar";
 import { STUDY_LOOKS, STUDY_MEDIA, studyLookOf, type StudyLook, type StudyMedia } from "@/lib/studyItem";
 import { SCRAP_DAYS, SCRAP_LOOKS, scrapLookOf, type ScrapLook } from "@/lib/scrapItem";
@@ -18,7 +18,7 @@ import type { StudioData, StudioDraft, StudioLive, StudioSection } from "@/lib/s
 import { ConfirmSubmit, LinksEditor, MediaField, UploadField } from "@/components/admin/Widgets";
 import { deleteSection } from "@/app/actions";
 import { Chips, LookFields, Seg, Slider, Sw, Txt } from "./Fields";
-import { SpeedDemo, speedWord } from "@/components/admin/RibbonSize";
+import { SpeedSlider } from "@/components/admin/RibbonSize";
 
 /** What each card look does with an entry's words, said under the Looks like box. */
 const NOTE_HINTS: Record<string, string> = {
@@ -600,11 +600,10 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
       ) })}
       {G({ k: "row_speed", children: (
         <div className="fl stu-f">
-          <Slider label={`${SEC_NAMES.row_speed} (seconds per card)`} value={s.row_speed > 0 ? s.row_speed : undefined} range={ROW_SPEED} unit=" s" fallback={data.settings.rowSpeed}
-            onChange={(n) => { ed.setSection({ row_speed: n }, "s-speed"); ed.autosave(`Sliding speed: one card every ${n} seconds. Saved, it's live on your site.`); }}
-            onClear={() => { ed.setSection({ row_speed: 0 }, "s-speed"); ed.autosave(`Sliding speed back to the site's (${data.settings.rowSpeed} seconds per card). Saved, it's live on your site.`); }} />
-          <SpeedDemo seconds={s.row_speed > 0 ? s.row_speed : data.settings.rowSpeed} />
-          <span className="hint"><b>{speedWord(s.row_speed > 0 ? s.row_speed : data.settings.rowSpeed)}</b>, and it saves by itself. Every card shows on the homepage, in one row that slides by itself when they don&apos;t all fit. Fewer seconds is faster. Default follows the site&apos;s speed ({data.settings.rowSpeed} s, on the <a href="/admin/appearance">Appearance</a> page).</span>
+          <SpeedSlider id="stu-row-speed" label={SEC_NAMES.row_speed} seconds={s.row_speed > 0 ? s.row_speed : undefined} site={data.settings.rowSpeed}
+            onChange={(n) => { ed.setSection({ row_speed: n }, "s-speed"); ed.autosave(`Sliding speed ${rowLevelOf(n)} of 10. Saved, it's live on your site.`); }}
+            onClear={() => { ed.setSection({ row_speed: 0 }, "s-speed"); ed.autosave(`Sliding speed back to the site's (Speed ${rowLevelOf(data.settings.rowSpeed)}). Saved, it's live on your site.`); }} />
+          <span className="hint">Slide right for faster, and it saves by itself. Every card shows on the homepage, in one row that slides by itself when they don&apos;t all fit, swings straight back at each end and stops on the spot while the mouse is on it. Until you move it, it follows the site&apos;s speed (on the <a href="/admin/appearance">Appearance</a> page).</span>
         </div>
       ) })}
       {G({ k: "bar", children: (

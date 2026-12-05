@@ -9,9 +9,11 @@ const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 
 const CARD_EVERY_MS = 8000; // how long the row takes to pass one card when it glides by itself, unless the section says (`every`)
 const FIRST_LOOK_MS = 1200; // a row waits this long the first time it comes on screen
-const AT_END_MS = 1600; // the pause at each end before it turns back
-const AFTER_MOUSE_MS = 1500; // how soon it carries on after the mouse leaves
-const AFTER_FINGER_MS = 4000; // and after a finger, a wheel on a card or a sideways swipe: someone may be reading
+// No stop at the ends (the owner, 2026-12-05): it eases into an end and swings straight back out, TURN_MS each way.
+const TURN_MS = 250;
+const PICK_UP_MS = 100; // how quickly it's back to full speed when the mouse leaves or a finger lifts (the mouse stops it on the spot)
+const AFTER_FINGER_MS = 300; // after a finger lifts, or a swipe's glide ends, before it picks up again
+const LOOKING_MS = 4000; // after the dock sent it to a card: someone wants to look at that one
 const PICTURES_AHEAD = 1; // how many screens' worth of cards past the edge already have their pictures
 
 /**
@@ -51,9 +53,10 @@ function keepPlace() {
 
 /**
  * A row of cards that never wraps. If they all fit, nothing moves. If they don't, it glides by itself while it's on screen,
- * and turns back at each end. Arrows send it either way at once, and it keeps going that way. The mouse wheel only ever
- * moves the page. It waits while the mouse moves over it, a finger is on it, or the page is scrolling, and it never runs
- * with reduced motion or on a slow device: there the arrows move one card at a time.
+ * easing into each end and swinging straight back without a stop. Arrows send it either way at once, and it keeps going that
+ * way. The mouse wheel only ever moves the page. The mouse moving onto it or a finger on it stops it on the spot, and it goes
+ * again at once when they leave; it also waits while the page is scrolling, and it never runs with reduced motion or on a
+ * slow device: there the arrows move one card at a time.
  * Without JavaScript it stays a plain row with its own scrollbar.
  *
  * Two ways of moving (`byHand`). Computers use `transform` on the track: a slow glide needs fractions of a pixel, and the
@@ -85,8 +88,8 @@ export default function SideRow({ className, fx, children, after }: { className:
     let over = 0, half = 1, lastW = 0;
     let pos = 0, burst = 0, speed = 0.04, velocity = 0;
     let dir: 1 | -1 = 1;
-    let raf = 0, nap = 0, lastT = 0;
-    let onScreen = false, firstLook = true, hover = false, touching = false, focused = false;
+    let raf = 0, nap = 0, lastT = 0, awake = false;
+    let onScreen = false, firstLook = true, hover = false, touching = false, focused = false, quick = false;
     let hold = 0, overlay = false, overlayAt = 0;
     let shown = -1, barAt = -1, arrowsAt = "";
     let cards: { el: HTMLElement; left: number; right: number; mid: number; on: boolean }[] = [];
@@ -166,12 +169,20 @@ export default function SideRow({ className, fx, children, after }: { className:
 
     const frame = (time: number) => {
       raf = 0;
-      if (mode !== "slide") return;
+      if (mode !== "slide") { awake = false; return; }
       const dt = clamp(time - lastT, 1, 100); // real time, so slow devices don't get slow motion
       lastT = time;
-      const want = waitFor(time) === 0 ? dir * speed : 0;
-      velocity += (want - velocity) * (1 - Math.exp(-dt / 260));
-      if (!want && Math.abs(velocity) < 0.001) velocity = 0;
+      // Speed: never faster than lets it slow to nothing exactly at the end it's heading for, so it eases into each end and
+      // swings straight back, with no stop. The mouse or a finger on the row stops it on the spot; anything else that makes it
+      // wait (the page scrolling, a viewer opening) brakes it as it would at an end.
+      const acc = speed / TURN_MS;
+      let v = velocity * dir > 0 ? Math.abs(velocity) : 0;
+      if (waitFor(time) === 0) {
+        const cap = Math.min(speed, Math.sqrt(2 * acc * Math.max(0, dir > 0 ? over - pos : pos)));
+        v = Math.min(cap, v + (quick ? speed / PICK_UP_MS : acc) * dt);
+        if (v >= cap) quick = false;
+      } else v = hover || touching || focused ? 0 : Math.max(0, v - acc * dt);
+      velocity = dir * v;
       let step = velocity * dt;
       if (burst) { // an arrow's push on top of the glide, which starts quickly and settles on the next card
         const m = Math.abs(burst) < 0.5 ? burst : burst * (1 - Math.exp(-dt / 130));
@@ -182,22 +193,25 @@ export default function SideRow({ className, fx, children, after }: { className:
         pos = clamp(pos + step, 0, over);
         write();
       }
-      if ((pos <= 0 && dir < 0) || (pos >= over && dir > 0)) { // reached the end: wait, then turn back
+      if ((pos <= 0 && dir < 0) || (pos >= over && dir > 0)) { // reached the end: straight back, gathering speed again
         burst = 0;
         velocity = 0;
         dir = dir > 0 ? -1 : 1;
-        hold = Math.max(hold, time + AT_END_MS);
       }
       show();
       if (burst || velocity) { kick(); return; }
       if (byHand && pos !== Math.round(pos)) { pos = Math.round(pos); write(); } // at rest on a whole pixel, so text stays sharp
       const wait = waitFor(time);
-      if (wait === 0) kick();
-      else if (wait !== Infinity) nap = window.setTimeout(kick, wait);
+      if (wait === 0) { kick(); return; }
+      awake = false;
+      if (wait !== Infinity) nap = window.setTimeout(kick, wait);
     };
     const kick = () => {
       clearTimeout(nap);
-      if (!raf) raf = requestAnimationFrame(frame);
+      if (raf) return;
+      if (!awake) lastT = performance.now(); // waking from a rest: its first step mustn't count the time it slept
+      awake = true;
+      raf = requestAnimationFrame(frame);
     };
     const waitAtLeast = (ms: number) => { hold = Math.max(hold, performance.now() + ms); };
 
@@ -221,7 +235,7 @@ export default function SideRow({ className, fx, children, after }: { className:
       o.dataset.mode = mode;
       cards = kids.map((el) => ({ el, left: el.offsetLeft, right: el.offsetLeft + el.offsetWidth, mid: el.offsetLeft + el.offsetWidth / 2, on: el.classList.contains("passed") }));
       stops = kids.map((el) => clamp(el.offsetLeft - padL, 0, over));
-      if (kids.length > 1) speed = clamp((kids[kids.length - 1].offsetLeft - kids[0].offsetLeft) / (kids.length - 1) / every, 0.01, 0.25);
+      if (kids.length > 1) speed = clamp((kids[kids.length - 1].offsetLeft - kids[0].offsetLeft) / (kids.length - 1) / every, 0.01, 2.5);
       if (marks && mode === "fit") mark(0, true); // everything is in view, so the whole trail is lit
       if (total.current) total.current.textContent = `/ ${kids.length}`;
       shown = barAt = -1;
@@ -239,6 +253,7 @@ export default function SideRow({ className, fx, children, after }: { className:
     // an arrow: off that way at once, onto the next card, and carrying on that way
     press.current = (d) => {
       if (mode !== "slide") return;
+      if (d !== dir) velocity = 0;
       dir = d;
       hold = 0;
       const from = pos + burst;
@@ -252,7 +267,7 @@ export default function SideRow({ className, fx, children, after }: { className:
     const goTo = (e: Event) => {
       const to = stops[(e as CustomEvent<number>).detail];
       if (mode !== "slide" || to === undefined) return;
-      waitAtLeast(AFTER_FINGER_MS);
+      waitAtLeast(LOOKING_MS);
       if (still) { pos = to; write(); show(); return; }
       if (to !== pos) dir = to > pos ? 1 : -1;
       velocity = 0;
@@ -260,20 +275,21 @@ export default function SideRow({ className, fx, children, after }: { className:
       kick();
     };
 
-    // the mouse pauses the row only by really moving over it: a mouse left resting on a row the page brought under it doesn't count
+    // The mouse stops the row on the spot, but only by really moving over it: a mouse left resting on a row the page brought under
+    // it doesn't count. Leaving starts it again at once (the owner, 2026-12-05: no delay either way).
+    const stopHere = () => { hover = true; velocity = 0; kick(); };
     const mouseMoved = (e: PointerEvent) => {
       if (hover || e.pointerType !== "mouse" || (!e.movementX && !e.movementY)) return;
-      hover = true;
-      kick();
+      stopHere();
     };
     const mouseLeft = (e: PointerEvent) => {
       if (!hover || e.pointerType !== "mouse") return;
       hover = false;
-      waitAtLeast(AFTER_MOUSE_MS);
+      quick = true;
       kick();
     };
     const fingerDown = () => { touching = true; velocity = 0; burst = 0; };
-    const fingerUp = () => { touching = false; waitAtLeast(AFTER_FINGER_MS); kick(); };
+    const fingerUp = () => { touching = false; quick = true; waitAtLeast(AFTER_FINGER_MS); kick(); };
     // the browser's scrolling moved it, not this script: a finger, its momentum, a scrollbar or keyboard focus
     const scrolled = () => {
       if (byHand || velocity || burst) return;
@@ -281,13 +297,15 @@ export default function SideRow({ className, fx, children, after }: { className:
       if (Math.abs(x - pos) <= 2) return;
       dir = x > pos ? 1 : -1;
       pos = x;
-      waitAtLeast(AFTER_FINGER_MS);
+      quick = true;
+      waitAtLeast(AFTER_FINGER_MS); // a swipe's glide: it picks up once that has ended
       kick();
     };
-    // the plain wheel is the page's. It only makes the row wait, in case it's scrolling a long card's text.
+    // The plain wheel is the page's. A wheel over the row means the mouse is on it, so the row stops there, in case the wheel is
+    // scrolling a long card's text; if the page moves instead, that ends it (pageMoved) and the row carries on once the page rests.
     // A sideways trackpad swipe does move a computer's row, as the browser would for a row it scrolls itself.
     const wheel = (e: WheelEvent) => {
-      waitAtLeast(AFTER_FINGER_MS);
+      if (!hover) stopHere();
       if (!byHand || mode !== "slide" || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       dir = e.deltaX > 0 ? 1 : -1;
       velocity = 0;
@@ -308,12 +326,12 @@ export default function SideRow({ className, fx, children, after }: { className:
       burst = stops[cards.indexOf(c)] - pos;
       kick();
     };
-    const focusOut = () => { if (focused) { focused = false; waitAtLeast(AFTER_FINGER_MS); kick(); } };
+    const focusOut = () => { if (focused) { focused = false; quick = true; kick(); } };
     const toLite = () => { light = true; kick(); };
     // returning with Back from the browser's memory of this page: stay on the card long enough to see it
     const returned = (e: PageTransitionEvent) => { if (e.persisted) waitAtLeast(FIRST_LOOK_MS * 2); };
     // the page moving under a resting mouse ends its pause
-    const pageMoved = () => { if (hover) { hover = false; waitAtLeast(AFTER_MOUSE_MS); } };
+    const pageMoved = () => { if (hover) { hover = false; quick = true; } };
 
     // a computer's row is kept as a ready-made picture only while it's near the screen, so text isn't redrawn as it moves
     const near = new IntersectionObserver(([e]) => o.classList.toggle("live", e.isIntersecting), { rootMargin: "20% 0px" });

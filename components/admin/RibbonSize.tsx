@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { saveRowSpeed } from "@/app/actions";
-import { RIBBON_SIZE, ROW_SPEED } from "@/lib/settings";
+import { RIBBON_SIZE, ROW_LEVELS, ROW_LEVEL_WORDS, rowLevelOf, rowSecsOf } from "@/lib/settings";
 
 /** The size of the sliding belts between sections, with a live one to judge it by. It keeps following the screen: this is a multiplier. */
 export default function RibbonSize({ initial, sample }: { initial: number; sample: string }) {
@@ -36,10 +36,43 @@ export function SpeedDemo({ seconds }: { seconds: number }) {
   );
 }
 
-export const speedWord = (v: number) => (v <= 4.5 ? "Fast" : v <= 7 ? "Lively" : v <= 10 ? "Easy" : v <= 14 ? "Slow" : "Very slow");
+const secsWord = (s: number) => `${s} second${s === 1 ? "" : "s"}`;
 
 /**
- * How fast every section's row of cards slides by itself: seconds to pass one card. A section can set its own (Section settings, Sliding speed).
+ * Speed 1 to 10, right for faster: the owner's pick from a preview (2026-12-05). It's stored as seconds per card (ROW_LEVELS).
+ * `site`: a section's slider, where no speed of its own (`seconds` undefined) follows the site's.
+ */
+export function SpeedSlider({ id, label, seconds, site, onChange, onClear }: { id: string; label: string; seconds: number | undefined; site?: number; onChange: (secs: number) => void; onClear?: () => void }) {
+  const shown = seconds ?? site ?? 8;
+  const level = rowLevelOf(shown);
+  const own = seconds !== undefined;
+  return (
+    <div className="look-slider spd-pick">
+      <div className="look-slider-top">
+        <label htmlFor={id}>{label}</label>
+        <span><b>Speed {level} · {ROW_LEVEL_WORDS[level - 1]}</b>{!own && site !== undefined && " (the site's)"}{own && onClear && <button type="button" onClick={onClear}>{site !== undefined ? "use the site's" : "reset"}</button>}</span>
+      </div>
+      <input id={id} type="range" min={1} max={ROW_LEVELS.length} step={1} value={level} onChange={(e) => onChange(rowSecsOf(Number(e.target.value)))} />
+      <div className="spd-ticks" aria-hidden>{ROW_LEVELS.map((_, i) => <span key={i} className={i + 1 === level ? "on" : ""}>{i + 1}</span>)}</div>
+      <div className="spd-ends" aria-hidden><span>Slower</span><span>One card every {secsWord(rowSecsOf(level))}</span><span>Faster</span></div>
+      <SpeedDemo seconds={rowSecsOf(level)} />
+    </div>
+  );
+}
+
+/** The Sliding speed field of the older section page's form: the slider, and the seconds it sends as `row_speed` (empty follows the site). */
+export function SpeedField({ initial, site }: { initial: number; site: number }) {
+  const [v, setV] = useState<number | undefined>(initial > 0 ? initial : undefined);
+  return (
+    <>
+      <input type="hidden" name="row_speed" value={v ?? ""} />
+      <SpeedSlider id="row_speed" label="Sliding speed" seconds={v} site={site} onChange={setV} onClear={() => setV(undefined)} />
+    </>
+  );
+}
+
+/**
+ * How fast every section's row of cards slides by itself. A section can set its own (Section settings, Sliding speed).
  * It saves by itself a moment after the slider stops (2026-12-05: the owner moved it and the site didn't change, because it waited for Save).
  */
 export function RowSpeed({ initial }: { initial: number }) {
@@ -54,17 +87,10 @@ export function RowSpeed({ initial }: { initial: number }) {
   };
   return (
     <div className="fl rib-size">
-      <div className="look-slider">
-        <div className="look-slider-top">
-          <label htmlFor="rowSpeed">Sliding speed for every section</label>
-          <span><b>{speedWord(v)} · {v} s per card</b>{v !== 8 && <button type="button" onClick={() => put(8)}>reset</button>}</span>
-        </div>
-        <input id="rowSpeed" type="range" min={ROW_SPEED[0]} max={ROW_SPEED[1]} step={0.5} value={v} onChange={(e) => put(Number(e.target.value))} />
-      </div>
-      <SpeedDemo seconds={v} />
+      <SpeedSlider id="rowSpeed" label="Sliding speed for every section" seconds={v} onChange={put} onClear={v !== 8 ? () => put(8) : undefined} />
       <div className="hint">
         <span className={`spd-state ${state}`}>{state === "saving" ? "Saving…" : state === "saved" ? "Saved ✓ It's live on your site." : state === "bad" ? "That didn't save. Check your connection and try again." : "Saves by itself."}</span>{" "}
-        Fewer seconds is faster. A section with its own speed (its Section settings) keeps that one; this is for the rest. Rows still wait while someone points at them or touches them.
+        Slide right for faster. At each end the cards swing straight back without stopping, and they stop on the spot while the mouse is on them. A section with its own speed (its Section settings) keeps that one; this is for the rest.
       </div>
     </div>
   );
