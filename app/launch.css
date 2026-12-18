@@ -119,8 +119,33 @@ html[data-launch="movie"] .lch-movie, html[data-launch="street"] .lch-street, ht
 .lp-bg { position: absolute; inset: 0; background: radial-gradient(90% 70% at 50% 45%, #0f1b16, #050806 75%); }
 .lp-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* until the dots are drawn, the name itself shimmers in their place */
-.lp-word { position: absolute; left: 0; right: 0; top: 44%; translate: 0 -50%; text-align: center; font: 700 min(22cqh, calc(88cqw / (var(--n, 8) * .66)))/1 "Space Grotesk", Arial, sans-serif; color: color-mix(in srgb, var(--la) 30%, transparent); animation: lp-glow 1.6s ease-in-out infinite alternate; }
-.lp-word.gone { display: none; }
+/* dots from the very first frame, before any script: the canvas (launchParticles.ts) takes over as soon as its little file
+   arrives and these fade out. Two layers, each of three dot sizes on a tile of its own and each moved by exactly one of its
+   own tiles, so both loop seamlessly and the two together never read as one grid. Only `translate` moves. */
+.lp-dust { position: absolute; inset: -8%; opacity: .72; overflow: hidden; }
+.lp-dust::before, .lp-dust::after { content: ""; position: absolute; inset: -20%; }
+.lp-dust::before {
+  background-image:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--la) 70%, transparent) 0 1.4px, transparent 1.9px),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--lsky) 55%, transparent) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--la) 34%, transparent) 0 .8px, transparent 1.3px);
+  background-size: 137px 137px; background-position: 0 0, 71px 23px, 19px 96px;
+  animation: lp-dust-a 19s linear infinite; }
+.lp-dust::after {
+  background-image:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--la) 46%, transparent) 0 1.1px, transparent 1.6px),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--lsky) 34%, transparent) 0 .8px, transparent 1.2px),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--la) 24%, transparent) 0 .7px, transparent 1.1px);
+  background-size: 83px 83px; background-position: 11px 0, 47px 61px, 68px 29px;
+  animation: lp-dust-b 31s linear infinite; }
+@keyframes lp-dust-a { to { translate: 137px -137px; } }
+@keyframes lp-dust-b { to { translate: -83px -83px; } }
+.lp-dust.gone { opacity: 0; transition: opacity .5s ease; }
+/* the plain name is never shown: it is only the word the dots are traced from (the owner's order, 2026-12-18: the dots
+   first, then the name they make, then the blast). `show` is the one case where the dots never arrived at all; with
+   scripts off the whole launch screen is hidden (the noscript rule in app/layout.tsx). */
+.lp-word { position: absolute; left: 0; right: 0; top: 44%; translate: 0 -50%; text-align: center; font: 700 min(22cqh, calc(88cqw / (var(--n, 8) * .66)))/1 "Space Grotesk", Arial, sans-serif; color: color-mix(in srgb, var(--la) 30%, transparent); visibility: hidden; }
+.lp-word.show { visibility: visible; animation: lp-glow 1.6s ease-in-out infinite alternate; }
 @keyframes lp-glow { to { opacity: .45; } }
 .lp-sub { position: absolute; left: 0; right: 0; top: 58%; padding-inline: 5cqw; text-wrap: balance; text-align: center; font: 600 max(12px, 3.4cqmin)/1 "Space Grotesk", system-ui, sans-serif; letter-spacing: .5em; text-transform: uppercase; color: var(--lsky); opacity: 0; }
 .lp-pct { position: absolute; left: 0; right: 0; bottom: calc(9cqh + env(safe-area-inset-bottom, 0px)); text-align: center; font: 600 max(11px, 2.2cqmin)/1 "JetBrains Mono", ui-monospace, monospace; color: #94a89c; letter-spacing: .2em; }
@@ -234,3 +259,5 @@ html[data-launch="movie"] .lch-movie, html[data-launch="street"] .lch-street, ht
 
 /* the opening has started: the CSS intros stop where they ended, and GSAP moves things from here */
 .lch-scene.x :is(.lg-print, .lg-flap span, .lr-moon, .lr-mini, .lr-bub, .lm-prod, .lm-leader, .lm-load, .ls-sign, .ls-bub, .lk-drop) { animation: none; }
+/* its own rule: :is() silently drops a pseudo-element */
+.lch-scene.x .lp-dust::before, .lch-scene.x .lp-dust::after { animation: none; }

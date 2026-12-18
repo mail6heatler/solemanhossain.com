@@ -5,6 +5,7 @@
 import type { gsap as GsapType } from "gsap";
 import { launchLines, launchWords, type LaunchNames, type LaunchSettings } from "@/lib/launch";
 import { wakeState } from "./fx";
+import { startParticles } from "./launchParticles";
 
 type G = typeof GsapType;
 type Anim = ReturnType<G["timeline"]> | ReturnType<G["to"]>;
@@ -111,80 +112,33 @@ function rocket({ el, g, cfg, names }: Ctx): Ctl {
 }
 
 // ================= 3 name from particles =================
+// The dots themselves are launchParticles.ts, which starts the moment the launch screen shows, before GSAP: the owner's
+// order (2026-12-18) is the dots first, then the name they make, then the blast. Here GSAP only plays the writing and the
+// beats of the opening. `startParticles` hands back the copy already running on this scene.
 function particles({ el, g, cfg }: Ctx): Ctl {
-  const cv = $<HTMLCanvasElement>(el, ".lp-cv")!, word = $(el, ".lp-word")!, sub = $(el, ".lp-sub")!, pct = $(el, ".lp-pct")!;
-  const ctx = cv.getContext("2d");
-  const W = el.clientWidth, H = el.clientHeight, dpr = Math.min(1.5, window.devicePixelRatio || 1);
-  type P = { x: number; y: number; vx: number; vy: number; tx: number; ty: number; th: number; c: number; a: number };
-  let P: P[] = [], size = 2, prog = 0, boom = false, mx = -1e4, my = -1e4, t = 0, built = false, dead = false, subShown = false;
-  const build = () => {
-    if (dead || !ctx) return;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.scale(dpr, dpr);
-    const off = document.createElement("canvas"); off.width = W; off.height = H;
-    const o = off.getContext("2d"); if (!o) return;
-    const text = word.textContent || "";
-    let fs = Math.min(W * 0.24, H * 0.3);
-    const setF = () => { o.font = `700 ${fs}px "Space Grotesk", Arial, sans-serif`; };
-    setF(); while (o.measureText(text).width > W * 0.88 && fs > 8) { fs *= 0.95; setF(); }
-    o.textAlign = "center"; o.textBaseline = "middle"; o.fillStyle = "#fff"; o.fillText(text, W / 2, H * 0.44);
-    const data = o.getImageData(0, 0, W, H).data;
-    // the finest grid that stays under ~1800 dots, so the letters read clearly at any screen size
-    let step = 2, pts: [number, number][] = [];
-    for (;;) { pts = []; for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) if (data[(y * W + x) * 4 + 3] > 140) pts.push([x, y]); if (pts.length <= 1800 || step > 14) break; step++; }
-    P = pts.map(([tx, ty]) => ({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-30, 30), vy: rnd(-30, 30), tx, ty, th: rnd(0.02, 0.96), c: Math.random() < 0.78 ? 0 : 1, a: 1 }));
-    size = Math.max(1.4, step * 0.7);
-    built = true;
-    word.classList.add("gone");
-    g.ticker.add(tick);
-  };
-  const cols = getComputedStyle(el).getPropertyValue("--la").trim() || "#7ee8a2";
-  const tick = (_t: number, dms: number) => {
-    if (!ctx) return;
-    const dt = Math.min(0.05, dms / 1000); t += dt;
-    for (const p of P) {
-      if (boom) { p.vy += 60 * dt; p.a = Math.max(0, p.a - dt * 1.1); }
-      else if (prog >= p.th) { p.vx += ((p.tx - p.x) * 46 - p.vx * 9) * dt; p.vy += ((p.ty - p.y) * 46 - p.vy * 9) * dt; } // a spring pulls it to its place in the name
-      else { p.vx += Math.sin(t * 0.8 + p.th * 30) * 40 * dt; p.vy += Math.cos(t * 0.7 + p.th * 22) * 40 * dt; p.vx *= 0.985; p.vy *= 0.985; } // not loaded yet: it drifts
-      const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
-      if (!boom && d2 < 4900) { const f = (1 - d2 / 4900) * 1600 * dt, d = Math.sqrt(d2) || 1; p.vx += (dx / d) * f; p.vy += (dy / d) * f; }
-      p.x += p.vx * dt; p.y += p.vy * dt;
-      if (!boom) { if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1; }
-    }
-    ctx.clearRect(0, 0, W, H);
-    [cols, "#9fd8e6"].forEach((col, ci) => {
-      ctx.fillStyle = col;
-      for (const p of P) if (p.c === ci && p.a > 0) { ctx.globalAlpha = p.a; ctx.fillRect(p.x, p.y, size, size); }
-    });
-    ctx.globalAlpha = 1;
-  };
-  const move = (e: PointerEvent) => { mx = e.clientX; my = e.clientY; };
-  const leave = () => { mx = my = -1e4; };
-  if (cfg.particles.touch) { el.addEventListener("pointermove", move); el.addEventListener("pointerleave", leave); }
-  // the name is traced from its font, so wait for it (briefly)
-  const fontP = document.fonts ? Promise.race([document.fonts.load('700 40px "Space Grotesk"'), new Promise((r) => setTimeout(r, 900))]) : Promise.resolve();
-  fontP.then(build, build);
-  let lastV = -1;
+  const sub = $(el, ".lp-sub")!, pct = $(el, ".lp-pct")!, word = $(el, ".lp-word");
+  const eng = startParticles(el, { push: cfg.particles.touch });
+  let lastV = -1, subShown = false;
   return {
     progress(p) {
-      prog = p;
+      eng.progress(p);
       const v = Math.round(p * 100);
       if (v !== lastV) { lastV = v; pct.textContent = (p < 1 ? "GATHERING · " : "READY · ") + v + "%"; }
       if (p > 0.6 && !subShown) { subShown = true; g.to(sub, { opacity: 1, letterSpacing: "0.32em", duration: 1.2, ease: "power2.out" }); }
     },
     exit() {
+      // the name holds, lit and breathing, long enough to be read as finished, and only then blasts apart
+      if (!eng.ready && word) word.classList.add("show"); // the dots never arrived: show the plain name rather than nothing
       const x = g.timeline();
-      x.to($$(el, ".lp-pct, .lp-hint"), { opacity: 0, duration: 0.3 })
-        .call(() => {
-          if (!built) return;
-          boom = true;
-          for (const p of P) { const dx = p.x - W / 2, dy = p.y - H * 0.44, d = Math.hypot(dx, dy) || 1, s = rnd(260, 820); p.vx = (dx / d) * s; p.vy = (dy / d) * s - 80; }
-        }, undefined, "+=.35")
+      x.call(() => eng.hold())
+        .to($$(el, ".lp-pct, .lp-hint"), { opacity: 0, duration: 0.3 }, "<")
+        .call(() => eng.blast(), undefined, "+=.45")
         .to(sub, { opacity: 0, scale: 1.3, duration: 0.5, ease: "power2.in" }, "<")
         .to($(el, ".lp-bg"), { opacity: 0, duration: 1, ease: "power1.inOut" }, "<.15")
-        .to(el, { opacity: 0, duration: 0.4 }, "+=.35");
+        .to(el, { opacity: 0, duration: 0.45 }, "+=.4");
       return x;
     },
-    kill() { dead = true; g.ticker.remove(tick); el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); },
+    kill() { eng.stop(); },
   };
 }
 
@@ -305,7 +259,12 @@ export function startLaunch(root: HTMLElement, k: string, o: { gsap: G; cfg: Lau
   let ctl: Ctl = { progress() {}, exit: () => g.to({}, { duration: 0 }) };
   gx.add(() => { ctl = SCENES[k]({ el, g, cfg, names: o.names }); });
 
-  const t0 = performance.now(), minMs = cfg.minSec * 1000, maxMs = cfg.maxSec * 1000;
+  // The launch screen has covered the page since its very first frame, so its shortest and longest times are counted from the
+  // page's start, not from the moment these scripts arrived. React and GSAP can be many seconds late on a slow phone or a busy
+  // computer, and the screen then stayed for the longest wait on top of all that time: measured here, a local page sat on the
+  // launch screen for 24 to 30 seconds with the longest wait set to 12 (2026-12-18). `fake` is the dashboard's preview, whose
+  // pretend loading starts when Play is pressed.
+  const t0 = o.fake ? performance.now() : 0, minMs = cfg.minSec * 1000, maxMs = cfg.maxSec * 1000;
   let fontsOk = !document.fonts || document.fonts.status === "loaded", loadOk = document.readyState === "complete";
   document.fonts?.ready.then(() => { fontsOk = true; });
   const onLoad = () => { loadOk = true; };
@@ -319,7 +278,7 @@ export function startLaunch(root: HTMLElement, k: string, o: { gsap: G; cfg: Lau
     return Math.min(0.97, 0.12 * (document.readyState !== "loading" ? 1 : 0) + 0.14 * (fontsOk ? 1 : 0) + 0.3 * (loadOk ? 1 : 0) + 0.44 * wake);
   };
 
-  let shown = 0, last = t0, raf = 0, ready = false, leaving = false, dead = false;
+  let shown = 0, last = performance.now(), raf = 0, ready = false, leaving = false, dead = false;
   const loop = (now: number) => {
     raf = 0;
     if (dead || leaving) return;

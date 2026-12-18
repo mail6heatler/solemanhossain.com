@@ -69,7 +69,9 @@ function Rocket({ c, w, rocket }: { c: LaunchSettings["rocket"]; w: (s: string) 
 function Particles({ c, w }: { c: LaunchSettings["particles"]; w: (s: string) => string }) {
   return (
     <div className="lch-scene lch-particles">
-      <div className="lp-bg" /><div className="lp-word" style={{ ["--n" as string]: len(w(c.word)) }}>{w(c.word)}</div><canvas className="lp-cv" />
+      {/* .lp-dust is dots drawn by CSS alone from the very first frame; the canvas takes over as soon as launchParticles.ts
+          arrives and they fade out. The plain name is never shown: it is only the word the dots are traced from. */}
+      <div className="lp-bg" /><div className="lp-dust" /><div className="lp-word" style={{ ["--n" as string]: len(w(c.word)) }}>{w(c.word)}</div><canvas className="lp-cv" />
       <div className="lp-sub">{w(c.sub)}</div><div className="lp-pct">GATHERING · 0%</div>{c.touch && c.hint && <div className="lp-hint">{w(c.hint)}</div>}
     </div>
   );
@@ -179,6 +181,14 @@ export default function LaunchScreen({ cfg: first, names }: { cfg: LaunchSetting
     const h = document.documentElement, el = root.current, k = h.dataset.launch;
     if (!el || !k || !h.classList.contains("launching")) return;
     let stop = () => {}, dead = false;
+    // the dots start before GSAP, in their own small file, so the name is made of them from the start instead of after the
+    // animation library has arrived (the owner, 2026-12-18); GSAP then only plays the hold and the blast
+    if (k === "particles") {
+      const scene = el.querySelector<HTMLElement>(".lch-particles");
+      if (scene) import("./launchParticles")
+        .then((m) => { if (!dead) m.startParticles(scene, { push: cfg.particles.touch }); })
+        .catch(() => { scene.querySelector(".lp-word")?.classList.add("show"); }); // no dots: the plain name rather than nothing
+    }
     Promise.all([import("gsap"), import("./launchScenes")])
       .then(([g, m]) => { if (!dead) stop = m.startLaunch(el, k, { gsap: g.gsap, cfg, names: nm, fake: isStudio() }); })
       .catch(() => { h.classList.remove("launching", "launch-run"); h.removeAttribute("data-launch"); });
