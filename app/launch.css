@@ -122,7 +122,10 @@ html[data-launch="movie"] .lch-movie, html[data-launch="street"] .lch-street, ht
 /* dots from the very first frame, before any script: the canvas (launchParticles.ts) takes over as soon as its little file
    arrives and these fade out. Two layers, each of three dot sizes on a tile of its own and each moved by exactly one of its
    own tiles, so both loop seamlessly and the two together never read as one grid. Only `translate` moves. */
-.lp-dust { position: absolute; inset: -8%; opacity: .72; overflow: hidden; }
+/* it comes up out of the dark rather than appearing, and the canvas dots come up as it goes, so the start is one
+   soft crossfade (the owner, 2026-12-18: smooth from the launch screen's load onwards) */
+.lp-dust { position: absolute; inset: -8%; opacity: 0; overflow: hidden; animation: lp-dust-in .55s ease-out forwards; }
+@keyframes lp-dust-in { to { opacity: .72; } }
 .lp-dust::before, .lp-dust::after { content: ""; position: absolute; inset: -20%; }
 .lp-dust::before {
   background-image:
@@ -140,14 +143,17 @@ html[data-launch="movie"] .lch-movie, html[data-launch="street"] .lch-street, ht
   animation: lp-dust-b 31s linear infinite; }
 @keyframes lp-dust-a { to { translate: 137px -137px; } }
 @keyframes lp-dust-b { to { translate: -83px -83px; } }
-.lp-dust.gone { opacity: 0; transition: opacity .5s ease; }
+.lp-dust.gone { animation: lp-dust-out .55s ease forwards; }
+@keyframes lp-dust-out { to { opacity: 0; } }
 /* the plain name is never shown: it is only the word the dots are traced from (the owner's order, 2026-12-18: the dots
    first, then the name they make, then the blast). `show` is the one case where the dots never arrived at all; with
    scripts off the whole launch screen is hidden (the noscript rule in app/layout.tsx). */
 .lp-word { position: absolute; left: 0; right: 0; top: 44%; translate: 0 -50%; text-align: center; font: 700 min(22cqh, calc(88cqw / (var(--n, 8) * .66)))/1 "Space Grotesk", Arial, sans-serif; color: color-mix(in srgb, var(--la) 30%, transparent); visibility: hidden; }
 .lp-word.show { visibility: visible; animation: lp-glow 1.6s ease-in-out infinite alternate; }
 @keyframes lp-glow { to { opacity: .45; } }
-.lp-sub { position: absolute; left: 0; right: 0; top: 58%; padding-inline: 5cqw; text-wrap: balance; text-align: center; font: 600 max(12px, 3.4cqmin)/1 "Space Grotesk", system-ui, sans-serif; letter-spacing: .5em; text-transform: uppercase; color: var(--lsky); opacity: 0; }
+.lp-sub { position: absolute; left: 0; right: 0; top: 58%; padding-inline: 5cqw; text-wrap: balance; text-align: center; font: 600 max(12px, 3.4cqmin)/1 "Space Grotesk", system-ui, sans-serif; letter-spacing: .34em; text-transform: uppercase; color: var(--lsky); opacity: 0; scale: .93; }
+/* it used to grow its letter spacing, which lays the line out again on every frame while the site is loading */
+.lp-sub.in { opacity: 1; scale: 1; transition: opacity .9s ease, scale 1.2s cubic-bezier(.2, .8, .2, 1); }
 .lp-pct { position: absolute; left: 0; right: 0; bottom: calc(9cqh + env(safe-area-inset-bottom, 0px)); text-align: center; font: 600 max(11px, 2.2cqmin)/1 "JetBrains Mono", ui-monospace, monospace; color: #94a89c; letter-spacing: .2em; }
 .lp-hint { position: absolute; left: 0; right: 0; padding-inline: 18cqw 22cqw; bottom: calc(4.5cqh + env(safe-area-inset-bottom, 0px)); text-align: center; font: 500 max(10px, 1.9cqmin)/1 "Space Grotesk", system-ui, sans-serif; color: #5d7268; }
 

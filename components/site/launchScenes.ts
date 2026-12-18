@@ -124,7 +124,7 @@ function particles({ el, g, cfg }: Ctx): Ctl {
       eng.progress(p);
       const v = Math.round(p * 100);
       if (v !== lastV) { lastV = v; pct.textContent = (p < 1 ? "GATHERING · " : "READY · ") + v + "%"; }
-      if (p > 0.6 && !subShown) { subShown = true; g.to(sub, { opacity: 1, letterSpacing: "0.32em", duration: 1.2, ease: "power2.out" }); }
+      if (p > 0.6 && !subShown) { subShown = true; sub.classList.add("in"); } // CSS, so it costs the loading page nothing
     },
     exit() {
       // the name holds, lit and breathing, long enough to be read as finished, and only then blasts apart
@@ -133,7 +133,7 @@ function particles({ el, g, cfg }: Ctx): Ctl {
       x.call(() => eng.hold())
         .to($$(el, ".lp-pct, .lp-hint"), { opacity: 0, duration: 0.3 }, "<")
         .call(() => eng.blast(), undefined, "+=.45")
-        .to(sub, { opacity: 0, scale: 1.3, duration: 0.5, ease: "power2.in" }, "<")
+        .to(sub, { opacity: 0, scale: 1.25, duration: 0.5, ease: "power2.in" }, "<")
         .to($(el, ".lp-bg"), { opacity: 0, duration: 1, ease: "power1.inOut" }, "<.15")
         .to(el, { opacity: 0, duration: 0.45 }, "+=.4");
       return x;

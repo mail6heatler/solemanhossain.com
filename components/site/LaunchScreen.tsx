@@ -137,6 +137,26 @@ function Book({ c, w }: { c: LaunchSettings["book"]; w: (s: string) => string })
   );
 }
 
+/**
+ * The few lines that start the dots (public/launchdots.js) in the launch screen's very first moments: the canvas is handed
+ * to a worker, which floats the dots and builds the name at full speed while React, GSAP and the whole site load behind it.
+ * components/site/launchParticles.ts takes the worker over once the page's own scripts arrive. It only reads the page and
+ * hands over a canvas: it adds nothing to .site, which would break React's start-up. A browser without a worker canvas
+ * falls through to the engine on the page itself.
+ */
+const BOOT = `(function(){try{
+var h=document.documentElement;if(h.dataset.launch!=="particles")return;
+if(!window.Worker||!window.OffscreenCanvas||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
+var s=document.querySelector(".lch-particles"),cv=s&&s.querySelector(".lp-cv");if(!s||!cv||window.__lcDots)return;
+var c=getComputedStyle(s),w=new Worker("/launchdots.js"),o=cv.transferControlToOffscreen();
+var st={w:w,cv:cv,on:false};
+w.onmessage=function(e){if(e.data&&e.data.t==="on"){st.on=true;var d=s.querySelector(".lp-dust");if(d)d.classList.add("gone");}};
+w.postMessage({t:"init",canvas:o,w:innerWidth,h:innerHeight,dpr:Math.min(1.5,devicePixelRatio||1),
+word:((s.querySelector(".lp-word")||{}).textContent||"").trim(),font:"/fonts/space-grotesk-latin-1.woff2",
+cap:innerWidth<560?1200:innerWidth<1000?1900:2600,
+colA:(c.getPropertyValue("--la")||"").trim(),colB:(c.getPropertyValue("--lsky")||"").trim()},[o]);
+window.__lcDots=st;}catch(e){}})();`;
+
 export default function LaunchScreen({ cfg: first, names }: { cfg: LaunchSettings; names: LaunchNames }) {
   const [cfg, setCfg] = useState(first);
   const [run, setRun] = useState(0);
@@ -181,8 +201,8 @@ export default function LaunchScreen({ cfg: first, names }: { cfg: LaunchSetting
     const h = document.documentElement, el = root.current, k = h.dataset.launch;
     if (!el || !k || !h.classList.contains("launching")) return;
     let stop = () => {}, dead = false;
-    // the dots start before GSAP, in their own small file, so the name is made of them from the start instead of after the
-    // animation library has arrived (the owner, 2026-12-18); GSAP then only plays the hold and the blast
+    // BOOT above has usually started the dots already; this takes over, and starts them where it could not (the dashboard's
+    // preview, or a browser without a worker canvas), still before GSAP has arrived
     if (k === "particles") {
       const scene = el.querySelector<HTMLElement>(".lch-particles");
       if (scene) import("./launchParticles")
@@ -207,6 +227,8 @@ export default function LaunchScreen({ cfg: first, names }: { cfg: LaunchSetting
         {keys.includes("book") && <Book c={cfg.book} w={w} />}
         <div className="lch-scene lch-calm"><div className="lq-wrap"><b style={{ ["--n" as string]: len(names.nick) }}>{names.nick}</b><span>Life Chronicle</span><div className="lq-bar"><i /></div></div></div>
       </div>
+      {/* starts the dots before React: see BOOT */}
+      <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BOOT }} />
       <div className="lch-ui">
         {cfg.skip && <button type="button" className="lch-skip">{cfg.skipLabel}</button>}
         <button type="button" className="lch-enter" hidden>{cfg.enterLabel}</button>
