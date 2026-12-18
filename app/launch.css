@@ -20,8 +20,11 @@ html.launching:not(.launch-run) body::before { content: ""; position: fixed; ins
 html[data-launch="gate"] .lch-gate, html[data-launch="rocket"] .lch-rocket, html[data-launch="particles"] .lch-particles,
 html[data-launch="movie"] .lch-movie, html[data-launch="street"] .lch-street, html[data-launch="book"] .lch-book, html[data-launch="calm"] .lch-calm { display: block; }
 .lch-ui { position: absolute; inset: 0; z-index: 60; pointer-events: none; }
-.lch-skip { pointer-events: auto; position: absolute; right: calc(3cqmin + env(safe-area-inset-right, 0px)); bottom: calc(3cqmin + env(safe-area-inset-bottom, 0px)); font: 600 max(12px, 2cqmin)/1 "Space Grotesk", system-ui, sans-serif; padding: .75em 1.15em; border-radius: 99px; background: rgba(5, 8, 7, .55); color: #fff; border: 1px solid rgba(255, 255, 255, .32); cursor: pointer; }
-.lch-skip:hover { background: rgba(5, 8, 7, .82); }
+/* it is only there once the scripts can act on it, so it eases in rather than appearing: a white-edged box popping up
+   at the bottom read as a flicker (the owner, 2026-12-18). Quieter, too, so it never pulls the eye off the middle. */
+.lch-skip { pointer-events: auto; position: absolute; right: calc(3cqmin + env(safe-area-inset-right, 0px)); bottom: calc(3cqmin + env(safe-area-inset-bottom, 0px)); font: 600 max(12px, 2cqmin)/1 "Space Grotesk", system-ui, sans-serif; padding: .75em 1.15em; border-radius: 99px; background: rgba(5, 8, 7, .45); color: rgba(255, 255, 255, .62); border: 1px solid rgba(255, 255, 255, .14); cursor: pointer; opacity: 0; translate: 0 .5em; transition: opacity .5s ease, translate .5s ease, color .2s ease, background .2s ease; }
+.lch-skip.in { opacity: 1; translate: 0 0; }
+.lch-skip:hover { background: rgba(5, 8, 7, .82); color: #fff; }
 .lch-enter { pointer-events: auto; position: absolute; left: 50%; bottom: calc(8cqh + env(safe-area-inset-bottom, 0px)); translate: -50% 0; font: 800 max(14px, 2.8cqmin)/1 "Syne", "Arial Black", sans-serif; letter-spacing: .02em; padding: .95em 1.7em; border-radius: 99px; background: var(--la); color: var(--la-ink); border: 0; cursor: pointer; box-shadow: 0 0 0 .5cqmin color-mix(in srgb, var(--la) 25%, transparent), 0 0 5cqmin color-mix(in srgb, var(--la) 55%, transparent); }
 .lch-enter.pulse { animation: lch-pulse 1.4s ease-in-out infinite; }
 @keyframes lch-pulse { 50% { scale: 1.06; } }
@@ -122,29 +125,6 @@ html[data-launch="movie"] .lch-movie, html[data-launch="street"] .lch-street, ht
 /* dots from the very first frame, before any script: the canvas (launchParticles.ts) takes over as soon as its little file
    arrives and these fade out. Two layers, each of three dot sizes on a tile of its own and each moved by exactly one of its
    own tiles, so both loop seamlessly and the two together never read as one grid. Only `translate` moves. */
-/* it comes up out of the dark rather than appearing, and the canvas dots come up as it goes, so the start is one
-   soft crossfade (the owner, 2026-12-18: smooth from the launch screen's load onwards) */
-.lp-dust { position: absolute; inset: -8%; opacity: 0; overflow: hidden; animation: lp-dust-in .55s ease-out forwards; }
-@keyframes lp-dust-in { to { opacity: .72; } }
-.lp-dust::before, .lp-dust::after { content: ""; position: absolute; inset: -20%; }
-.lp-dust::before {
-  background-image:
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--la) 70%, transparent) 0 1.4px, transparent 1.9px),
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--lsky) 55%, transparent) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--la) 34%, transparent) 0 .8px, transparent 1.3px);
-  background-size: 137px 137px; background-position: 0 0, 71px 23px, 19px 96px;
-  animation: lp-dust-a 19s linear infinite; }
-.lp-dust::after {
-  background-image:
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--la) 46%, transparent) 0 1.1px, transparent 1.6px),
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--lsky) 34%, transparent) 0 .8px, transparent 1.2px),
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--la) 24%, transparent) 0 .7px, transparent 1.1px);
-  background-size: 83px 83px; background-position: 11px 0, 47px 61px, 68px 29px;
-  animation: lp-dust-b 31s linear infinite; }
-@keyframes lp-dust-a { to { translate: 137px -137px; } }
-@keyframes lp-dust-b { to { translate: -83px -83px; } }
-.lp-dust.gone { animation: lp-dust-out .55s ease forwards; }
-@keyframes lp-dust-out { to { opacity: 0; } }
 /* the plain name is never shown: it is only the word the dots are traced from (the owner's order, 2026-12-18: the dots
    first, then the name they make, then the blast). `show` is the one case where the dots never arrived at all; with
    scripts off the whole launch screen is hidden (the noscript rule in app/layout.tsx). */
@@ -265,5 +245,3 @@ html[data-launch="movie"] .lch-movie, html[data-launch="street"] .lch-street, ht
 
 /* the opening has started: the CSS intros stop where they ended, and GSAP moves things from here */
 .lch-scene.x :is(.lg-print, .lg-flap span, .lr-moon, .lr-mini, .lr-bub, .lm-prod, .lm-leader, .lm-load, .ls-sign, .ls-bub, .lk-drop) { animation: none; }
-/* its own rule: :is() silently drops a pseudo-element */
-.lch-scene.x .lp-dust::before, .lch-scene.x .lp-dust::after { animation: none; }

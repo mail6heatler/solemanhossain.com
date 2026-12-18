@@ -69,9 +69,10 @@ function Rocket({ c, w, rocket }: { c: LaunchSettings["rocket"]; w: (s: string) 
 function Particles({ c, w }: { c: LaunchSettings["particles"]; w: (s: string) => string }) {
   return (
     <div className="lch-scene lch-particles">
-      {/* .lp-dust is dots drawn by CSS alone from the very first frame; the canvas takes over as soon as launchParticles.ts
-          arrives and they fade out. The plain name is never shown: it is only the word the dots are traced from. */}
-      <div className="lp-bg" /><div className="lp-dust" /><div className="lp-word" style={{ ["--n" as string]: len(w(c.word)) }}>{w(c.word)}</div><canvas className="lp-cv" />
+      {/* The dots are the canvas alone (the worker draws them). There used to be a field of dots drawn by CSS underneath
+          while it started, and the two together read as two different states (the owner, 2026-12-18). The plain name is
+          never shown: it is only the word the dots are traced from. */}
+      <div className="lp-bg" /><div className="lp-word" style={{ ["--n" as string]: len(w(c.word)) }}>{w(c.word)}</div><canvas className="lp-cv" />
       <div className="lp-sub">{w(c.sub)}</div><div className="lp-pct">GATHERING · 0%</div>{c.touch && c.hint && <div className="lp-hint">{w(c.hint)}</div>}
     </div>
   );
@@ -148,9 +149,9 @@ const BOOT = `(function(){try{
 var h=document.documentElement;if(h.dataset.launch!=="particles")return;
 if(!window.Worker||!window.OffscreenCanvas||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
 var s=document.querySelector(".lch-particles"),cv=s&&s.querySelector(".lp-cv");if(!s||!cv||window.__lcDots)return;
-var c=getComputedStyle(s),w=new Worker("/launchdots.js"),o=cv.transferControlToOffscreen();
-var st={w:w,cv:cv,on:false};
-w.onmessage=function(e){if(e.data&&e.data.t==="on"){st.on=true;var d=s.querySelector(".lp-dust");if(d)d.classList.add("gone");}};
+var c=getComputedStyle(s),w=window.__lcW||new Worker("/launchdots.js"),o=cv.transferControlToOffscreen();
+window.__lcW=null;var st={w:w,cv:cv,on:false};
+w.onmessage=function(e){if(e.data&&e.data.t==="on")st.on=true;};
 w.postMessage({t:"init",canvas:o,w:innerWidth,h:innerHeight,dpr:Math.min(1.5,devicePixelRatio||1),
 word:((s.querySelector(".lp-word")||{}).textContent||"").trim(),font:"/fonts/space-grotesk-latin-1.woff2",
 cap:innerWidth<560?1200:innerWidth<1000?1900:2600,

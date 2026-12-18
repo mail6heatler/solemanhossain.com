@@ -28,7 +28,7 @@ export type Particles = {
 
 /** what the page's few lines leave behind for this file (LaunchScreen.tsx) */
 type Boot = { w: Worker; cv: HTMLCanvasElement; on: boolean };
-declare global { interface Window { __lcDots?: Boot } }
+declare global { interface Window { __lcDots?: Boot; __lcW?: Worker | null } }
 
 /** the copy already running on a scene: launchScenes.ts starts later, with GSAP, and is handed this one */
 const live = new WeakMap<HTMLElement, Particles>();
@@ -64,7 +64,8 @@ export function startParticles(el: HTMLElement, o: { push: boolean } = { push: t
   if (cv && boot && boot.cv === cv) { delete window.__lcDots; api = fromWorker(boot.w, el, o.push, boot.on); }
   else if (cv && canWork()) {
     try {
-      const w = new Worker(WORKER);
+      const w = (window.__lcW as Worker | null) || new Worker(WORKER);
+      window.__lcW = null;
       const msg = initMsg(el, cv);
       w.postMessage(msg, [msg.canvas]);
       api = fromWorker(w, el, o.push, false);
@@ -78,9 +79,7 @@ export function startParticles(el: HTMLElement, o: { push: boolean } = { push: t
 /** the worker's dots, driven by messages */
 function fromWorker(w: Worker, el: HTMLElement, push: boolean, on: boolean): Particles {
   let ready = on, dead = false, lastP = -1, lastMouse = 0;
-  const dust = () => el.querySelector(".lp-dust")?.classList.add("gone");
-  if (on) dust();
-  w.onmessage = (e: MessageEvent) => { if (e.data && e.data.t === "on") { ready = true; dust(); } };
+  w.onmessage = (e: MessageEvent) => { if (e.data && e.data.t === "on") ready = true; };
   const move = (e: PointerEvent) => {
     const now = e.timeStamp || performance.now();
     if (now - lastMouse < 16) return;
@@ -113,7 +112,6 @@ function lighten(hex: string, k: number) {
 function local(el: HTMLElement, o: { push: boolean }): Particles {
   const cv = el.querySelector<HTMLCanvasElement>(".lp-cv");
   const word = el.querySelector<HTMLElement>(".lp-word");
-  const dust = el.querySelector<HTMLElement>(".lp-dust");
   const ctx = cv ? cv.getContext("2d") : null;
   const W = el.clientWidth || window.innerWidth, H = el.clientHeight || window.innerHeight;
   const dpr = Math.min(1.5, window.devicePixelRatio || 1);
@@ -166,7 +164,6 @@ function local(el: HTMLElement, o: { push: boolean }): Particles {
     }
     size = Math.max(1, Math.min(10, Math.round(gap * 0.86)));
     ready = true;
-    if (dust) dust.classList.add("gone");
     last = performance.now();
     raf = requestAnimationFrame(loop);
   };

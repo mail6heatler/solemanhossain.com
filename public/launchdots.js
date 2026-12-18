@@ -126,7 +126,7 @@ function step(now) {
   if (!running) return;
   var dt = Math.min(0.05, (now - last) / 1000) || 0.016;
   last = now; t += dt;
-  if (intro < 1) intro = Math.min(1, intro + dt * 1.7); // the dots come up out of the dark instead of appearing
+  if (intro < 1) intro = Math.min(1, intro + dt * 2.2); // the dots come up out of the dark instead of appearing
   // what the page has loaded arrives in jumps whenever the main thread is busy; it is eased here, so the gathering
   // is never jerky however late or lumpy the messages are
   prog += (want - prog) * (1 - Math.exp(-dt * 3.6));

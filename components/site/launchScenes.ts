@@ -254,7 +254,9 @@ export function startLaunch(root: HTMLElement, k: string, o: { gsap: G; cfg: Lau
   if (!h.classList.contains("launching") || !el || !SCENES[k]) { h.classList.remove("launching"); h.removeAttribute("data-launch"); return () => {}; }
   h.classList.add("launch-run");
   const skipB = $<HTMLButtonElement>(root, ".lch-skip"), enterB = $<HTMLButtonElement>(root, ".lch-enter");
-  if (skipB) skipB.hidden = false;
+  // it eases in (CSS, .in) rather than appearing: it can only be there once these scripts have loaded, and popping up at
+  // the bottom read as a white box flickering (the owner, 2026-12-18)
+  if (skipB) { skipB.hidden = false; requestAnimationFrame(() => skipB.classList.add("in")); }
   const gx = g.context(() => {}, root);
   let ctl: Ctl = { progress() {}, exit: () => g.to({}, { duration: 0 }) };
   gx.add(() => { ctl = SCENES[k]({ el, g, cfg, names: o.names }); });
@@ -305,7 +307,7 @@ export function startLaunch(root: HTMLElement, k: string, o: { gsap: G; cfg: Lau
     if (dead || leaving) return;
     leaving = true;
     cancelAnimationFrame(raf);
-    if (skipB) skipB.hidden = true;
+    if (skipB) skipB.classList.remove("in"); // it fades out with the screen instead of blinking away
     if (enterB) { enterB.hidden = true; enterB.classList.remove("pulse"); }
     el.classList.add("x"); // the CSS intros stop, so GSAP owns what moves from here
     exitTl = fast ? g.to(el, { opacity: 0, duration: 0.35, ease: "none" }) : ctl.exit();

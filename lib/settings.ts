@@ -509,7 +509,11 @@ export function skinScript(s: Pick<SiteSettings, "defaultTheme" | "themeSwitch" 
     `try{var ld=localStorage.getItem("lc_launch_d");seen=L.f==="visit"?!!sessionStorage.getItem("lc_launch"):L.f==="day"?ld===new Date().toDateString():!!ld}catch(e){}` +
     `if(force||(L.on&&!seen&&!h.classList.contains("gate-m")&&!h.classList.contains("gate-p")&&!lu.get("demo")&&!lu.get("theme")&&!lu.get("mz")&&window.self===window.top&&(L.w==="any"||location.pathname==="/")&&(L.ph||!matchMedia("(max-width: 760px)").matches))){` +
     `var lk=force&&lf!=="random"?lf:L.d;if(lk==="random"){var pl=L.pool.length?L.pool:L.ks;lk=pl[Math.floor(Math.random()*pl.length)]}if(matchMedia("(prefers-reduced-motion: reduce)").matches)lk="calm";` +
-    `h.setAttribute("data-launch",lk);h.classList.add("launching","intro-skip");if(!force)try{sessionStorage.setItem("lc_launch","1");localStorage.setItem("lc_launch_d",new Date().toDateString())}catch(e){}` +
+    `h.setAttribute("data-launch",lk);h.classList.add("launching","intro-skip");` +
+    // the dots' worker (public/launchdots.js) is started here, before the page has even been read, so the dots are on
+    // screen almost at once; the page hands it the canvas as soon as there is one (BOOT in LaunchScreen.tsx)
+    `if(lk==="particles"&&window.Worker&&window.OffscreenCanvas)try{window.__lcW=new Worker("/launchdots.js");setTimeout(function(){try{if(window.__lcW){window.__lcW.terminate();window.__lcW=null}}catch(e){}},10000)}catch(e){}` +
+    `if(!force)try{sessionStorage.setItem("lc_launch","1");localStorage.setItem("lc_launch_d",new Date().toDateString())}catch(e){}` +
     `setTimeout(function(){if(!h.classList.contains("launch-run")){h.classList.remove("launching");h.removeAttribute("data-launch")}},(L.max+6)*1000)}}}catch(e){}` +
     // the opening curtain plays once per session, and never over a preview link or a jump to a section
     `try{var u=new URLSearchParams(location.search),dm=u.get("demo");if(sessionStorage.getItem("lc_intro")||location.hash||u.get("theme")||(dm&&dm!=="intro"))h.classList.add("intro-skip");else if(location.pathname==="/")sessionStorage.setItem("lc_intro","1")}catch(e){h.classList.add("intro-skip")}` +
