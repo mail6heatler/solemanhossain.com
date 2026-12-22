@@ -18,6 +18,13 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
+## Achievement wall: Mini Shourobh as the ID photo (2026-12-22, live, waiting for the owner's look)
+
+- The owner: "remove the pic from tk group and nsu rfid card", a cartoon or animation suiting both by default, replaced by a picture uploaded in the dashboard. They said go on the plan: Mini Shourobh as an ID photo.
+- `AwardToon.tsx`: his head from his settings (`headParts`, split out of `headSvg` in `mascotPeek.ts`), a navy blazer and tie on staff cards, a hoodie with backpack straps on student cards; under `awardfx` he has his photo taken when the spotlight reaches the card (dip, flash, blink). It replaces the initials on every staff or student card with no picture and no Staff card photo.
+- One-time step 'g6-toon-photos' took off only the Data Officer portrait (entry 9) and the NSU student portrait (entry 79). In the plan I'd called the student card's photo "the campus photo"; the campus photo is on the Research Assistant card (13), a faded RFID staff card at NSU, which keeps it. Ask the owner whether that card should get the cartoon too.
+- The two photos are still in Blob storage (Settings → Tools → unused uploads lists them).
+
 ## Achievement wall: pictures whole, nothing over them; LinkedIn in the footer (2026-12-22, live, waiting for the owner's look)
 
 - The owner: "some card have cutted photo, in some places text are over pictures, the pictures should perfectly adjust". Measured on the live wall: every picture was as tall as its own shape and its holder cut it (a general card rule beat the wall's), stamps lay on photos and certificate titles on the certificate. Now each picture is shown whole over a blurred copy of itself, gets more of the card, and stamps and titles sit beside or under it (see "Achievement wall" in CLAUDE.md). Checked at 1366×768 and 390×844 on a local copy of the wall with the buttons panel hidden, as live.

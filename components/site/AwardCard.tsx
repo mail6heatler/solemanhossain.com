@@ -4,17 +4,20 @@ import Markdown from "./Markdown";
 import PollCard from "./PollCard";
 import { Cover, MediaBadges } from "./Media";
 import { AwardFrame, awardView, type AwardBody } from "./AwardFrame";
+import AwardToon from "./AwardToon";
+import type { MascotSettings } from "@/lib/mascot";
 import { Box, CardLink, LinkButtons, Meta, partFn, type PartAttrs, type PartFn } from "./cardParts";
 
 /**
  * One G6 achievement on the wall: the whole card is the thing itself (AwardFrame.tsx): a staff card, a certificate, a front page, a card mended in
  * gold or a star on the red carpet. The homepage row draws it and so does the dashboard's live editor, which is why it's a file of its own.
- * A staff or student card's photo is its picture or the card's own (items.card.face), and without either its initials: never the hero photo (the owner, 2026-12-22). With `edit`, each part carries its name (`data-part`)
+ * A staff or student card's photo is its picture or the card's own (items.card.face), and without either Mini Shourobh drawn as an ID photo (AwardToon.tsx):
+ * never the hero photo (the owner, 2026-12-22). With `edit`, each part carries its name (`data-part`)
  * for the editor's labels, nothing on it leads anywhere and a poll stands still.
  */
 export default function AwardCard({ it, l, index, count, code, fallback, owner, href, vt, zoom, confetti = false, edit, foot, bar }: {
   it: Item; l: Look; index: number; count: number; code: string; fallback: string; href: string;
-  /** who the certificates name, the paper's name and the hero photo, from the site's settings */ owner: { fullName: string; nickname: string; avatar: string; initials: string };
+  /** who the certificates name, the paper's name and the hero photo, from the site's settings; `mascot` draws the ID photos' cartoon */ owner: { fullName: string; nickname: string; avatar: string; initials: string; mascot?: MascotSettings };
   vt?: React.CSSProperties; zoom?: React.ReactNode; confetti?: boolean; edit?: boolean;
   /** the reaction bar, given the size and place of the bar and of the comment box */ foot?: (a: { bar: PartAttrs; talk: PartAttrs }) => React.ReactNode;
   /** the sticker buttons (StickerBar.tsx), which bring their own Open button; given the card's part function, so each button and the strip can be sized */ bar?: (p: PartFn) => React.ReactNode;
@@ -22,6 +25,8 @@ export default function AwardCard({ it, l, index, count, code, fallback, owner, 
   const p: PartFn = partFn(edit, it.card.parts);
   const first = !l.hide("pic") ? it.media.find((m) => m.type !== "audio") : undefined;
   const v = awardView(it, { fallback, index, code, hideSubtitle: l.hide("subtitle"), hideDate: l.hide("date"), hasPic: !!first, owner: owner.fullName, nickname: owner.nickname, avatar: it.card.face, initials: owner.initials }); // never the website's photo (the owner, 2026-12-22): the card's own, else its initials
+  const idCard = v.look === "id" || v.look === "plate" || v.look === "student";
+  const toon = idCard && !first && !v.avatar && owner.mascot ? <AwardToon m={owner.mascot} kind={v.look === "student" ? "student" : "office"} u={`aw${it.id}`} /> : undefined;
   const picture = first ? <div className="pic-box" {...p("pic")}><div className="ph has-pic"><Cover m={first} style={vt} /><MediaBadges media={it.media} /></div>{zoom}</div> : null;
   const poll = edit
     ? <div className="poll" {...p("poll")}>{it.poll_options.map((o, i) => <button key={i} type="button" className="poll-opt" tabIndex={-1}><span className="lbl"><span>{o}</span></span></button>)}<div className="poll-foot">Tap an option to vote and see results</div></div>
@@ -47,7 +52,7 @@ export default function AwardCard({ it, l, index, count, code, fallback, owner, 
   return (
     <div className={`tkt-cell aw-cell${index === 0 ? " first" : ""}${index === count - 1 ? " last" : ""}${l.className}`} style={l.style}>
       <div className={`trip tkt aw on-${v.look}`} style={l.style}>
-        <AwardFrame view={v} link={edit ? undefined : <a className="tkt-link" href={href} tabIndex={-1} aria-hidden />} picture={picture} body={body} p={p}
+        <AwardFrame view={v} link={edit ? undefined : <a className="tkt-link" href={href} tabIndex={-1} aria-hidden />} picture={picture} body={body} p={p} toon={toon}
           back={first && (first.type === "image" || (first.type === "pdf" && first.thumb)) ? <Cover m={first} className="arf-fill" /> : undefined} />
       </div>
     </div>

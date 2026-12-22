@@ -110,7 +110,8 @@ export type AwardBody = (parts: {
   inBody?: React.ReactNode;
 }) => React.ReactNode;
 
-export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: { view: AwardView; link?: React.ReactNode; picture?: React.ReactNode; /** a blurred copy of the picture, behind a photo shown whole */ back?: React.ReactNode; body: AwardBody;
+export function AwardFrame({ view: v, link, picture, back, toon, body, p = noPart }: { view: AwardView; link?: React.ReactNode; picture?: React.ReactNode; /** a blurred copy of the picture, behind a photo shown whole */ back?: React.ReactNode;
+  /** a staff or student card's photo when it has none of its own: Mini Shourobh drawn as an ID photo (AwardToon.tsx); the initials without it */ toon?: React.ReactNode; body: AwardBody;
   /** names each part for the dashboard's labels, and gives it the size the owner dragged it to */ p?: PartFn }) {
   const isJob = v.look === "id" || v.look === "plate";
   /* every photo is shown whole, never cut, over a blurred copy of itself that fills what its shape leaves, so nothing is empty and nothing lies over it
@@ -133,7 +134,7 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <span className="arf-back" aria-hidden="true">{picture ? back : v.avatar ? <img className="arf-fill" src={v.avatar} alt="" loading="lazy" /> : null}</span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {picture ?? (v.avatar ? <img className="arf-own" src={v.avatar} alt="" loading="lazy" /> : <span className="arf-ini" aria-hidden="true">{v.initials}</span>)}
+              {picture ?? (v.avatar ? <img className="arf-own" src={v.avatar} alt="" loading="lazy" /> : toon ?? <span className="arf-ini" aria-hidden="true">{v.initials}</span>)}
             </div>
             <div className="arf-who">
               <span className="aw-lab">Position</span>
@@ -171,7 +172,7 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {behind ?? (!picture && v.avatar ? <span className="aw-back" aria-hidden="true"><img className="arf-fill" src={v.avatar} alt="" loading="lazy" /></span> : null)}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {picture ?? (v.avatar ? <img className="aid-own" src={v.avatar} alt="" loading="lazy" /> : <span className="aid-ini" aria-hidden="true">{v.initials}</span>)}
+                {picture ?? (v.avatar ? <img className="aid-own" src={v.avatar} alt="" loading="lazy" /> : toon ?? <span className="aid-ini" aria-hidden="true">{v.initials}</span>)}
               </div>
               <b className="aid-name" {...p("owner")}>{v.owner}</b>
               <h3 {...p("title")}>{v.heading}</h3>

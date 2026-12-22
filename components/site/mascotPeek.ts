@@ -25,6 +25,12 @@ const palm = (x: number, y: number, cls: string) => `<g class="${cls}"><circle c
  * `hands` adds his two hands pressed against the glass below his chin (locked in the tarot card).
  */
 export function headSvg(m: MascotSettings, u: string, viewBox: string, o: { shocked?: boolean; hands?: boolean } = {}): string {
+  const h = headParts(m, u, o);
+  return `<svg class="mz-svg" viewBox="${viewBox}" aria-hidden="true" focusable="false"><defs>${h.defs}</defs>${h.shapes}</svg>`;
+}
+
+/** His head's drawing without its `<svg>`: what goes in `<defs>` and the shapes, for a drawing that adds more around him (the Achievement wall's ID photos, AwardToon.tsx) */
+export function headParts(m: MascotSettings, u: string, o: { shocked?: boolean; hands?: boolean } = {}): { defs: string; shapes: string } {
   const w = wearOf(m), hat = w.hat !== "none" ? hatSvg(w.hat, m.hair) : { svg: "", clipY: null as number | null };
   const clip = hat.clipY != null ? ` clip-path="url(#mzHc-${u})"` : ""; // under a hat his hair stops at the band, as on him
   const curls = (list: C3) => `<g${clip}>${circles(list, "zhro")}${circles(list, "zhr")}${curlHi(list)}</g>`;
@@ -35,9 +41,10 @@ export function headSvg(m: MascotSettings, u: string, viewBox: string, o: { shoc
     : m.beard === "stubble" ? `<path class="zstub" d="${JAW}"/><path class="zstub" d="${LIP}"/>` : "";
   const mouth = o.shocked ? `<ellipse class="zo" cx="120" cy="134" rx="6.5" ry="8" fill="#5c1f1b"/>` : `<path class="zln" d="M108,130 Q120,139 132,130"/>`;
   const brows = o.shocked ? `<path class="zbrow" d="M92,80 Q102,73 113,78"/><path class="zbrow" d="M127,78 Q138,73 148,80"/>` : `<path class="zbrow" d="M92,86 Q102,79 113,84"/><path class="zbrow" d="M127,84 Q138,79 148,86"/>`;
-  return `<svg class="mz-svg" viewBox="${viewBox}" aria-hidden="true" focusable="false"><defs>
+  const defs = `
 <radialGradient id="mzSkinHi-${u}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<clipPath id="mzHc-${u}" clipPathUnits="userSpaceOnUse"><rect x="-60" y="${hat.clipY ?? -400}" width="360" height="420"/></clipPath></defs>
+<clipPath id="mzHc-${u}" clipPathUnits="userSpaceOnUse"><rect x="-60" y="${hat.clipY ?? -400}" width="360" height="420"/></clipPath>`;
+  const shapes = `
 ${m.hair === "curly" ? curls(CURL_BACK) : ""}
 <ellipse class="zo zsk" cx="76" cy="103" rx="8.5" ry="11.5"/><ellipse class="zo zsk" cx="164" cy="103" rx="8.5" ry="11.5"/>
 <path class="zo zsk" d="M120,52 C151,52 165,74 164,101 C163,130 145,149 120,149 C95,149 77,130 76,101 C75,74 89,52 120,52 Z"/>
@@ -48,7 +55,8 @@ ${mouth}
 <path d="M119,103 C116,111 114,115 119,117 C122,118 125,116 126,114" fill="none" stroke="rgba(90,35,15,.5)" stroke-width="2.2" stroke-linecap="round"/>
 <g transform="translate(103 100)"><g class="mz-pk-eye lc-rest">${EYE}</g></g><g transform="translate(137 100)"><g class="mz-pk-eye lc-rest">${EYE}</g></g>
 ${brows}
-${front}${hat.svg}${w.glasses !== "none" ? glassesSvg(w.glasses, u) : ""}${o.hands ? palm(86, 186, "mz-tc-hl") + palm(154, 186, "mz-tc-hr") : ""}</svg>`;
+${front}${hat.svg}${w.glasses !== "none" ? glassesSvg(w.glasses, u) : ""}${o.hands ? palm(86, 186, "mz-tc-hl") + palm(154, 186, "mz-tc-hr") : ""}`;
+  return { defs, shapes };
 }
 
 const SUN = `<svg class="mz-tc-sun" viewBox="-12 -12 24 24" aria-hidden="true" focusable="false"><circle r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M0 -7 V-10.5" transform="rotate(${a})"/>`).join("")}</g></svg>`;

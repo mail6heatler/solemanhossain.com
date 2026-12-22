@@ -377,6 +377,16 @@ export const SCHEMA = [
    final AS (SELECT CASE WHEN EXISTS (SELECT 1 FROM jsonb_array_elements(fixed.a) AS x(e) WHERE lower(e ->> 'label') = 'linkedin' OR e ->> 'icon' = 'brand-linkedin' OR e ->> 'url' ILIKE '%linkedin.com%')
        THEN fixed.a ELSE fixed.a || '[{"label": "LinkedIn", "url": "https://www.linkedin.com/in/solemanhossain", "icon": "brand-linkedin"}]'::jsonb END AS a FROM fixed)
    UPDATE settings SET data = jsonb_set(data::jsonb, '{socials}', (SELECT a FROM final))::text WHERE id = 1 AND EXISTS (SELECT 1 FROM final)`,
+  // 2026-12-22, the owner: "remove the pic from tk group and nsu rfid card", with a cartoon in their place (AwardToon.tsx) until they upload one:
+  // the Data Officer's portrait (9) and the NSU student card's (79); the Research Assistant card keeps its campus photo.
+  // Only the two pictures added this morning come off; anything else on those entries, or a picture they've put there since, stays.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g6-toon-photos') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE items i SET media = (SELECT COALESCE(jsonb_agg(e ORDER BY o), '[]'::jsonb) FROM jsonb_array_elements(i.media::jsonb) WITH ORDINALITY AS t(e, o) WHERE (e ->> 'url') IS DISTINCT FROM v.url)::text
+   FROM (VALUES
+     (9, 'https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/portrait-data-officer-uTwoEeo9AXYYHi6B0IU7ZCR089EmC5.jpg'),
+     (79, 'https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/portrait-nsu-student-Etb11rlukGCwWJCunjZGuWsNXBCIm1.jpg')
+   ) AS v(id, url)
+   WHERE i.id = v.id AND EXISTS (SELECT 1 FROM first) AND i.media LIKE '[%' AND strpos(i.media, v.url) > 0 AND i.section_id IN (SELECT id FROM sections WHERE slug = 'growth')`,
 ];
 
 type SeedItem = {

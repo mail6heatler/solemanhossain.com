@@ -403,7 +403,7 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
 
   // achievements on a wall: each entry is the object its subsection names, and a spotlight travels along and wakes the one it reaches
   if (L === "awards") {
-    const owner = { fullName: settings.fullName, nickname: settings.nickname, avatar: settings.avatarUrl, initials: settings.initials };
+    const owner = { fullName: settings.fullName, nickname: settings.nickname, avatar: settings.avatarUrl, initials: settings.initials, mascot: settings.mascot };
     const cells = items.map((it, i) => (
       <AwardCard key={it.id} it={it} l={lookFor(it)} index={i} count={items.length} code={section.code} fallback={section.nav_label || section.title} owner={owner} href={href(section, it)}
         vt={vt(it.id)} zoom={zoom(it)} confetti={fx.confetti} bar={(p) => <StickerBar id={it.id} href={href(section, it)} label={it.title} talk={it.talk} parts={stickerParts(p)} reactions={fx.reactions} />} />
