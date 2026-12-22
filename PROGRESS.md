@@ -18,6 +18,11 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
+## Packages updated, security warnings fixed (2026-12-22, live)
+
+- The owner asked to "update everything if there is left any". Every package moved to its newest version within its current major (Next.js 16.4.6 to 16.5.3, which settles the Next.js security upgrade left open in November; jose, postgres, Vercel Blob, PGlite 0.5.17 and others), and `npm audit fix` cleared the three warnings (cross-spawn, dompurify, semver): 0 left. Not done, because a new major can break things: PGlite 0.6, Vercel Blob 3, html-to-image 2, qrcode-generator 2, TypeScript 7, three 0.188. Build passed with a fresh scratch `PGLITE_DIR` (the old `.data/pglite` still aborts).
+- Next on the owner's side: they want the Achievement wall (G6) filled from their LinkedIn profile, sent as LinkedIn's Save to PDF; plan is a preview of every card first, nothing added without their yes.
+
 ## Nothing in the dashboard saves by itself (2026-12-05, live, waiting for the owner's look)
 
 - The owner kept the Deleted box but said it saved by itself: "nothing should be autosaved it has to be by me. fix the whole dashboard about it".
