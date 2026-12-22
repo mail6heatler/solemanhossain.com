@@ -465,6 +465,26 @@ export const SCHEMA = [
    WHERE s.id = i.section_id AND EXISTS (SELECT 1 FROM first) AND i.visible = false
      AND ((s.slug = 'adventures' AND i.title IN ('Kaptai', 'Devotakhum', 'Cox’s Bazar', 'Train surfing', 'Bhai brothers travelling back home'))
        OR (s.slug = 'life' AND i.title IN ('My childhood friend', 'College days', 'Wicked moments in NSU classes', 'Choto mama’s wedding', 'Chilling with random locals')))`,
+  // the same day, the owner: the metro and the local bus are both chaotic in Bangladesh and shouldn't be boarding passes, and there were too many
+  // passes (6 of 9). The Subsection picks the frame, so: places visited become postcards (Wanderings), the two Dhaka rides cameras (Daily quests),
+  // the Bhai brothers' journey a polaroid (Through my eyes), and only Sajek, the trip still ahead, keeps a pass. Frames take turns along the row.
+  // The metro's words said calm; they now say rush hour. A card the owner has already changed (its Subsection) is left alone.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g3-frames-mix') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE items i SET category = v.cat, sort = v.sort, subtitle = COALESCE(v.sub, i.subtitle), body = COALESCE(v.body, i.body), pass = COALESCE(v.pass, i.pass)
+   FROM sections s, (VALUES
+     ('Bucket list', 'Bucket list', 'Bucket list', 1, NULL::text, NULL::text, NULL::text),
+     ('Kaptai', 'Expeditions', 'Wanderings', 2, NULL, NULL, NULL),
+     ('Dhaka Local Bus', 'Dhaka rides', 'Daily quests', 3, NULL, NULL, '{"vehicle": "bus"}'),
+     ('Devotakhum', 'Expeditions', 'Wanderings', 4, NULL, NULL, NULL),
+     ('Train surfing', 'Quest chronicles', 'Quest chronicles', 5, NULL, NULL, NULL),
+     ('Cox’s Bazar', 'Expeditions', 'Wanderings', 6, NULL, NULL, NULL),
+     ('Dhaka Metro Rail', 'Dhaka rides', 'Daily quests', 7, 'Rush hour · MRT Line 6',
+      'Fast, cool and above the traffic, until rush hour turns it into a packed box of elbows and backpacks. You don’t board the Dhaka Metro: the crowd carries you in.',
+      '{"vehicle": "train"}'),
+     ('Bhai brothers travelling back home', 'Moments', 'Through my eyes', 8, NULL, NULL, NULL),
+     ('Sajek Valley', 'Expeditions', 'Expeditions', 9, NULL, NULL, NULL)
+   ) AS v(title, was, cat, sort, sub, body, pass)
+   WHERE s.id = i.section_id AND s.slug = 'adventures' AND EXISTS (SELECT 1 FROM first) AND i.title = v.title AND i.category = v.was`,
 ];
 
 type SeedItem = {
