@@ -457,6 +457,14 @@ export const SCHEMA = [
      ('My rituals', 'Gym', 'Six days a week', 'Every day but Friday: lift heavy things, put them back down, repeat.', 'Gym, Fitness', '', 'excited', '', 12, true, '{"days": [0, 1, 2, 3, 5, 6]}'),
      ('My rituals', 'Office life', 'Data Officer at T.K. Group', 'Every day but Friday: data, dashboards and spreadsheets that now fear me.', 'Work, Data', '', 'calm', 'Dhaka', 13, true, '{"days": [0, 1, 2, 3, 5, 6]}')
    ) AS v(category, title, subtitle, body, tags, date_label, mood, location, sort, visible, scrap)`,
+  // the same day, the owner's "go" on showing the hidden cards that look whole without a photo: G3's five (passes, the camera, the postcard)
+  // and G7's five diary pages; the four photo piles (Little me, NSU concerts, Turf, Bashundhara night-outs) stay hidden until their photos come
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g3g7-show-more') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE items i SET visible = true
+   FROM sections s
+   WHERE s.id = i.section_id AND EXISTS (SELECT 1 FROM first) AND i.visible = false
+     AND ((s.slug = 'adventures' AND i.title IN ('Kaptai', 'Devotakhum', 'Cox’s Bazar', 'Train surfing', 'Bhai brothers travelling back home'))
+       OR (s.slug = 'life' AND i.title IN ('My childhood friend', 'College days', 'Wicked moments in NSU classes', 'Choto mama’s wedding', 'Chilling with random locals')))`,
 ];
 
 type SeedItem = {
