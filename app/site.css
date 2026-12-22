@@ -2730,10 +2730,13 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 /* the drawing has the cut's own shape (VB in AwardToon.tsx, 196 × 170), standing on the photo's bottom edge, so the arm's drawing lies exactly
    over him. A box narrower than that cuts his shoulders, as a photo would. The arm (bent into place by AwardToonFx.tsx) may reach past the drawing's
    edge into the backdrop; the photo box cuts it */
+/* his photo box keeps an ID photo's shape, at most as tall as the drawing, so a card with no story doesn't stretch it and draw him huge and cut
+   (the Research Assistant card, 2026-12-22); it still shrinks to fit when the words need the room */
+.arf-photo.toon, .aid-photo.toon { flex: 0 1 auto; aspect-ratio: 196 / 170; }
 .aw-fig { position: absolute; left: 50%; bottom: 0; height: 97%; aspect-ratio: 196 / 170; translate: -50% 0; }
 .aw-toon .aw-fig svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
 .aw-toon .mz-pk-eye { animation: none; }
-.aw-toon .aw-fig svg.aw-arm { overflow: visible; opacity: 0; transition: opacity .15s; }
+.aw-toon .aw-fig svg.aw-arm { overflow: hidden; opacity: 0; transition: opacity .15s; }
 .aw-toon.aw-moving .aw-fig svg.aw-arm { opacity: 1; }
 .aw-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .aid-name { flex: none; max-width: 100%; margin-top: 8px; overflow: hidden; font: 800 calc(16px * var(--fs, 1))/1.15 var(--body); text-overflow: ellipsis; white-space: nowrap; }

@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 /**
  * Mini Shourobh's salute (staff cards) and wave (student cards) in the Achievement wall's ID photos (AwardToon.tsx), when the spotlight reaches
  * the card (`.here` on its cell). The owner (2026-12-22): stiff pieces turning about the shoulder and elbow looked "partitioned"; "make it smooth
- * like a real cartoon hand movement". So the arm is one bendy curve: each frame the wrist's place is worked out from the poses below (a swing out
- * and up around his side, eased), the elbow from the arm's two lengths (two-bone IK, bending outward), and the sleeve is drawn as one curve from
+ * like a real cartoon hand movement". So the arm is one bendy curve: each frame the wrist's place is worked out from the poses below (up from below
+ * the photo, in front of his chest, eased), the elbow from the arm's two lengths (two-bone IK, bending outward), and the sleeve is drawn as one curve from
  * the shoulder through the elbow to the wrist. The hand follows the forearm with its own wrist bend, which lags a beat behind in a wave and
  * wobbles as a salute lands. The camera's flash and his blink are classes (`aw-snap`) at the right moment; app/site.css draws them.
  *
@@ -23,21 +23,23 @@ const inOut: Ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2)
 const backOut: Ease = (k) => 1 + 2.9 * (k - 1) ** 3 + 1.9 * (k - 1) ** 2;
 
 const ARMS: Record<"office" | "student", Arm> = {
-  // his right arm swings up his side, the hand lands flat at his brow with a little wobble, holds while the camera flashes, flicks off and drops
-  office: { s: [58, 172], l1: 50, l2: 50, side: -1, delay: 900, snap: 1000, poses: [
-    { t: 0, x: 30, y: 262, w: 0 },
-    { t: 560, x: 72, y: 91, w: 10, e: cubicOut, ew: backOut, c: [-14, 150] },
-    { t: 1480, x: 72, y: 91, w: 10 },
-    { t: 1680, x: 86, y: 106, w: 24, e: inOut },
-    { t: 2250, x: 30, y: 262, w: 0, e: cubicIn, c: [-10, 150] },
+  // The arm rises from below the photo, in front of his chest, so no part of it ever sticks out past his body (the owner, 2026-12-22: the elbow
+  // swinging out beside him looked like "his bone are out that side"); the shoulder and elbow stay under the photo's bottom edge or on his blazer.
+  // his right hand comes up to his temple, fingers to the brow, holds while the camera flashes, flicks off and drops out of the photo
+  office: { s: [80, 236], l1: 60, l2: 82, side: -1, delay: 900, snap: 1000, poses: [
+    { t: 0, x: 70, y: 300, w: 0 },
+    { t: 560, x: 52, y: 108, w: 48, e: cubicOut, ew: backOut, c: [44, 190] },
+    { t: 1480, x: 52, y: 108, w: 48 },
+    { t: 1680, x: 60, y: 118, w: 62, e: inOut },
+    { t: 2250, x: 70, y: 300, w: 0, e: cubicIn },
   ] },
-  // his left arm swings up his side, the hand waves three times from the elbow, the wrist a beat behind, then the flash, and down
-  student: { s: [180, 172], l1: 46, l2: 46, side: 1, delay: 1300, snap: 1900, poses: [
-    { t: 0, x: 206, y: 262, w: 0 },
-    { t: 560, x: 198, y: 100, w: 18, e: cubicOut, ew: backOut, c: [248, 150] },
-    { t: 1950, x: 198, y: 100, w: 18 },
-    { t: 2500, x: 206, y: 262, w: 0, e: cubicIn, c: [248, 150] },
-  ], wave: { from: 600, to: 1860, n: 3, x: 7, w: 26 } },
+  // his left hand comes up beside his head and waves three times, the wrist a beat behind the forearm, then the flash, and down
+  student: { s: [160, 236], l1: 60, l2: 82, side: 1, delay: 1300, snap: 1900, poses: [
+    { t: 0, x: 176, y: 300, w: 0 },
+    { t: 560, x: 190, y: 106, w: 14, e: cubicOut, ew: backOut, c: [196, 190] },
+    { t: 1950, x: 190, y: 106, w: 14 },
+    { t: 2500, x: 176, y: 300, w: 0, e: cubicIn },
+  ], wave: { from: 600, to: 1860, n: 3, x: 5, w: 24 } },
 };
 
 const END = (a: Arm) => a.poses[a.poses.length - 1].t;
