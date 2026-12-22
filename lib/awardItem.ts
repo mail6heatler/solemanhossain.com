@@ -5,6 +5,7 @@ export const AWARD_LOOKS = [
   ["paper", "Research paper page"],
   ["id", "RFID staff card, bright"],
   ["plate", "RFID staff card, faded"],
+  ["student", "Student ID card"],
   ["medal", "Newspaper front page"],
   ["crack", "Mended in gold"],
 ] as const;
@@ -20,10 +21,12 @@ export type AwardInfo = {
   by: string;
   /** a research paper's (2026-12-22): who wrote it, where it was published, its DOI */
   authors: string; venue: string; doi: string;
+  /** a student card's department (its role is `position`, its school `company`, its card number `credential`) */
+  dept: string;
 };
-export const EMPTY_AWARD: AwardInfo = { look: "", position: "", company: "", start: "", end: "", still: false, issuer: "", issued: "", expires: "", credential: "", by: "", authors: "", venue: "", doi: "" };
+export const EMPTY_AWARD: AwardInfo = { look: "", position: "", company: "", start: "", end: "", still: false, issuer: "", issued: "", expires: "", credential: "", by: "", authors: "", venue: "", doi: "", dept: "" };
 
-const TEXT_FIELDS = ["position", "company", "start", "end", "issuer", "issued", "expires", "credential", "by", "authors", "venue", "doi"] as const;
+const TEXT_FIELDS = ["position", "company", "start", "end", "issuer", "issued", "expires", "credential", "by", "authors", "venue", "doi", "dept"] as const;
 export const AWARD_TEXT_MAX = 80;
 /** a paper's authors and where it was published can be long: a conference's full name alone is often over 100 letters */
 export const AWARD_LONG_MAX = 200;
@@ -52,6 +55,7 @@ export function awardLookOf(subsection: string, mood: string, date: string, a: P
   const s = subsection.toLowerCase();
   if (/\b(hall|fame|proud\w*|greatest|legend\w*)\b/.test(s)) return "trophy";
   if (/\b(research\w*|papers?|publications?|published|journals?|thes[ie]s)\b/.test(s)) return "paper";
+  if (/\b(students?|universit\w*|campus|schools?|colleges?)\b/.test(s)) return "student";
   if (/\b(skills?|certif\w*|courses?|diplomas?|degrees?|licen[cs]es?|training|education)\b/.test(s)) return "cert";
   if (/\b(careers?|jobs?|work\w*|roles?|positions?|milestones?)\b/.test(s)) return isCurrent(date, a) ? "id" : "plate";
   return mood === "sad" ? "crack" : "medal"; // the Mood called "heavy"
@@ -84,6 +88,11 @@ export function awardFields(look: AwardLook, a: AwardInfo): [string, string][] {
 export function awardFacts(it: { category: string; title: string; mood?: string; date_label: string; award: AwardInfo }): [string, string][] {
   const a = it.award;
   const look = awardLookOf(it.category, it.mood ?? "", it.date_label, a);
+  if (look === "student") {
+    const card = jobFromTitle(it.title);
+    const facts: [string, string][] = [["School", a.company || card.company], ["Role", a.position || card.position], ["Department", a.dept], ["Card number", a.credential], ["When", jobSpan(a, isCurrent(it.date_label, a))]];
+    return facts.filter(([, v]) => v);
+  }
   if (look !== "id" && look !== "plate") return awardFields(look, a);
   const job = jobFromTitle(it.title);
   const facts: [string, string][] = [["Position", a.position || job.position], ["Company", a.company || job.company], ["When", jobSpan(a, isCurrent(it.date_label, a))]];

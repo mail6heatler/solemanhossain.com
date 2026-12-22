@@ -56,8 +56,9 @@ const NOTE_HINTS: Record<string, string> = {
   slash: "A poll of three options, split by slashes.",
   quad: "A poll of four options, as four small panels.",
   buttons: "A poll with big comic buttons under the panel (any number of options, and any poll with a picture).",
-  id: "An RFID staff card, bright: a job you still have. Details holds the position, company and dates; Staff card photo is its photo (your hero photo without one).",
+  id: "An RFID staff card, bright: a job you still have. Details holds the position, company and dates; its picture, or Staff card photo, is its photo (your initials without one).",
   plate: "An RFID staff card, faded: a job you've left. Details holds the position, company and dates.",
+  student: "A student ID card: white, with a deep blue band down its side carrying the school's name. Its picture is the photo (your initials without one); Details holds the role, school, department, an optional card number and the dates.",
   cert: "A certificate with a gold seal and your name. Details holds who issued it, the dates and the credential ID.",
   paper: "The first page of a research paper: where it was published across the top, the title, the authors, the Subtitle as its abstract, a PUBLISHED stamp (or its Status). A picture becomes Fig. 1. Details holds the authors, where it was published and the DOI.",
   medal: "The front page of a newspaper named after you, with the title as the headline. Details holds who awarded it.",
@@ -110,6 +111,7 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   quick: { sub: "Caption", band: "Panel number", art: "Quiz show", bubble: "Question board", title: "Question", body: "Answer" },
   id: { art: "Staff card", title: "Position", band: "Card number", status: "Stamp", face: "Staff card photo", specs: "Details" },
   plate: { art: "Staff card", title: "Position", band: "Card number", status: "Stamp", face: "Staff card photo", specs: "Details" },
+  student: { art: "Student card", company: "School band", title: "Role", owner: "Name", sub: "Department", band: "Card number", span: "Dates", sign: "Signature line", face: "Card photo" },
   cert: { art: "Certificate", specs: "Details" },
   paper: { art: "Paper page", band: "Published in", title: "Paper title", owner: "Authors", subtitle: "Abstract", specs: "DOI", status: "Stamp" },
   medal: { art: "Front page", band: "Masthead", title: "Headline", sticker: "Winner stamp", specs: "Details" },
@@ -463,7 +465,7 @@ function AwardFields({ ed }: { ed: Ed }) {
   const it = ed.item!, a = it.award, look = ed.card as AwardLook;
   const job = jobFromTitle(it.title);
   const set = (patch: Partial<AwardInfo>, tag?: string) => ed.setItem({ award: { ...a, ...patch } }, tag);
-  const T = (k: "position" | "company" | "start" | "end" | "issuer" | "issued" | "expires" | "credential" | "by" | "authors" | "venue" | "doi", label: string, ph: string, off = false) => (
+  const T = (k: "position" | "company" | "start" | "end" | "issuer" | "issued" | "expires" | "credential" | "by" | "authors" | "venue" | "doi" | "dept", label: string, ph: string, off = false) => (
     <Txt key={k} label={label} value={off ? "" : a[k]} placeholder={ph} max={awardMax(k)} onChange={(v) => set({ [k]: v } as Partial<AwardInfo>, `aw-${k}`)} />
   );
   if (look === "id" || look === "plate") return <>
@@ -471,6 +473,13 @@ function AwardFields({ ed }: { ed: Ed }) {
     <div className="f2">{T("start", "Start", "March 2024")}{T("end", "End", a.still ? "Still here" : "June 2025", a.still)}</div>
     <Sw label="I still work here" hint="The card is bright while you're there, and fades once you've left." on={a.still} onChange={(still) => set({ still })} />
     <span className="hint">Leave Position and Company empty and they come from the Title. The grey words show what they&apos;d say.</span>
+  </>;
+  if (look === "student") return <>
+    <div className="f2">{T("position", "Role", job.position || "Undergrad Student")}{T("company", "School", job.company || "North South University")}</div>
+    <div className="f2">{T("dept", "Department", "CSE")}{T("credential", "Card number", "Leave empty to keep it private")}</div>
+    <div className="f2">{T("start", "Start", "January 2021")}{T("end", "End", a.still ? "Still studying" : "December 2025", a.still)}</div>
+    <Sw label="I still study here" hint="Shows the start as Since…, and leaves out the end." on={a.still} onChange={(still) => set({ still })} />
+    <span className="hint">The card shows anything typed in Card number to everyone, so leave it empty unless you want it public.</span>
   </>;
   if (look === "cert") return <>
     <div className="f2">{T("issuer", "Issued by", "Coursera, your university…")}{T("credential", "Credential ID", "ABC-12345")}</div>

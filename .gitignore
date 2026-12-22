@@ -7,3 +7,6 @@ node_modules
 next-env.d.ts
 .vercel
 .env*
+
+# the owner's original photos for the Achievement wall: private originals, never in the public repo
+/achievement/

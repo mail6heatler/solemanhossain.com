@@ -3,7 +3,7 @@ import { noPart, type PartFn } from "./cardParts";
 
 /**
  * An achievement on the wall: the whole card looks like the thing itself, chosen by the dashboard's own words. Career is an RFID staff card, bright for a job
- * they still have and faded for one they've left. Certificates are a certificate, a win the front page of a newspaper, a heavy Mood a card mended in gold, and
+ * they still have and faded for one they've left, and a school or university a student card. Certificates are a certificate, a win the front page of a newspaper, a heavy Mood a card mended in gold, and
  * the Hall of fame a star on the red carpet, and research or publications the first page of a paper. The site and the dashboard's Size & look preview both draw with this. It draws the part above the writing, which
  * takes whatever the writing leaves, and takes the part that scrolls as `body`, so everything a card must do stays the same.
  */
@@ -20,10 +20,12 @@ export function awardView(it: AwardEntry, c: { fallback: string; index: number; 
   const look = awardLookOf(it.category, it.mood ?? "", it.date_label, a);
   const isJob = look === "id" || look === "plate";
   const isPaper = look === "paper";
+  /** a staff card or a student card: both name a role at a place, with dates */
+  const isCard = isJob || look === "student";
   const current = isCurrent(it.date_label, a);
   const job = jobFromTitle(it.title);
   const status = it.status.trim();
-  const heading = isJob ? a.position || job.position || it.title : it.title;
+  const heading = isCard ? a.position || job.position || it.title : it.title;
   const order = Math.max(c.index, 0);
   return {
     look,
@@ -31,8 +33,10 @@ export function awardView(it: AwardEntry, c: { fallback: string; index: number; 
     heading,
     /** the position was typed and the title says something else, so the title still needs showing */
     titleToo: isJob && !!a.position && !it.title.toLowerCase().includes(a.position.toLowerCase()),
-    company: isJob ? a.company || job.company : "",
-    span: isJob ? jobSpan(a, look === "id") : "",
+    company: isCard ? a.company || job.company : "",
+    span: isCard ? jobSpan(a, look === "id" || (look === "student" && current)) : "",
+    dept: look === "student" ? a.dept : "",
+    cardNo: look === "student" ? a.credential : "",
     no: `ID ${String(order + 1).padStart(4, "0")}${c.code ? ` · ${c.code}` : ""}`,
     issuer: a.issuer,
     issued: a.issued,
@@ -45,11 +49,11 @@ export function awardView(it: AwardEntry, c: { fallback: string; index: number; 
     word: Math.max(1, ...heading.split(/\s+/).map(letters)),
     subtitle: c.hideSubtitle ? "" : it.subtitle,
     subsection: it.category || c.fallback,
-    stamp: look === "id" ? status || (current ? "Now" : "") : isPaper ? status || "Published" : "",
+    stamp: look === "id" ? status || (current ? "Now" : "") : isPaper ? status || "Published" : look === "medal" ? status || "Winner" : "",
     dateline: c.hideDate ? "" : it.date_label,
     /** what the card itself already says, so the writing needn't */
-    dateInArt: (look === "id" && !status && current && isNow(it.date_label)) || look === "medal" || look === "crack" || isPaper,
-    statusInArt: (look === "id" || isPaper) && !!status,
+    dateInArt: ((look === "id" || look === "student") && !status && current && isNow(it.date_label)) || look === "medal" || look === "crack" || isPaper,
+    statusInArt: (look === "id" || isPaper || look === "medal") && !!status,
     /** a paper's byline (its authors, or the owner's name) and where it was published */
     authors: a.authors || c.owner,
     venue: a.venue,
@@ -111,7 +115,7 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
   const isJob = v.look === "id" || v.look === "plate";
   return (
     <>
-      {isJob ? <svg className="aw-lanyard" viewBox="0 0 84 56" aria-hidden="true"><path d="M4 0 42 52 80 0" /></svg> : <Hanger />}
+      {isJob || v.look === "student" ? <svg className="aw-lanyard" viewBox="0 0 84 56" aria-hidden="true"><path d="M4 0 42 52 80 0" /></svg> : <Hanger />}
 
       {isJob && (
         <div className="aw-art arf" {...p("art", { "--tw": v.word } as React.CSSProperties)}>
@@ -144,6 +148,36 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
             <i className="arf-led" />
             <div className="arf-say"><span className="scan">Scanning…</span><span className="done">{v.look === "id" ? "Access granted ✓" : "Badge retired. Well done."}</span></div>
             <i className="arf-beam" />
+          </div>
+        </div>
+      )}
+
+      {v.look === "student" && (
+        <div className="aw-art aid" {...p("art", { "--tw": v.word } as React.CSSProperties)}>
+          {link}
+          <div className="aid-card">
+            <div className="aid-band" {...p("company")}><span>{v.company || v.subsection}</span></div>
+            <div className="aid-main">
+              <i className="aid-slot" aria-hidden="true" />
+              <div className="aid-top">
+                <svg className="aid-emblem" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" /><path d="M8 11.5c3-1.4 5.6-1.2 8 .8 2.4-2 5-2.2 8-.8v10c-3-1.4-5.6-1.2-8 .8-2.4-2-5-2.2-8-.8ZM16 12.3v10" /></svg>
+                <span className="aid-kind">Student ID</span>
+              </div>
+              <div className="aid-photo" {...p(picture ? "pic" : "face")}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {picture ?? (v.avatar ? <img className="aid-own" src={v.avatar} alt="" loading="lazy" /> : <span className="aid-ini" aria-hidden="true">{v.initials}</span>)}
+              </div>
+              <b className="aid-name" {...p("owner")}>{v.owner}</b>
+              <h3 {...p("title")}>{v.heading}</h3>
+              {v.dept && <span className="aid-dept" {...p("sub")}>{v.dept}</span>}
+              {v.cardNo && <span className="aid-no" {...p("band")}>{v.cardNo}</span>}
+              {v.span && <span className="aid-when" {...p("span")}>{v.span}</span>}
+              <div className="aid-sign" {...p("sign")}>
+                <svg viewBox="0 0 110 24" preserveAspectRatio="none" aria-hidden="true"><path d="M3 18c8-12 12-14 13-9s-5 12-3 12 8-14 12-13 1 9 5 8 5-9 9-8 0 7 4 7 6-8 11-8 2 6 6 6 7-5 13-4 11 1 23-2" /></svg>
+                <span>Card holder</span>
+              </div>
+            </div>
+            <i className="aid-holo" aria-hidden="true"><i /></i>
           </div>
         </div>
       )}
@@ -202,7 +236,7 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
           <span className="anw-extra">EXTRA! EXTRA!</span>
           <h3 {...p("title")}>{v.heading}</h3>
           <div className="anw-photo">{picture ?? <Cup />}</div>
-          <span className="anw-stamp" aria-hidden="true" {...p("sticker")}>WINNER</span>
+          <span className="anw-stamp" aria-hidden="true" {...p("sticker")}>{v.stamp}</span>
         </div>
       )}
 

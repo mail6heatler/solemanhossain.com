@@ -9,7 +9,7 @@ import { Box, CardLink, LinkButtons, Meta, partFn, type PartAttrs, type PartFn }
 /**
  * One G6 achievement on the wall: the whole card is the thing itself (AwardFrame.tsx): a staff card, a certificate, a front page, a card mended in
  * gold or a star on the red carpet. The homepage row draws it and so does the dashboard's live editor, which is why it's a file of its own.
- * A staff card's photo is the card's own (items.card.face), or the hero photo without one. With `edit`, each part carries its name (`data-part`)
+ * A staff or student card's photo is its picture or the card's own (items.card.face), and without either its initials: never the hero photo (the owner, 2026-12-22). With `edit`, each part carries its name (`data-part`)
  * for the editor's labels, nothing on it leads anywhere and a poll stands still.
  */
 export default function AwardCard({ it, l, index, count, code, fallback, owner, href, vt, zoom, confetti = false, edit, foot, bar }: {
@@ -21,7 +21,7 @@ export default function AwardCard({ it, l, index, count, code, fallback, owner, 
 }) {
   const p: PartFn = partFn(edit, it.card.parts);
   const first = !l.hide("pic") ? it.media.find((m) => m.type !== "audio") : undefined;
-  const v = awardView(it, { fallback, index, code, hideSubtitle: l.hide("subtitle"), hideDate: l.hide("date"), hasPic: !!first, owner: owner.fullName, nickname: owner.nickname, avatar: it.card.face || owner.avatar, initials: owner.initials });
+  const v = awardView(it, { fallback, index, code, hideSubtitle: l.hide("subtitle"), hideDate: l.hide("date"), hasPic: !!first, owner: owner.fullName, nickname: owner.nickname, avatar: it.card.face, initials: owner.initials }); // never the website's photo (the owner, 2026-12-22): the card's own, else its initials
   const picture = first ? <div className="pic-box" {...p("pic")}><div className="ph has-pic"><Cover m={first} style={vt} /><MediaBadges media={it.media} /></div>{zoom}</div> : null;
   const poll = edit
     ? <div className="poll" {...p("poll")}>{it.poll_options.map((o, i) => <button key={i} type="button" className="poll-opt" tabIndex={-1}><span className="lbl"><span>{o}</span></span></button>)}<div className="poll-foot">Tap an option to vote and see results</div></div>

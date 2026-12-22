@@ -2552,7 +2552,7 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .aw .flow .ph.has-pic :is(img, video) { max-height: calc(var(--row-h) * var(--pic)); object-fit: cover; object-position: var(--fx, 50%) var(--fy, 40%); }
 .fit-whole .aw .flow .ph.has-pic :is(img, video) { max-height: none; object-fit: contain; }
 /* the writing on the certificate and the front page is ink on paper, and on the mended card and the star it's light on dark, so these rename the colours */
-.on-cert .scroll-wrap, .on-medal .scroll-wrap, .on-paper .scroll-wrap { --fg: var(--on-parch); --text-2: var(--on-parch); --muted: color-mix(in srgb, var(--on-parch) 68%, var(--parch)); --muted-2: color-mix(in srgb, var(--on-parch) 68%, var(--parch)); --line: color-mix(in srgb, var(--on-parch) 24%, transparent); --card: var(--parch); --bg: color-mix(in srgb, var(--parch) 86%, var(--on-parch)); --mint-deep: #2f6f4e; color: var(--fg); font-family: var(--serif); }
+.on-cert .scroll-wrap, .on-medal .scroll-wrap, .on-paper .scroll-wrap, .on-student .scroll-wrap { --fg: var(--on-parch); --text-2: var(--on-parch); --muted: color-mix(in srgb, var(--on-parch) 68%, var(--parch)); --muted-2: color-mix(in srgb, var(--on-parch) 68%, var(--parch)); --line: color-mix(in srgb, var(--on-parch) 24%, transparent); --card: var(--parch); --bg: color-mix(in srgb, var(--parch) 86%, var(--on-parch)); --mint-deep: #2f6f4e; color: var(--fg); font-family: var(--serif); }
 .on-crack .scroll-wrap { --fg: var(--inv-fg); --text-2: var(--inv-fg); --muted: var(--inv-muted); --muted-2: var(--inv-muted); --line: var(--inv-line); --card: var(--inv-bg); --bg: color-mix(in srgb, var(--inv-fg) 10%, var(--inv-bg)); --mint-deep: color-mix(in srgb, var(--mint) 62%, var(--inv-fg)); color: var(--fg); }
 .on-trophy .scroll-wrap { --fg: var(--parch); --text-2: var(--parch); --muted: color-mix(in srgb, var(--parch) 74%, var(--carpet)); --muted-2: color-mix(in srgb, var(--parch) 74%, var(--carpet)); --line: color-mix(in srgb, var(--parch) 26%, transparent); --card: var(--carpet); --bg: color-mix(in srgb, var(--parch) 12%, var(--carpet)); --mint-deep: var(--gold); color: var(--fg); }
 .site .trip.tkt.aw.on-cert { background: var(--parch); border-color: var(--gold-deep); }
@@ -2561,14 +2561,17 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .site .trip.tkt.aw.on-trophy { background: var(--carpet); border-color: var(--gold); }
 .site .trip.tkt.aw.on-paper { --sheet: color-mix(in srgb, var(--parch) 30%, #fff); background: var(--sheet); border-color: var(--on-parch); }
 .on-paper .scroll-wrap { --card: var(--sheet); }
+.site .trip.tkt.aw.on-student { --idw: #fbfbf8; --idb: #1f4e96; --sheet: var(--idw); background: var(--idw); border-color: var(--on-parch); }
+.on-student .scroll-wrap { --card: var(--idw); --mint-deep: var(--idb); }
 .aw-lab { display: block; font: 700 9.5px/1.2 var(--body); letter-spacing: .09em; text-transform: uppercase; opacity: .72; }
 /* what it hangs by */
 .aw-nail { position: absolute; z-index: 2; left: 50%; top: -36px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--wood-deep); }
 .aw-wire { position: absolute; left: 50%; top: -31px; width: 130px; height: 31px; margin-left: -65px; overflow: visible; fill: none; stroke: var(--fg); stroke-width: 1.5; pointer-events: none; }
 .aw-lanyard { position: absolute; z-index: 3; left: 50%; top: -42px; width: 84px; height: 56px; margin-left: -42px; overflow: visible; fill: none; stroke: var(--pop2); stroke-width: 7; pointer-events: none; }
 /* what holds an uploaded picture, whatever its shape */
-:is(.arf-photo, .anw-photo, .ace-photo, .akg-pic) > .pic-box { position: absolute; inset: 0; }
-:is(.arf-photo, .anw-photo, .ace-photo, .akg-pic) .ph { width: 100%; height: 100%; }
+:is(.arf-photo, .anw-photo, .ace-photo, .akg-pic, .aid-photo) > .pic-box { position: absolute; inset: 0; }
+:is(.arf-photo, .anw-photo, .ace-photo, .akg-pic, .aid-photo) .ph { width: 100%; height: 100%; }
+.trip .aid-photo .ph.has-pic :is(img, video) { display: block; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; object-fit: cover; object-position: var(--fx, 50%) var(--fy, 22%); }
 .trip :is(.arf-photo, .anw-photo, .ace-photo, .akg-pic) .ph.has-pic :is(img, video) { display: block; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; object-fit: cover; object-position: var(--fx, 50%) var(--fy, 30%); }
 .trip :is(.ace-photo, .arf-photo) .ph.has-pic :is(img, video), .fit-whole .trip :is(.anw-photo, .akg-pic) .ph.has-pic :is(img, video) { object-fit: contain; object-position: 50% 50%; }
 .fit-fill .trip :is(.ace-photo, .arf-photo) .ph.has-pic :is(img, video) { object-fit: cover; object-position: var(--fx, 50%) var(--fy, 30%); }
@@ -2640,7 +2643,7 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .trip .anw h3 { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; margin: 5px 0 0; overflow: hidden; overflow-wrap: break-word; color: inherit; font: 900 max(13px, min(calc(var(--hfs) * var(--fs, 1)), calc((100cqw - 30px) / (var(--tw, 1) * .86))))/1.05 var(--serif); letter-spacing: -.01em; text-transform: uppercase; text-wrap: balance; }
 .anw-photo { position: relative; flex: 1 1 90px; display: grid; place-items: center; min-height: 0; margin-top: 8px; overflow: hidden; border: 1px solid var(--on-parch); background: radial-gradient(circle, color-mix(in srgb, var(--on-parch) 34%, transparent) 1.6px, transparent 1.9px) 0 0 / 6px 6px, color-mix(in srgb, var(--parch) 70%, #8a8270); }
 .anw-photo > svg { height: min(92px, 80%); width: auto; }
-.anw-stamp { position: absolute; z-index: 2; right: 20px; bottom: 18px; padding: 2px 8px; border: 3px solid var(--press); border-radius: 6px; background: color-mix(in srgb, var(--parch) 74%, transparent); color: var(--press); font: 900 15px/1.3 var(--serif); letter-spacing: .05em; rotate: 9deg; pointer-events: none; }
+.anw-stamp { position: absolute; z-index: 2; right: 20px; bottom: 18px; max-width: 72%; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; padding: 2px 8px; border: 3px solid var(--press); border-radius: 6px; background: color-mix(in srgb, var(--parch) 74%, transparent); color: var(--press); font: 900 15px/1.3 var(--serif); letter-spacing: .05em; rotate: 9deg; pointer-events: none; }
 .on-medal .md { column-count: 2; column-gap: 14px; text-align: justify; }
 /* a hard season: broken, and mended with gold */
 .aw-art.akg { background: var(--inv-bg); color: var(--inv-fg); }
@@ -2692,8 +2695,34 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .apr-fig figcaption { flex: none; margin-top: 3px; font: italic 10.5px/1.2 var(--serif); text-align: center; }
 .apr-doi { flex: none; margin-top: 7px; overflow: hidden; font: 600 10.5px/1.2 ui-monospace, "JetBrains Mono", Consolas, monospace; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
 .apr-stamp { position: absolute; z-index: 2; right: 16px; bottom: 26px; max-width: 70%; overflow: hidden; padding: 2px 9px; border: 3px solid var(--press); border-radius: 6px; background: color-mix(in srgb, var(--sheet) 74%, transparent); color: var(--press); font: 900 14px/1.3 var(--body); letter-spacing: .08em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; rotate: -10deg; pointer-events: none; }
+/* a school or university: a student card, white with a deep blue band down its side carrying the school's name; white and blue are materials, the same in
+   every theme. Its own design: no crest, no "authorised signature", no real number unless the owner types one (the owner sent their university's card as a
+   guide to the layout, 2026-12-22) */
+.aw-art.aid { display: flex; padding: 0; background: var(--idw); color: var(--on-parch); }
+.aid-card { position: relative; flex: 1; display: flex; min-width: 0; min-height: 0; overflow: clip; }
+.aid-band { flex: none; display: flex; align-items: center; justify-content: center; width: 32px; overflow: hidden; background: linear-gradient(var(--idb), color-mix(in srgb, var(--idb) 78%, #000)); color: #fff; }
+.aid-band span { max-height: calc(100% - 16px); overflow: hidden; font: 700 13px/1 var(--serif); letter-spacing: .14em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; writing-mode: vertical-rl; rotate: 180deg; }
+.aid-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 22px 12px 10px; text-align: center; }
+.aid-slot { position: absolute; left: 50%; top: 7px; width: 44px; height: 9px; margin-left: -22px; border-radius: 9px; background: color-mix(in srgb, var(--on-parch) 80%, transparent); }
+.aid-top { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.aid-emblem { width: 24px; height: 24px; fill: none; stroke: var(--idb); stroke-width: 1.8; stroke-linejoin: round; }
+.aid-kind { color: var(--idb); font: 800 10px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; }
+.aid-photo { position: relative; flex: 1 1 auto; display: grid; place-items: center; width: min(58%, 150px); min-height: 64px; margin-top: 8px; overflow: clip; border: 2px solid var(--idb); border-radius: 7px; background: color-mix(in srgb, var(--idb) 10%, var(--idw)); }
+.aid-own { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.aid-ini { color: var(--idb); font: 800 clamp(26px, 14cqw, 54px)/1 var(--body); }
+.aid-photo .pic-zoom { right: 4px; bottom: 4px; width: 24px; height: 24px; font-size: 12px; }
+.aid-name { flex: none; max-width: 100%; margin-top: 8px; overflow: hidden; font: 800 calc(16px * var(--fs, 1))/1.15 var(--body); text-overflow: ellipsis; white-space: nowrap; }
+.trip .aid h3 { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; margin: 2px 0 0; overflow: hidden; color: inherit; font: 600 calc(12.5px * var(--fs, 1))/1.25 var(--body); }
+.aid-dept { flex: none; margin-top: 3px; color: var(--idb); font: 800 calc(14px * var(--fs, 1))/1.1 var(--body); letter-spacing: .12em; text-transform: uppercase; }
+.aid-no { flex: none; margin-top: 3px; font: 700 12px/1.2 ui-monospace, "JetBrains Mono", Consolas, monospace; letter-spacing: .08em; }
+.aid-when { flex: none; margin-top: 3px; font: 600 11px/1.2 var(--body); opacity: .75; }
+.aid-sign { flex: none; align-self: flex-end; display: flex; flex-direction: column; align-items: center; width: 92px; margin-top: 6px; font: 600 9px/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.aid-sign svg { width: 100%; height: 18px; fill: none; stroke: var(--idb); stroke-width: 1.6; stroke-linecap: round; border-bottom: 1px solid currentColor; }
+.aid-holo { position: absolute; left: 44px; bottom: 12px; width: 40px; height: 22px; overflow: hidden; border-radius: 5px; background: linear-gradient(90deg, #ff9ecb, #ffe08a, #9df3c4, #8fd8ff, #c6a8ff, #ff9ecb); opacity: .85; }
+.aid-holo i { position: absolute; inset: 0 auto 0 0; width: 30%; background: linear-gradient(90deg, transparent, #fff, transparent); transform: translateX(-120%); }
 /* a short card has no room for the extras, so they step aside and the main thing stays */
 @container aw-card (max-height: 379px) {
+  .aid-sign, .aid-holo, .aid-when, .aid-top .aid-kind { display: none; }
   .apr-cols, .apr-doi { display: none; }
   .trip .apr-abs { -webkit-line-clamp: 2; }
   .arf-chips, .arf-holo, .arf-rip, .trip .arf-who .sub { display: none; }
@@ -2742,6 +2771,9 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .site.fx-awardfx .tkt-cell.here .anw { z-index: 5; animation: anw-spin 1s cubic-bezier(.18,.8,.3,1) .1s; }
 .site.fx-awardfx .tkt-cell.here .anw-stamp { animation: aw-stamp .45s cubic-bezier(.2,1.2,.4,1) 1.15s backwards; }
 .site.fx-awardfx .tkt-cell.here .anw-extra { animation: anw-shout .5s ease 1.3s 2; }
+.site.fx-awardfx .tkt-cell.here .aid-card { animation: aid-flip 1.2s cubic-bezier(.3,1.2,.5,1) .15s; }
+.site.fx-awardfx .tkt-cell.here .aid-holo i { animation: arf-sheen 1.1s ease 1s; }
+.site.fx-awardfx .tkt-cell.here .aid-photo { animation: aid-snap .5s ease 1.25s; }
 .site.fx-awardfx .tkt-cell.here .apr-page { animation: apr-lift 1.3s cubic-bezier(.3,1.2,.5,1) .1s; }
 .site.fx-awardfx .tkt-cell.here .apr-hl { animation: apr-read 1.5s ease-in-out .35s; }
 .site.fx-awardfx .tkt-cell.here .apr-stamp { animation: aw-stamp .45s cubic-bezier(.2,1.2,.4,1) 1.6s backwards; }
@@ -2769,6 +2801,8 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 @keyframes ace-turn { from { transform: rotate(-50deg) scale(.7); } }
 @keyframes ace-write { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes ace-pop { 0% { opacity: 0; transform: none; } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(160deg); } }
+@keyframes aid-flip { 30% { transform: perspective(700px) rotateY(-16deg) translateY(-6px); } 65% { transform: perspective(700px) rotateY(5deg); } }
+@keyframes aid-snap { 40% { opacity: .55; } }
 @keyframes apr-lift { 35% { transform: translateY(-9px) rotate(-1.4deg); } 70% { transform: translateY(1px) rotate(.3deg); } }
 @keyframes apr-read { from { opacity: 1; transform: translateY(-100%); } to { opacity: 1; transform: translateY(100%); } }
 @keyframes anw-spin { from { transform: rotate(-1080deg) scale(.1); } }

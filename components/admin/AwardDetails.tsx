@@ -5,13 +5,14 @@ import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type 
 const HINTS: Record<AwardLook, string> = {
   trophy: "A star on the red carpet, for the very best ones. A picture goes with its story, under the star.",
   cert: "Add a picture under Photos and it fills the gold frame, whatever its shape. With no picture, a certificate with your name, Issued by and Issue date is drawn.",
-  id: "Your hero photo goes on the card, or the entry's picture if it has one. Its Status is the stamp. With no Status, it says Now.",
+  id: "The entry's picture goes on the card (your initials without one). Its Status is the stamp. With no Status, it says Now.",
   plate: "The same card faded, for a job you've moved on from. Tick I still work here to make it bright.",
+  student: "A student ID card, white with a deep blue band carrying the school's name. The entry's picture is its photo (your initials without one).",
   paper: "The first page of a research paper: where it was published, the title, the authors and the Subtitle as its abstract, with a PUBLISHED stamp (or its Status). A picture becomes Fig. 1.",
   medal: "You make the front page of your own newspaper, and a picture becomes its photo. Set the Mood to heavy for a card mended in gold instead.",
   crack: "A hard season: it cracks apart, comes back together and the gold lines light up.",
 };
-type Text = "position" | "company" | "start" | "end" | "issuer" | "issued" | "expires" | "credential" | "by" | "authors" | "venue" | "doi";
+type Text = "position" | "company" | "start" | "end" | "issuer" | "issued" | "expires" | "credential" | "by" | "authors" | "venue" | "doi" | "dept";
 
 /**
  * The part of an Achievement wall entry's Details box that this layout adds. It follows the Title, Subsection, Mood and Date boxes as the owner types,
@@ -63,6 +64,23 @@ export default function AwardDetails({ initial, title, category, mood, date }: {
             <div className="fl"><span className="lab">Now</span><label className="switch"><input type="checkbox" checked={s.still} onChange={(e) => setS((p) => ({ ...p, still: e.target.checked }))} />I still work here</label></div>
           </div>
           <div className="hint" style={{ marginTop: -6 }}>Leave Position and Company empty and they come from the Title. The grey words show what they&apos;d say.</div>
+        </>
+      )}
+      {look === "student" && (
+        <>
+          <div className="f2">
+            {box("position", "Role", job.position || "Undergrad Student")}
+            {box("company", "School", job.company || "North South University")}
+          </div>
+          <div className="f2">
+            {box("dept", "Department", "CSE")}
+            {box("credential", "Card number", "Leave empty to keep it private")}
+          </div>
+          <div className="f3">
+            {box("start", "Start", "January 2021")}
+            {box("end", "End", s.still ? "Still studying" : "December 2025", s.still)}
+            <div className="fl"><span className="lab">Now</span><label className="switch"><input type="checkbox" checked={s.still} onChange={(e) => setS((p) => ({ ...p, still: e.target.checked }))} />I still study here</label></div>
+          </div>
         </>
       )}
       {look === "cert" && (
