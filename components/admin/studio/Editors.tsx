@@ -4,7 +4,7 @@ import type { Item } from "@/lib/data";
 import { LAYOUTS, MOODS, REACTION_EMOJIS, RIBBON_SIZE, STUDY_STATUSES, TRIP_STATUSES, hasStudio } from "@/lib/settings";
 import { BAR_BOXES, type BarBox } from "@/lib/cardBar";
 import { STUDY_LOOKS, STUDY_MEDIA, studyLookOf, type StudyLook, type StudyMedia } from "@/lib/studyItem";
-import { SCRAP_DAYS, SCRAP_LOOKS, scrapLookOf, type ScrapLook } from "@/lib/scrapItem";
+import { SCRAP_DAYS, SCRAP_LOOKS, SCRAP_MOTIFS, scrapLookOf, scrapMotifOf, type ScrapLook, type ScrapMotif } from "@/lib/scrapItem";
 import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
 import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf, voteWordOf, type ComicAnyLook } from "@/lib/comicItem";
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
@@ -64,10 +64,10 @@ const NOTE_HINTS: Record<string, string> = {
   medal: "The front page of a newspaper named after you, with the title as the headline. Details holds who awarded it.",
   crack: "A card mended in gold, for something heavy you came through.",
   trophy: "A star on the red carpet, for the hall of fame. Details holds who awarded it.",
-  diary: "A diary page with the first picture taped in and the Date in the corner.",
-  lived: "A scrap of map with a pin: Place is on the red label strip and Date (the years) under it.",
-  ritual: "A habit tracker: Ticked days picks which days of the week are ticked, and it counts the streak.",
-  snaps: "A pile of up to three pictures under a paperclip.",
+  diary: "A diary page with the first picture taped in and the Date stamped in the corner. Without a picture, a drawing of what the page is about (its Decoration) is taped in instead.",
+  lived: "A scrap of map with a pin: Place is on the red label strip and Date (the years) under it. A city gets a blueprint street plan, anywhere else a survey map (its Decoration).",
+  ritual: "A habit tracker: Ticked days picks which days of the week are ticked, and it counts the streak and stamps the days off. The gym's are plates on a barbell, the office's a time card (its Decoration).",
+  snaps: "A pile of up to three pictures in a binder clip.",
 };
 
 /** What a part is called on each card. A manual has a Version, not a Date; the labels on the card and in these editors use the card's own words. */
@@ -76,7 +76,7 @@ const NAMES: Record<string, string> = {
   links: "Buttons", poll: "Poll", reacts: "Reaction bar", comments: "Comment box", open: "Full view button", tabs: "Card buttons", "t-react": "React button", "t-talk": "Comment button", "t-share": "Share button", "t-open": "Open button", strip: "Live strip", size: "Size & look", more: "Show, pin, move", quote: "Pull quote",
   fv: "Full view options", gallery: "More pictures", face: "Photo", sticker: "Warning sticker", specs: "Spec sheet", stats: "Stats", bars: "Story bars", art: "Card art",
   band: "Band", code: "Code tag",
-  bubble: "Speech bubble", sfx: "Sound effect", record: "Record", award: "Details", map: "Map", days: "Ticked days", streak: "Streak", company: "Company", span: "Dates", chips: "Card chips", reader: "Card reader", sign: "Signature", seal: "Gold seal", owner: "Your name",
+  bubble: "Speech bubble", sfx: "Sound effect", record: "Record", award: "Details", map: "Map", days: "Ticked days", streak: "Streak", scene: "Drawing", badge: "Patch", motif: "Decoration", company: "Company", span: "Dates", chips: "Card chips", reader: "Card reader", sign: "Signature", seal: "Gold seal", owner: "Your name",
   spine: "Spine", line: "Line that stuck", shot: "Phone screen", panel: "Writing panel", player: "Screen & type",
   route: "Route", passinfo: "Pass details", times: "Times", stub: "Stub & barcode", ticks: "Tick lines", passname: "Name on the pass", pass: "Pass details", vehicle: "Vehicle",
   url: "Address bar", codeview: "Code view", sheet: "Spreadsheet", term: "Terminal", board: "Sticky notes", screen: "Screen", brand: "Name plate", controls: "Buttons",
@@ -150,7 +150,7 @@ export type Ed = {
 /** Boxes that are the card's own design, with nothing to type: they can only be sized and moved. */
 const DESIGN = ["face", "sticker", "specs", "stats", "bars", "art", "band", "code", "open", "codeview", "sheet", "screen", "brand", "controls", "stub", "spine", "panel", "shot", "record", "chips", "reader", "seal", "owner"];
 /** Boxes whose words are edited somewhere else: the comment box with the reaction bar's switches, the full view's other pictures with the pictures. */
-const ALIAS: Record<string, string> = { tabs: "reacts", "t-react": "reacts", "t-talk": "reacts", "t-share": "reacts", "t-open": "reacts", strip: "reacts", comments: "reacts", gallery: "pic", url: "links", board: "body", term: "status", route: "pass", passinfo: "pass", times: "pass", passname: "pass", bubble: "title", company: "award", span: "award", sign: "award", specs: "award", streak: "days", map: "place" };
+const ALIAS: Record<string, string> = { tabs: "reacts", "t-react": "reacts", "t-talk": "reacts", "t-share": "reacts", "t-open": "reacts", strip: "reacts", comments: "reacts", gallery: "pic", url: "links", board: "body", term: "status", route: "pass", passinfo: "pass", times: "pass", passname: "pass", bubble: "title", company: "award", span: "award", sign: "award", specs: "award", streak: "days", map: "place", scene: "motif", badge: "motif" };
 
 /** Show and Hide for each box of the card buttons panel (React, Comment, Share, Open, LIVE). `above` names a level that hides it anyway. */
 function BoxToggles({ shown, above, onFlip }: { shown: (k: BarBox) => boolean; above: (k: BarBox) => string; onFlip: (k: BarBox, on: boolean) => void }) {
@@ -293,6 +293,7 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
           </select>
           <span className="hint">{NOTE_HINTS[ed.card]}</span>
         </div>
+        {book && <MotifField ed={ed} />}
       </>;
     }
     case "title": return <Txt label={name("title")} value={it.title} focus placeholder="What's it called?" max={300} onChange={(v) => ed.setItem({ title: v }, "title")} />;
@@ -400,6 +401,7 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
     }
     case "pass": return <PassFields ed={ed} />;
     case "award": return <AwardFields ed={ed} />;
+    case "motif": return <MotifField ed={ed} />;
     case "days": return (
       <div className="fl stu-f">
         <span className="lab">Ticked days</span>
@@ -438,6 +440,22 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
     case "quote": return <Txt label="Pull quote (only in the full view)" area focus value={it.fv.quote} max={FV_QUOTE_MAX} placeholder="One line you want to stand out" onChange={(v) => ed.setItem({ fv: { ...it.fv, quote: v } }, "quote")} hint="Leave it empty and the full view has no pull quote." />;
   }
   return <p className="hint">Nothing to change here.</p>;
+}
+
+/** What a scrapbook page is about, which decorates it: the drawing where its photo would go, the map, the tracker, the patch and the label strip's colour. */
+function MotifField({ ed }: { ed: Ed }) {
+  const it = ed.item!;
+  const auto = SCRAP_MOTIFS.find(([k]) => k === scrapMotifOf(it))?.[1] ?? "";
+  return (
+    <div className="fl stu-f">
+      <label className="lab" htmlFor="stu-motif">Decoration</label>
+      <select id="stu-motif" value={it.scrap.motif} onChange={(e) => ed.setItem({ scrap: { ...it.scrap, motif: e.target.value as ScrapMotif | "" } })}>
+        <option value="">Automatic, from its tags and words: {auto}</option>
+        {SCRAP_MOTIFS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+      </select>
+      <span className="hint">What the page is about. A diary page without a picture shows its drawing where the photo goes; it also picks the map (a city&apos;s is a blueprint), the habit tracker (the gym&apos;s is a barbell, the office&apos;s a time card), the sew-on patch and the label strip&apos;s colour.</span>
+    </div>
+  );
 }
 
 /** What a boarding pass says. An empty box is worked out, and its grey words show what it would say. */
@@ -599,7 +617,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
           ))}
           <div><button type="button" className="b-out b-sm" onClick={() => ed.setSection({ categories: [...s.categories, "New subsection"] })}><i className="ti ti-plus" />Add a subsection</button></div>
           <span className="hint">Renaming one renames it on its cards too. {ed.kind === "scrapbook"
-            ? "Its name picks its pages: a photo diary (or journal) a diary page; where you've lived (homes, cities, places) a scrap of map; rituals (habits, routines) a habit tracker; random snapshots a pile of photos; and anything else a diary page. Each entry can choose another under Looks like."
+            ? "Its name picks its pages: a photo diary (or journal) a diary page; where you've lived (homes, cities, places) a scrap of map; rituals (habits, routines) a habit tracker; random snapshots a pile of photos; and anything else a diary page. Each entry can choose another under Looks like, and its tags and words decorate it (the gym, the office, a class, a wedding, a tea stall…), which it can change under Decoration."
             : ed.kind === "awards"
             ? "Its name picks its cards: hall of fame a star on the red carpet; skills, certificates, courses or degrees a certificate; career, jobs or milestones a staff card, bright if you still work there and faded if not; and anything else a newspaper front page, or a card mended in gold if the Mood is heavy. Each entry can choose another under Looks like."
             : ed.kind === "comic"
@@ -641,7 +659,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
         <div className="fl stu-f"><span className="lab">{SEC_NAMES.motion} (for the whole site)</span>
           <div className="stu-switches">
             {ed.kind === "scrapbook"
-              ? <Sw label="Pages come alive" hint="A pencil travels the row and wakes the page it reaches: it lifts, tape is pressed, the pin drops, ticks pop on, the pile fans out." on={draft.scrapfx} onChange={(scrapfx) => ed.setDraft((d) => ({ ...d, scrapfx }))} />
+              ? <Sw label="Pages come alive" hint="A black marker travels the row and wakes the page it reaches: it lifts, the tape is pressed, the stamps and the patch land, the pin drops, the plates go on the bar, the time card is punched in, the pile fans out." on={draft.scrapfx} onChange={(scrapfx) => ed.setDraft((d) => ({ ...d, scrapfx }))} />
               : ed.kind === "awards"
               ? <Sw label="The wall comes alive" hint="A spotlight travels the wall and wakes the card it reaches: a staff card scans, a certificate's seal shines, flashes go off on the red carpet." on={draft.awardfx} onChange={(awardfx) => ed.setDraft((d) => ({ ...d, awardfx }))} />
               : ed.kind === "comic"

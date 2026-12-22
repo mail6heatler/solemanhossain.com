@@ -18,7 +18,7 @@ import { ShelfDecor, ShelfLamp } from "./StudyFrame";
 import { ComicMore } from "./ComicFrame";
 import { AwardMore } from "./AwardFrame";
 import AwardToonFx from "./AwardToonFx";
-import { Pencil, ScrapMore } from "./ScrapFrame";
+import { Marker, ScrapMore } from "./ScrapFrame";
 import ChatWindow from "./ChatWindow";
 import NoteCard from "./NoteCard";
 import StickerBar from "./StickerBar";
@@ -413,13 +413,13 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
   }
 
   // short thoughts as a comic: each entry is a panel its subsection picks, and a brain flies along and pops the one it reaches
-  // life outside work: each entry is a page torn from a scrapbook, the one its subsection names, and a pencil travels along the row
+  // life outside work: each entry is a page torn from a scrapbook, the one its subsection names, and a black marker travels along the row
   if (L === "scrapbook") {
     const cells = items.map((it, i) => (
       <ScrapCard key={it.id} it={it} l={lookFor(it)} index={i} count={items.length} fallback={section.nav_label || section.title} href={href(section, it)}
         vt={vt(it.id)} zoom={zoom(it)} confetti={fx.confetti} bar={(p) => <StickerBar id={it.id} href={href(section, it)} label={it.title} talk={it.talk} parts={stickerParts(p)} reactions={fx.reactions} />} />
     ));
-    return row("grid3 tkt-row sb-row", <>{cells}{!grid && items.length > 0 && items.length <= 2 && <ScrapMore />}{!grid && fx.scrapfx && <TicketRider className="sb-rider" count={items.length}><Pencil /></TicketRider>}</>);
+    return row("grid3 tkt-row sb-row", <>{cells}{!grid && items.length > 0 && items.length <= 2 && <ScrapMore />}{!grid && fx.scrapfx && <TicketRider className="sb-rider" count={items.length}><Marker /></TicketRider>}</>);
   }
 
   if (L === "comic") {

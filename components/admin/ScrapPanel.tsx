@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Box } from "./Box";
-import { SCRAP_DAYS, SCRAP_LOOKS, scrapLookOf, type ScrapInfo, type ScrapLook } from "@/lib/scrapItem";
+import { SCRAP_DAYS, SCRAP_LOOKS, SCRAP_MOTIFS, scrapLookOf, type ScrapInfo, type ScrapLook, type ScrapMotif } from "@/lib/scrapItem";
 
 const HINTS: Record<ScrapLook, string> = {
   diary: "The Date box is written in the page's corner, and the first picture is taped in.",
   lived: "The Place box goes on the red label on the map, the Date box (like “2014 – 2021”) is written under it, and the first picture is taped onto the map.",
   ritual: "The Date box says when, like “Every morning, 6:30”. Tick the days below and they're ticked on the tracker. The first picture is a round sticker.",
-  snaps: "Up to three pictures go in the pile, so add them under Photos. Its tags are stickers, as on every page.",
+  snaps: "Up to three pictures go in the pile, so add them under Photos. Its tags are rubber stamps, as on every page.",
 };
 
 /**
@@ -41,6 +41,13 @@ export default function ScrapPanel({ open, initial, category }: { open: boolean;
               {SCRAP_LOOKS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </select>
             <div className="hint">{HINTS[look]}</div>
+          </div>
+          <div className="fl"><label htmlFor="scrap-motif">Decoration</label>
+            <select id="scrap-motif" value={s.motif} onChange={(e) => setS((p) => ({ ...p, motif: e.target.value as ScrapMotif | "" }))}>
+              <option value="">Automatic, from its tags and words</option>
+              {SCRAP_MOTIFS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+            </select>
+            <div className="hint">What the page is about: the drawing where a missing photo goes, the map, the tracker, the patch and the label strip&apos;s colour.</div>
           </div>
           {look === "ritual" && (
             <div className="fl"><span className="lab">Days done</span>

@@ -181,7 +181,7 @@ export default function LookControls({ initial, above, sample, layout, level }:
                 </div>
               ) : layout === "scrapbook" && sample.scrap ? (
                 <div className={`tkt-cell sb-cell${look.className}`} style={look.style}>
-                  <div className={`trip tkt sb on-${sample.scrap.look}${withText}`} style={look.style}>
+                  <div className={`trip tkt sb on-${sample.scrap.look} sbm-${sample.scrap.motif}${withText}`} style={look.style}>
                     <ScrapFrame view={look.hide("date") ? { ...sample.scrap, date: "", place: "", dateInArt: false, placeInArt: false } : sample.scrap} pics={picBlock ? [picBlock] : []}>
                       {box(<div className="tb"><h3>{sample.title}</h3>{sample.subtitle && !look.hide("subtitle") && <p className="sub">{sample.subtitle}</p>}{sample.meta && !look.hide("date") && !sample.scrap.dateInArt && <div className="meta">{sample.meta}</div>}{rest}</div>)}
                     </ScrapFrame>
