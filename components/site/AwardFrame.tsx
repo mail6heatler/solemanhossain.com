@@ -110,19 +110,24 @@ export type AwardBody = (parts: {
   inBody?: React.ReactNode;
 }) => React.ReactNode;
 
-export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: { view: AwardView; link?: React.ReactNode; picture?: React.ReactNode; /** a blurred copy of the picture, behind a staff card's photo */ back?: React.ReactNode; body: AwardBody;
+export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: { view: AwardView; link?: React.ReactNode; picture?: React.ReactNode; /** a blurred copy of the picture, behind a photo shown whole */ back?: React.ReactNode; body: AwardBody;
   /** names each part for the dashboard's labels, and gives it the size the owner dragged it to */ p?: PartFn }) {
   const isJob = v.look === "id" || v.look === "plate";
+  /* every photo is shown whole, never cut, over a blurred copy of itself that fills what its shape leaves, so nothing is empty and nothing lies over it
+     (the owner, 2026-12-22); a certificate and a paper's figure sit on their own paper instead */
+  const behind = picture && back ? <span className="aw-back" aria-hidden="true">{back}</span> : null;
+  /** a card with a picture gives the picture more of its height, and its writing scrolls sooner */
+  const wp = picture ? " with-pic" : "";
   return (
     <>
       {isJob || v.look === "student" ? <svg className="aw-lanyard" viewBox="0 0 84 56" aria-hidden="true"><path d="M4 0 42 52 80 0" /></svg> : <Hanger />}
 
       {isJob && (
-        <div className="aw-art arf" {...p("art", { "--tw": v.word } as React.CSSProperties)}>
+        <div className={`aw-art arf${wp}`} {...p("art", { "--tw": v.word } as React.CSSProperties)}>
           {link}
           <div className="arf-face">
             <i className="arf-slot" aria-hidden="true" />
-            <div className="arf-top"><b className="arf-co" {...p("company")}>{v.company || v.subsection}</b><Waves /></div>
+            <div className="arf-top"><b className="arf-co" {...p("company")}>{v.company || v.subsection}</b>{v.stamp && <span className="aw-stamp" {...p("status")}>{v.stamp}</span>}<Waves /></div>
             {/* the whole photo, never cut, over a blurred copy of itself that fills what its shape leaves */}
             <div className="arf-photo" {...p(picture ? "pic" : "face")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -142,7 +147,6 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
               <span className="arf-no" {...p("band")}>{v.no}</span>
               <div className="arf-holo" aria-hidden="true"><i /></div>
             </div>
-            {v.stamp && <span className="aw-stamp" {...p("status")}>{v.stamp}</span>}
           </div>
           <div className="arf-reader" aria-hidden="true" {...p("reader")}>
             <i className="arf-led" />
@@ -153,7 +157,7 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
       )}
 
       {v.look === "student" && (
-        <div className="aw-art aid" {...p("art", { "--tw": v.word } as React.CSSProperties)}>
+        <div className={`aw-art aid${wp}`} {...p("art", { "--tw": v.word } as React.CSSProperties)}>
           {link}
           <div className="aid-card">
             <div className="aid-band" {...p("company")}><span>{v.company || v.subsection}</span></div>
@@ -164,6 +168,8 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
                 <span className="aid-kind">Student ID</span>
               </div>
               <div className="aid-photo" {...p(picture ? "pic" : "face")}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {behind ?? (!picture && v.avatar ? <span className="aw-back" aria-hidden="true"><img className="arf-fill" src={v.avatar} alt="" loading="lazy" /></span> : null)}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {picture ?? (v.avatar ? <img className="aid-own" src={v.avatar} alt="" loading="lazy" /> : <span className="aid-ini" aria-hidden="true">{v.initials}</span>)}
               </div>
@@ -183,7 +189,7 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
       )}
 
       {v.look === "cert" && (
-        <div className="aw-art ace" {...p("art", { "--tw": v.word, "--nw": v.owner.length } as React.CSSProperties)}>
+        <div className={`aw-art ace${wp}`} {...p("art", { "--tw": v.word, "--nw": v.owner.length } as React.CSSProperties)}>
           {link}
           <div className="ace-paper">
             {picture ? (
@@ -212,39 +218,42 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
       )}
 
       {v.look === "paper" && (
-        <div className={`aw-art apr${v.size}`} {...p("art", { "--tw": v.word } as React.CSSProperties)}>
+        <div className={`aw-art apr${v.size}${wp}`} {...p("art", { "--tw": v.word } as React.CSSProperties)}>
           {link}
           <div className="apr-page">
             <div className="apr-bar" {...p("band")}><span>{v.venue || "Research paper"}</span>{v.dateline && <span>{v.dateline}</span>}</div>
             <h3 {...p("title")}>{v.heading}</h3>
             <span className="apr-auth" {...p("owner")}>{v.authors}</span>
-            {v.subtitle && <p className="apr-abs" {...p("subtitle")}><b>Abstract—</b>{v.subtitle}</p>}
+            {v.subtitle && !picture && <p className="apr-abs" {...p("subtitle")}><b>Abstract—</b>{v.subtitle}</p>}
             <div className="apr-cols">
-              {picture ? <figure className="apr-fig">{picture}<figcaption>Fig. 1</figcaption></figure> : <><i className="apr-lines" aria-hidden="true" /><span className="apr-sec" aria-hidden="true">I. Introduction</span></>}
+              {picture ? <figure className="apr-fig">{picture}<figcaption><span>Fig. 1</span>{v.stamp && <span className="apr-stamp" aria-hidden="true" {...p("status")}>{v.stamp}</span>}</figcaption></figure> : <><i className="apr-lines" aria-hidden="true" /><span className="apr-sec" aria-hidden="true">I. Introduction</span></>}
               <i className="apr-hl" aria-hidden="true" />
             </div>
-            {v.doi && <span className="apr-doi" {...p("specs")}>DOI {v.doi}</span>}
+            {(v.doi || (v.stamp && !picture)) && (
+              <div className="apr-foot">
+                {v.doi && <span className="apr-doi" {...p("specs")}>DOI {v.doi}</span>}
+                {v.stamp && !picture && <span className="apr-stamp" aria-hidden="true" {...p("status")}>{v.stamp}</span>}
+              </div>
+            )}
           </div>
-          {v.stamp && <span className="apr-stamp" aria-hidden="true" {...p("status")}>{v.stamp}</span>}
         </div>
       )}
 
       {v.look === "medal" && (
-        <div className={`aw-art anw${v.size}`} {...p("art", { "--tw": v.word } as React.CSSProperties)}>
+        <div className={`aw-art anw${v.size}${wp}`} {...p("art", { "--tw": v.word } as React.CSSProperties)}>
           {link}
           <div className="anw-mast" {...p("band")}><b>The {v.paper} Times</b><span><i>Special edition</i><i>{v.dateline || "Late edition"}</i></span></div>
-          <span className="anw-extra">EXTRA! EXTRA!</span>
+          <div className="anw-kick"><span className="anw-extra">EXTRA! EXTRA!</span><span className="anw-stamp" aria-hidden="true" {...p("sticker")}>{v.stamp}</span></div>
           <h3 {...p("title")}>{v.heading}</h3>
-          <div className="anw-photo">{picture ?? <Cup />}</div>
-          <span className="anw-stamp" aria-hidden="true" {...p("sticker")}>{v.stamp}</span>
+          <div className="anw-photo">{behind}{picture ?? <Cup />}</div>
         </div>
       )}
 
       {v.look === "crack" && (
-        <div className="aw-art akg" {...p("art", { "--tw": v.word } as React.CSSProperties)}>
+        <div className={`aw-art akg${wp}`} {...p("art", { "--tw": v.word } as React.CSSProperties)}>
           {link}
           {picture
-            ? <div className="akg-pic">{picture}</div>
+            ? <div className="akg-pic">{behind}{picture}</div>
             : <><i className="akg-sh a" aria-hidden="true" /><i className="akg-sh b" aria-hidden="true" /><i className="akg-sh c" aria-hidden="true" /><i className="akg-sh d" aria-hidden="true" /></>}
           <svg className="akg-veins" viewBox="0 0 320 300" preserveAspectRatio="none" aria-hidden="true"><path className="glow" d="M120 0 150 60 190 130 250 105 320 90M190 130 215 200 230 300M190 130 100 165 0 190" vectorEffect="non-scaling-stroke" /><path d="M120 0 150 60 190 130 250 105 320 90M190 130 215 200 230 300M190 130 100 165 0 190" vectorEffect="non-scaling-stroke" /></svg>
           <div className="akg-words"><span className="aw-lab" {...p("sub")}>{v.subsection}</span><h3 {...p("title")}>{v.heading}</h3>{v.dateline && <span className="akg-chip" {...p("date")}>{v.dateline}</span>}</div>
@@ -270,7 +279,7 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
       {body({
         above: v.long ? <h3 className="aw-whole" {...p("title")}>{v.heading}</h3> : undefined,
         showTitle: v.titleToo,
-        showSubtitle: !isJob && v.look !== "paper",
+        showSubtitle: !isJob && (v.look !== "paper" || !!picture),
         inBody: v.look === "trophy" ? picture ?? undefined : undefined,
       })}
     </>

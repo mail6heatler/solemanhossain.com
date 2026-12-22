@@ -2544,7 +2544,7 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 /* the drawing takes whatever the writing leaves, so a card with no story is all card */
 .aw-art { position: relative; flex: 1 1 200px; min-height: 0; overflow: clip; border-radius: 11px 11px 0 0; }
 .aw-art + .scroll-wrap { flex: 0 1 auto; max-height: 40%; }
-:is(.on-id, .on-plate) .aw-art + .scroll-wrap { max-height: 32%; } /* the staff card's photo needs the room */
+:is(.on-id, .on-plate) .aw-art + .scroll-wrap, .aw-art.with-pic + .scroll-wrap { max-height: 32%; } /* a photo needs the room */
 .aw .tb { padding: 10px 13px 12px; gap: 6px; }
 .aw .tb:empty { display: none; }
 .trip .aw-whole, .aw .tb > h3 { margin: 0; overflow-wrap: break-word; font: 700 calc(16px * var(--fs, 1))/1.2 var(--display); text-wrap: balance; }
@@ -2571,10 +2571,13 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 /* what holds an uploaded picture, whatever its shape */
 :is(.arf-photo, .anw-photo, .ace-photo, .akg-pic, .aid-photo) > .pic-box { position: absolute; inset: 0; }
 :is(.arf-photo, .anw-photo, .ace-photo, .akg-pic, .aid-photo) .ph { width: 100%; height: 100%; }
-.trip .aid-photo .ph.has-pic :is(img, video) { display: block; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; object-fit: cover; object-position: var(--fx, 50%) var(--fy, 22%); }
-.trip :is(.arf-photo, .anw-photo, .ace-photo, .akg-pic) .ph.has-pic :is(img, video) { display: block; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; object-fit: cover; object-position: var(--fx, 50%) var(--fy, 30%); }
-.trip :is(.ace-photo, .arf-photo) .ph.has-pic :is(img, video), .fit-whole .trip :is(.anw-photo, .akg-pic) .ph.has-pic :is(img, video) { object-fit: contain; object-position: 50% 50%; }
-.fit-fill .trip :is(.ace-photo, .arf-photo) .ph.has-pic :is(img, video) { object-fit: cover; object-position: var(--fx, 50%) var(--fy, 30%); }
+/* every picture fills its holder and is shown whole, never cut, unless Picture fit says Fill (the owner, 2026-12-22). Every other card's
+   `.trip .ph.has-pic` says height: auto, which beat the line above until then: each picture was as tall as its shape and its holder cut it */
+.trip :is(.arf-photo, .anw-photo, .ace-photo, .akg-pic, .aid-photo, .apr-fig) .ph.has-pic { width: 100%; height: 100%; background: none; }
+.trip :is(.arf-photo, .anw-photo, .ace-photo, .akg-pic, .aid-photo) .ph.has-pic :is(img, video) { display: block; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; object-fit: contain; object-position: 50% 50%; }
+.fit-fill .trip :is(.arf-photo, .anw-photo, .ace-photo, .akg-pic, .aid-photo) .ph.has-pic :is(img, video) { object-fit: cover; object-position: var(--fx, 50%) var(--fy, 30%); }
+/* a photo's blurred copy, filling what its shape leaves (.arf-fill is the picture in it) */
+.aw-back { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 /* career: an RFID staff card, which taps a reader. Faded for a job they've left */
 .aw-art.arf { --face: color-mix(in srgb, var(--mint) 82%, var(--card)); --on-face: var(--on-mint); display: flex; flex-direction: column; }
 .on-plate .aw-art.arf { --face: color-mix(in srgb, var(--muted) 34%, var(--card)); --on-face: var(--fg); }
@@ -2602,7 +2605,7 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .arf-holo { position: relative; flex: none; width: 52px; height: 24px; margin-left: auto; overflow: hidden; border-radius: 5px; background: linear-gradient(90deg, #ff9ecb, #ffe08a, #9df3c4, #8fd8ff, #c6a8ff, #ff9ecb); }
 .arf-holo i { position: absolute; inset: 0 auto 0 0; width: 30%; background: linear-gradient(90deg, transparent, #fff, transparent); transform: translateX(-120%); }
 .on-plate .arf-holo { opacity: .45; }
-.aw-stamp { position: absolute; z-index: 2; right: 18px; top: 62px; max-width: 42%; overflow: hidden; padding: 1px 8px; border: 2.5px solid currentColor; border-radius: 6px; background: color-mix(in srgb, var(--card) 76%, transparent); color: color-mix(in srgb, var(--pop2) 72%, var(--fg)); font: 800 12.5px/1.35 var(--display); text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; rotate: -9deg; pointer-events: none; }
+.aw-stamp { flex: none; max-width: 46%; margin-left: auto; overflow: hidden; padding: 1px 8px; border: 2.5px solid currentColor; border-radius: 6px; background: color-mix(in srgb, var(--card) 76%, transparent); color: color-mix(in srgb, var(--pop2) 72%, var(--fg)); font: 800 12.5px/1.35 var(--display); text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; rotate: -6deg; pointer-events: none; }
 .arf-reader { position: relative; flex: none; display: flex; align-items: center; gap: 8px; height: 33px; overflow: hidden; padding: 0 13px; background: var(--inv-bg); color: var(--inv-fg); font: 700 12px ui-monospace, "JetBrains Mono", Consolas, monospace; letter-spacing: .02em; }
 .arf-led { position: relative; flex: none; width: 11px; height: 11px; border-radius: 50%; background: #39d67c; box-shadow: 0 0 7px #39d67c; }
 .arf-led::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #f5b83d; box-shadow: 0 0 7px #f5b83d; opacity: 0; }
@@ -2627,7 +2630,7 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .ace-line i { position: absolute; inset: 0; background: var(--parch); transform: scaleX(0); transform-origin: 100% 50%; }
 .ace-line b { position: absolute; left: 0; bottom: 3px; font: 700 12px var(--serif); white-space: nowrap; }
 .ace-photo { position: relative; flex: 1 1 0; min-height: 0; background: var(--parch); box-shadow: 0 0 0 1px var(--gold-deep); }
-.trip .ace-paper .ace-under { margin-top: 8px; padding-right: 52px; text-align: left; }
+.trip .ace-paper .ace-under { flex: none; display: grid; align-content: center; min-height: 46px; margin-top: 8px; padding-right: 52px; text-align: left; }
 .ace-paper:has(> .ace-photo) { padding: 8px; }
 .ace-seal { position: absolute; z-index: 3; right: 8px; bottom: -14px; width: 60px; height: 76px; overflow: visible; pointer-events: none; }
 .ace-star { position: absolute; z-index: 3; right: 32px; bottom: 26px; width: 14px; height: 14px; background: var(--gold); clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); opacity: 0; pointer-events: none; }
@@ -2636,14 +2639,15 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .anw-mast { flex: none; padding-bottom: 5px; border-bottom: 3px double var(--on-parch); text-align: center; }
 .anw-mast b { display: block; overflow: hidden; font: 900 calc(24px * var(--fs, 1))/1.08 var(--serif); letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
 .anw-mast span { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; font: italic 10.5px/1.2 var(--serif); }
-.anw-extra { flex: none; align-self: flex-start; margin-top: 8px; padding: 1px 8px; background: var(--press); color: #fff; font: 800 12px/1.5 var(--serif); letter-spacing: .08em; }
+.anw-kick { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 8px; }
+.anw-extra { flex: none; padding: 1px 8px; background: var(--press); color: #fff; font: 800 12px/1.5 var(--serif); letter-spacing: .08em; }
 .anw { --hfs: 27px; }
 .anw.s-mid { --hfs: 21px; }
 .anw.s-long { --hfs: 17px; }
 .trip .anw h3 { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; margin: 5px 0 0; overflow: hidden; overflow-wrap: break-word; color: inherit; font: 900 max(13px, min(calc(var(--hfs) * var(--fs, 1)), calc((100cqw - 30px) / (var(--tw, 1) * .86))))/1.05 var(--serif); letter-spacing: -.01em; text-transform: uppercase; text-wrap: balance; }
 .anw-photo { position: relative; flex: 1 1 90px; display: grid; place-items: center; min-height: 0; margin-top: 8px; overflow: hidden; border: 1px solid var(--on-parch); background: radial-gradient(circle, color-mix(in srgb, var(--on-parch) 34%, transparent) 1.6px, transparent 1.9px) 0 0 / 6px 6px, color-mix(in srgb, var(--parch) 70%, #8a8270); }
 .anw-photo > svg { height: min(92px, 80%); width: auto; }
-.anw-stamp { position: absolute; z-index: 2; right: 20px; bottom: 18px; max-width: 72%; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; padding: 2px 8px; border: 3px solid var(--press); border-radius: 6px; background: color-mix(in srgb, var(--parch) 74%, transparent); color: var(--press); font: 900 15px/1.3 var(--serif); letter-spacing: .05em; rotate: 9deg; pointer-events: none; }
+.anw-stamp { min-width: 0; margin-left: auto; overflow: hidden; padding: 1px 7px; border: 2.5px solid var(--press); border-radius: 5px; color: var(--press); font: 900 12px/1.3 var(--serif); letter-spacing: .05em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; rotate: 4deg; pointer-events: none; }
 .on-medal .md { column-count: 2; column-gap: 14px; text-align: justify; }
 /* a hard season: broken, and mended with gold */
 .aw-art.akg { background: var(--inv-bg); color: var(--inv-fg); }
@@ -2653,6 +2657,10 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .akg-sh.c { clip-path: polygon(100% 30%, 100% 100%, 71.9% 100%, 67.2% 66.7%, 59.4% 43.3%, 78.1% 35%); }
 .akg-sh.d { clip-path: polygon(0 63.3%, 31.3% 55%, 59.4% 43.3%, 67.2% 66.7%, 71.9% 100%, 0 100%); }
 .akg-pic { position: absolute; inset: 0; }
+.aw-art.akg.with-pic { display: flex; flex-direction: column; }
+.akg.with-pic .akg-pic { position: relative; flex: 1 1 0; min-height: 60px; }
+.akg.with-pic .akg-pic .ph.has-pic::after { content: none; }
+.akg.with-pic .akg-words { position: relative; left: auto; right: auto; bottom: auto; flex: none; padding: 10px 16px 13px; }
 .akg-pic .ph.has-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 40%, color-mix(in srgb, var(--inv-bg) 82%, transparent)); pointer-events: none; }
 .akg-veins { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--gold); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
 .akg-veins .glow { stroke-width: 10; opacity: .22; }
@@ -2692,9 +2700,12 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .apr-fig .ph { width: 100%; height: 100%; }
 .trip .apr-fig .ph.has-pic :is(img, video) { display: block; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; object-fit: contain; object-position: 50% 50%; }
 .fit-fill .trip .apr-fig .ph.has-pic :is(img, video) { object-fit: cover; object-position: var(--fx, 50%) var(--fy, 30%); }
-.apr-fig figcaption { flex: none; margin-top: 3px; font: italic 10.5px/1.2 var(--serif); text-align: center; }
-.apr-doi { flex: none; margin-top: 7px; overflow: hidden; font: 600 10.5px/1.2 ui-monospace, "JetBrains Mono", Consolas, monospace; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
-.apr-stamp { position: absolute; z-index: 2; right: 16px; bottom: 26px; max-width: 70%; overflow: hidden; padding: 2px 9px; border: 3px solid var(--press); border-radius: 6px; background: color-mix(in srgb, var(--sheet) 74%, transparent); color: var(--press); font: 900 14px/1.3 var(--body); letter-spacing: .08em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; rotate: -10deg; pointer-events: none; }
+.apr-fig figcaption { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; min-width: 0; margin-top: 3px; font: italic 10.5px/1.2 var(--serif); }
+.apr-fig figcaption > span:first-child { grid-column: 2; }
+.apr-fig figcaption .apr-stamp { grid-column: 3; justify-self: end; max-width: 100%; }
+.apr-foot { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 7px; }
+.apr-doi { min-width: 0; overflow: hidden; font: 600 10.5px/1.2 ui-monospace, "JetBrains Mono", Consolas, monospace; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
+.apr-stamp { flex: none; max-width: 60%; margin-left: auto; overflow: hidden; padding: 1px 8px; border: 2.5px solid var(--press); border-radius: 5px; color: var(--press); font: 900 11.5px/1.3 var(--body); letter-spacing: .08em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; rotate: -5deg; pointer-events: none; }
 /* a school or university: a student card, white with a deep blue band down its side carrying the school's name; white and blue are materials, the same in
    every theme. Its own design: no crest, no "authorised signature", no real number unless the owner types one (the owner sent their university's card as a
    guide to the layout, 2026-12-22) */
@@ -2708,7 +2719,7 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .aid-emblem { width: 24px; height: 24px; fill: none; stroke: var(--idb); stroke-width: 1.8; stroke-linejoin: round; }
 .aid-kind { color: var(--idb); font: 800 10px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; }
 .aid-photo { position: relative; flex: 1 1 auto; display: grid; place-items: center; width: min(58%, 150px); min-height: 64px; margin-top: 8px; overflow: clip; border: 2px solid var(--idb); border-radius: 7px; background: color-mix(in srgb, var(--idb) 10%, var(--idw)); }
-.aid-own { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.aid-own { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .aid-ini { color: var(--idb); font: 800 clamp(26px, 14cqw, 54px)/1 var(--body); }
 .aid-photo .pic-zoom { right: 4px; bottom: 4px; width: 24px; height: 24px; font-size: 12px; }
 .aid-name { flex: none; max-width: 100%; margin-top: 8px; overflow: hidden; font: 800 calc(16px * var(--fs, 1))/1.15 var(--body); text-overflow: ellipsis; white-space: nowrap; }
@@ -2723,7 +2734,7 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 /* a short card has no room for the extras, so they step aside and the main thing stays */
 @container aw-card (max-height: 379px) {
   .aid-sign, .aid-holo, .aid-when, .aid-top .aid-kind { display: none; }
-  .apr-cols, .apr-doi { display: none; }
+  .apr:not(.with-pic) .apr-cols, .apr-doi { display: none; }
   .trip .apr-abs { -webkit-line-clamp: 2; }
   .arf-chips, .arf-holo, .arf-rip, .trip .arf-who .sub { display: none; }
   .arf-face { padding-top: 20px; }

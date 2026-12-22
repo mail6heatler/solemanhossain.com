@@ -364,6 +364,19 @@ export const SCHEMA = [
   `WITH first AS (INSERT INTO done_once (key) VALUES ('g6-subtitle-2') ON CONFLICT DO NOTHING RETURNING key)
    UPDATE sections SET subtitle = '1 IEEE paper · NASA Space Apps 2nd Runner-Up · 100 LeetCode problems · a half marathon · and counting.'
    WHERE slug = 'growth' AND subtitle = '1 IEEE paper · 100 LeetCode problems · marathon medals · and counting.' AND EXISTS (SELECT 1 FROM first)`,
+  // 2026-12-22, the owner: "point the footer LinkedIn to my profile". The footer's links are Connect's links (settings.socials): the LinkedIn one, if it's
+  // still the starter's empty https://linkedin.com/in/, gets their profile; with no LinkedIn link at all, one is added. Their own links stay as they are.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('linkedin-profile') ON CONFLICT DO NOTHING RETURNING key),
+   cur AS (SELECT CASE WHEN jsonb_typeof(data::jsonb -> 'socials') = 'array' THEN data::jsonb -> 'socials'
+       ELSE '[{"label": "Email", "url": "mailto:you@example.com", "icon": "mail"}, {"label": "LinkedIn", "url": "https://linkedin.com/in/", "icon": "brand-linkedin"}, {"label": "GitHub", "url": "https://github.com/", "icon": "brand-github"}]'::jsonb END AS a
+     FROM settings WHERE id = 1 AND data LIKE '{%' AND EXISTS (SELECT 1 FROM first)),
+   fixed AS (SELECT (SELECT COALESCE(jsonb_agg(CASE WHEN (lower(e ->> 'label') = 'linkedin' OR e ->> 'icon' = 'brand-linkedin')
+         AND rtrim(regexp_replace(COALESCE(e ->> 'url', ''), '^(https?://)?(www\.)?', ''), '/') IN ('', 'linkedin.com/in', 'linkedin.com')
+       THEN jsonb_set(e, '{url}', '"https://www.linkedin.com/in/solemanhossain"') ELSE e END ORDER BY o), '[]'::jsonb)
+     FROM jsonb_array_elements(cur.a) WITH ORDINALITY AS t(e, o)) AS a FROM cur),
+   final AS (SELECT CASE WHEN EXISTS (SELECT 1 FROM jsonb_array_elements(fixed.a) AS x(e) WHERE lower(e ->> 'label') = 'linkedin' OR e ->> 'icon' = 'brand-linkedin' OR e ->> 'url' ILIKE '%linkedin.com%')
+       THEN fixed.a ELSE fixed.a || '[{"label": "LinkedIn", "url": "https://www.linkedin.com/in/solemanhossain", "icon": "brand-linkedin"}]'::jsonb END AS a FROM fixed)
+   UPDATE settings SET data = jsonb_set(data::jsonb, '{socials}', (SELECT a FROM final))::text WHERE id = 1 AND EXISTS (SELECT 1 FROM final)`,
 ];
 
 type SeedItem = {

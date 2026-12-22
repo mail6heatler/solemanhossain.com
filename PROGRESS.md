@@ -18,6 +18,11 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
+## Achievement wall: pictures whole, nothing over them; LinkedIn in the footer (2026-12-22, live, waiting for the owner's look)
+
+- The owner: "some card have cutted photo, in some places text are over pictures, the pictures should perfectly adjust". Measured on the live wall: every picture was as tall as its own shape and its holder cut it (a general card rule beat the wall's), stamps lay on photos and certificate titles on the certificate. Now each picture is shown whole over a blurred copy of itself, gets more of the card, and stamps and titles sit beside or under it (see "Achievement wall" in CLAUDE.md). Checked at 1366×768 and 390×844 on a local copy of the wall with the buttons panel hidden, as live.
+- The footer's LinkedIn button (Connect's links, `settings.socials`) points to https://www.linkedin.com/in/solemanhossain through the one-time step 'linkedin-profile', which changes only the starter's empty link (or adds one). The Email and GitHub buttons are still the starter's placeholders.
+
 ## The Achievement wall's pictures, and a student ID card (2026-12-22, live, waiting for the owner's look)
 
 - The owner put their photos in `achievement/` (in `.gitignore`: the repo is public, so the originals never go in it) and said "go" on the plan. Each picture was made web-sized (1600px, location data stripped), signatures on both certificates and the student ID numbers on the capstone poster were blurred, and they went to Blob storage as `media/…`, using only the Blob key, which was never kept. The photo of another student's university card was used only as a guide to the layout and was never published.
