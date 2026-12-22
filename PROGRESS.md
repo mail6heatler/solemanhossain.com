@@ -12,11 +12,19 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 ## Decisions for the owner
 
 - The Résumé button opens a PDF named `customer-wise-remaining-balance---24.1.2026.pdf`, which may not be meant for the public. Pointed out three times; it's the owner's to replace, and the old file's link keeps working until it's deleted.
-- G7 is empty on the live site and says "Coming soon". Hide it from the menu until it has content?
+- G3 and G7 have hidden cards waiting for the owner's photos (see the 2026-12-22 entry below). Their dates are empty on purpose: the owner fills them in from the dashboard.
 - The lighter version on slow devices (offered 2026-11-07, not answered, so not made): a refresh brings the full version back; the big G marks stay on slow devices, standing still; it waits about 6 seconds of slow scrolling instead of about 3; the dots stay unless the device is slow while they're on screen. See the log entry of that date.
 - The wall shows a test message, "fds", from mail6heatler. It's the owner's content, so it wasn't touched. The placeholder text in G2 and G3 had gone from the live homepage by 2026-11-07.
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
+
+## Adventures (G3) and Life (G7) filled from the owner's checklist (2026-12-22, live, round 1 of 2)
+
+- The owner ticked what they have for each card on a checklist page (https://claude.ai/artifact/6KSv8R2uAZLwJ1HECBWAE2) and said "go". Three `done_once` steps at the end of `SCHEMA`: `g3g7-old-cards-out` puts the old cards in the Recycle bin (G3: 5 Cox's Bazar, 25 Ober the train, 31 Blank, 34 Scuba Diving, 35 Bucket list; G7: 46 My Photo, 47 I am a Gypsy but, 49 I believe In Islam, 50 Here we go; matched by id and title, so nothing else goes), `g3-cards` and `g7-cards` add the new ones.
+- **G3, live:** Bucket list (a note of 10 dreams, all unticked, the owner's "gen by your own with my interest"), Dhaka Local Bus and Dhaka Metro Rail (Dhaka rides, real passes), Sajek Valley (Next destination, the owner's "gen by your own"). **Hidden until photos:** Kaptai, Devotakhum, Cox's Bazar (Expeditions, stamped Visited), Train surfing (Quest chronicles, Done), Bhai brothers travelling back home (Moments). Rangamati was skipped by the owner.
+- **G7, live:** Bhatiary, Sitakunda (birth to 2021) and Bashundhara R/A, Dhaka (2022 to now) as Where I've lived, city or area only; Gym and Office life as rituals with Mon, Tue, Wed, Thu, Sat and Sun ticked. **Hidden until photos:** Little me, My childhood friend, College days, NSU concerts, Wicked moments in NSU classes, Turf with Bhai brothers, Bashundhara night-outs, Choto mama's wedding, Chilling with random locals. Prayer was skipped by the owner.
+- Words are honest place facts or plain lines; no trips, dates or stories were made up. Every date of a trip or photo is left empty for the owner (their "keep date for me to update from admin panel"). The owner said everyone in their photos may be shown.
+- **Round 2:** the owner puts photos in `adventures/<card>/` and `life/<card>/` in the project (both in `.gitignore`, like `achievement/`); they get their location data stripped, resized, uploaded to Blob and attached by a `done_once` step matched by section and title, which also switches those cards on.
 
 ## Achievement wall: the arm stays on his body, the Research Assistant photo fits (2026-12-22, live)
 

@@ -10,3 +10,6 @@ next-env.d.ts
 
 # the owner's original photos for the Achievement wall: private originals, never in the public repo
 /achievement/
+# the same for Adventures (G3) and Life (G7): one folder per card, e.g. adventures/kaptai/, life/little-me/
+/adventures/
+/life/

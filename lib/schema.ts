@@ -392,6 +392,71 @@ export const SCHEMA = [
    UPDATE items i SET media = (SELECT COALESCE(jsonb_agg(e ORDER BY o), '[]'::jsonb) FROM jsonb_array_elements(i.media::jsonb) WITH ORDINALITY AS t(e, o) WHERE (e ->> 'url') IS DISTINCT FROM v.url)::text
    FROM (VALUES (13, 'https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/nsu-campus-AgLk8uIAyS30RwRuPFYDhymg7v6ZS5.jpg')) AS v(id, url)
    WHERE i.id = v.id AND EXISTS (SELECT 1 FROM first) AND i.media LIKE '[%' AND strpos(i.media, v.url) > 0 AND i.section_id IN (SELECT id FROM sections WHERE slug = 'growth')`,
+  // 2026-12-22, the owner's "go" on filling G3 Adventures and G7 Life from their checklist (PROGRESS.md): first the old test cards of both go to the
+  // Recycle bin, as the dashboard's Delete does, matched by id and title (G3: Cox's Bazar, Ober the train, Blank, Scuba Diving, Bucket list;
+  // G7: My Photo, I am a Gypsy but, I believe In Islam, Here we go)
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g3g7-old-cards-out') ON CONFLICT DO NOTHING RETURNING key),
+   gone AS (SELECT i.* FROM items i JOIN sections s ON s.id = i.section_id WHERE EXISTS (SELECT 1 FROM first)
+     AND ((s.slug = 'adventures' AND (i.id, i.title) IN ((5, 'Cox''s Bazar'), (25, 'Ober the train'), (31, 'Blank'), (34, 'Scuba Diving'), (35, 'Bucket list')))
+       OR (s.slug = 'life' AND (i.id, i.title) IN ((46, 'My Photo'), (47, 'I am a Gypsy but'), (49, 'I believe In Islam'), (50, 'Here we go'))))),
+   binned AS (INSERT INTO bin (kind, label, data)
+     SELECT 'entry', g.title, json_build_object(
+       'items', json_build_array(row_to_json(g)),
+       'comments', COALESCE((SELECT json_agg(c) FROM comments c WHERE c.item_id = g.id), '[]'::json),
+       'reactions', COALESCE((SELECT json_agg(r) FROM reactions r WHERE r.item_id = g.id), '[]'::json),
+       'votes', COALESCE((SELECT json_agg(v) FROM votes v WHERE v.item_id = g.id), '[]'::json))::text
+     FROM gone g RETURNING id)
+   DELETE FROM items WHERE id IN (SELECT id FROM gone)`,
+  // G3's nine cards along the route. Facts only from what the owner said (places visited, rides taken, Bhai brothers' journey home); dates are left
+  // for them to fill in. Those waiting for photos start hidden and are switched on when their photos are added. Each pass's vehicle is set by hand.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g3-cards') ON CONFLICT DO NOTHING RETURNING key),
+   sec AS (SELECT id FROM sections WHERE slug = 'adventures' AND layout = 'tickets' AND EXISTS (SELECT 1 FROM first) LIMIT 1)
+   INSERT INTO items (section_id, category, type, title, subtitle, body, tags, links, date_label, status, mood, location, sort, visible, pass, talk)
+   SELECT sec.id, v.category, 'post', v.title, v.subtitle, v.body, v.tags, '[]', '', v.status, v.mood, v.location, v.sort, v.visible, v.pass, '{"comments": true}'
+   FROM sec, (VALUES
+     ('Bucket list', 'Bucket list', 'Things I want to try before I die', 'Dreams first, tickets later. One tick at a time.',
+      'Dreams, Adventure', '', 'excited', '', 1, true,
+      '{"vehicle": "balloon", "ticks": [{"text": "Sky diving", "done": false}, {"text": "Bungee jumping", "done": false}, {"text": "Scuba diving", "done": false}, {"text": "Run a full 42 km marathon", "done": false}, {"text": "Trek to Keokradong", "done": false}, {"text": "Sunrise above the clouds at Sajek", "done": false}, {"text": "Camp a night on Saint Martin’s Island", "done": false}, {"text": "Watch Messi play live", "done": false}, {"text": "See a real rocket launch", "done": false}, {"text": "Visit all 8 divisions of Bangladesh", "done": false}]}'),
+     ('Expeditions', 'Kaptai', 'The lake in the hills of Rangamati', 'Blue water folded between green hills: Kaptai Lake, the biggest man-made lake in Bangladesh. Been there, and the photos prove it.',
+      'Lake, Hills, Rangamati', 'Visited', 'calm', 'Kaptai, Rangamati', 2, false, '{"vehicle": "boat"}'),
+     ('Expeditions', 'Devotakhum', 'Bandarban’s hidden green canyon', 'A narrow emerald pool between tall rock walls, deep in the Bandarban hills. One of the most beautiful places in Bangladesh, and I went.',
+      'Canyon, Hills, Bandarban', 'Visited', 'excited', 'Bandarban', 3, false, '{"vehicle": "boat"}'),
+     ('Expeditions', 'Cox’s Bazar', 'The longest beach I’ve ever walked', 'Over 120 km of unbroken sand along the Bay of Bengal: the longest natural sea beach in the world.',
+      'Beach, Sea', 'Visited', 'calm', 'Cox’s Bazar', 4, false, '{"vehicle": "bus"}'),
+     ('Dhaka rides', 'Dhaka Local Bus', 'Chaotic class · standing room only', 'No timetable, no fixed stops, a helper hanging off the door shouting the route, and somehow everyone gets there. Every ride on a Dhaka local bus is an adventure.',
+      'Dhaka, Local bus, Chaos', '', 'excited', 'Dhaka', 5, true,
+      '{"vehicle": "bus", "from": "Any stop", "fromCode": "ANY", "to": "Hopefully my stop", "toCode": "HMS", "seat": "Standing", "flight": "LOCAL", "report": "Whenever", "depart": "Already moving", "journey": "Nobody knows"}'),
+     ('Dhaka rides', 'Dhaka Metro Rail', 'Smooth class · MRT Line 6', 'Air-conditioned, on time and above the traffic: the ride that makes Dhaka feel like the future. The calm after the local bus.',
+      'Dhaka, Metro Rail', '', 'calm', 'Dhaka', 6, true,
+      '{"vehicle": "train", "from": "Uttara North", "fromCode": "UTN", "to": "Motijheel", "toCode": "MTJ", "seat": "Any free", "flight": "MRT-6", "name": "Metro ticket", "journey": "No traffic"}'),
+     ('Quest chronicles', 'Train surfing', 'Riding on the roof of a train', 'The wind, the open sky and the tracks rushing by below. Did it, and I’ll remember it forever. (Please don’t try this at home.)',
+      'Train, Adrenaline', 'Done', 'excited', '', 7, false, '{"vehicle": "train"}'),
+     ('Moments', 'Bhai brothers travelling back home', 'A journey back home', 'My Bhai brothers on the way back home. Some journeys are about the people, not the place.',
+      'Family, Brothers, Home', '', 'happy', '', 8, false, '{"vehicle": "bus"}'),
+     ('Expeditions', 'Sajek Valley', 'The valley above the clouds', 'High in the Rangamati hills, where the clouds roll in below you at sunrise. Next on the list.',
+      'Hills, Clouds, Rangamati', 'Next destination', 'excited', 'Sajek, Rangamati', 9, true, '{"vehicle": "balloon"}')
+   ) AS v(category, title, subtitle, body, tags, status, mood, location, sort, visible, pass)`,
+  // G7's scrapbook in the order of the owner's life. Where they've lived and their habit days are their own words (Bhatiary, Sitakunda, Chattogram from
+  // birth to 2021; Bashundhara R/A since 2022; gym and office every day but Friday); the photo pages start hidden until their photos are added.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g7-cards') ON CONFLICT DO NOTHING RETURNING key),
+   sec AS (SELECT id FROM sections WHERE slug = 'life' AND layout = 'scrapbook' AND EXISTS (SELECT 1 FROM first) LIMIT 1)
+   INSERT INTO items (section_id, category, type, title, subtitle, body, tags, links, date_label, status, mood, location, sort, visible, scrap, talk)
+   SELECT sec.id, v.category, 'post', v.title, v.subtitle, v.body, v.tags, '[]', v.date_label, '', v.mood, v.location, v.sort, v.visible, v.scrap, '{"comments": true}'
+   FROM sec, (VALUES
+     ('Random snapshots', 'Little me', 'Childhood pictures', 'Before the beard, the code and the gym: the original version.', 'Childhood', '', 'happy', '', 1, false, '{}'),
+     ('Where I’ve lived', 'Bhatiary, Sitakunda', 'Where it all started', 'Where I was born and grew up, in the hills of Sitakunda, Chattogram. Home from day one until 2021.', 'Home, Chattogram', 'Birth – 2021', 'reflective', 'Bhatiary, Sitakunda, Chattogram', 2, true, '{}'),
+     ('Photo diary', 'My childhood friend', 'Friends since we were small', 'We grew up together. Some friendships come with the childhood photos to prove it.', 'Friends, Childhood', '', 'happy', '', 3, false, '{}'),
+     ('Photo diary', 'College days', 'And the college friends who made them', 'The best part of college was never the classes. It was these people.', 'College, Friends', '', 'happy', '', 4, false, '{}'),
+     ('Where I’ve lived', 'Bashundhara R/A, Dhaka', 'Home now', 'Dhaka life since 2022: close to NSU, close to friends, and never quite quiet.', 'Home, Dhaka', '2022 – now', 'calm', 'Bashundhara R/A, Dhaka', 5, true, '{}'),
+     ('Random snapshots', 'NSU concerts', 'Loud music, louder friends', 'Concert nights at North South University with my friends.', 'NSU, Concerts, Friends', '', 'excited', 'North South University', 6, false, '{}'),
+     ('Photo diary', 'Wicked moments in NSU classes', 'The lessons nobody wrote down', 'Some lessons came from the lecture. The best memories came from everything else happening in the room.', 'NSU, Classes, Friends', '', 'happy', 'North South University', 7, false, '{}'),
+     ('Random snapshots', 'Turf with Bhai brothers', 'Football nights', 'Football on the turf with my Bhai brothers. Nobody admits who lost.', 'Football, Brothers', '', 'excited', '', 8, false, '{}'),
+     ('Random snapshots', 'Bashundhara night-outs', 'Never planned, always fun', 'Random nights out around Bashundhara R/A, the kind that start with “just a quick tea”.', 'Friends, Night out', '', 'excited', 'Bashundhara R/A, Dhaka', 9, false, '{}'),
+     ('Photo diary', 'Choto mama’s wedding', 'Family, food and far too many photos', 'My choto mama’s wedding: the whole family together, all dressed up.', 'Family, Wedding', '', 'happy', '', 10, false, '{}'),
+     ('Photo diary', 'Chilling with random locals', 'Strangers who became friends for a day', 'Tea, talk and laughs with people I had never met before. The best conversations are often unplanned.', 'People, Stories', '', 'calm', '', 11, false, '{}'),
+     ('My rituals', 'Gym', 'Six days a week', 'Every day but Friday: lift heavy things, put them back down, repeat.', 'Gym, Fitness', '', 'excited', '', 12, true, '{"days": [0, 1, 2, 3, 5, 6]}'),
+     ('My rituals', 'Office life', 'Data Officer at T.K. Group', 'Every day but Friday: data, dashboards and spreadsheets that now fear me.', 'Work, Data', '', 'calm', 'Dhaka', 13, true, '{"days": [0, 1, 2, 3, 5, 6]}')
+   ) AS v(category, title, subtitle, body, tags, date_label, mood, location, sort, visible, scrap)`,
 ];
 
 type SeedItem = {
