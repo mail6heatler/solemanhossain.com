@@ -9,9 +9,9 @@ import { MZ_SHIRTS, type MascotSettings } from "@/lib/mascot";
  * backpack's straps, and he waves (the owner, the same day: bigger, "with a wave or salute animation").
  *
  * Drawn in the rig's own coordinates (240 × 310), cut close to his head and shoulders (`VB`). The arm is a drawing of its own laid exactly over
- * him (`.aw-fig` has the cut's shape, so its percentages are the drawing's), because only a whole `<svg>` moves without being drawn again:
- * it turns about his shoulder, and a wave's forearm about his elbow. At rest it isn't there; app/site.css "the ID photo's cartoon" moves it,
- * under `awardfx`, only on the card the spotlight is at.
+ * him (`.aw-fig` has the cut's shape): one curved sleeve with no joints, and a cartoon hand (a flat salute, or an open hand with spread fingers)
+ * at its wrist. It has no shape at rest; AwardToonFx.tsx bends it into place frame by frame when the spotlight reaches the card (the owner:
+ * stiff pieces looked "partitioned", 2026-12-22).
  */
 const VB = "22 16 196 170";
 const SVG = (cls: string, inner: string) => `<svg class="mz-svg ${cls}" viewBox="${VB}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${inner}</svg>`;
@@ -40,18 +40,21 @@ ${NECK}
 <path class="zo" fill="#2e3340" d="M42,171 Q53,162 66,163 L75,204 H56 Z"/><path class="zo" fill="#2e3340" d="M198,171 Q187,162 174,163 L165,204 H184 Z"/>
 <circle cx="146" cy="179" r="7.5" fill="#ffc23a" stroke="${INK}" stroke-width="1.4"/><text x="146" y="181.6" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="7" fill="${INK}">&lt;/&gt;</text>`;
 
-/** a limb: its ink outline, then its colour over it, so two limbs drawn this way join without a line */
-const outline = (d: string, w: number) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 4.8}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const fillIn = (d: string, w: number, colour: string) => `<path d="${d}" fill="none" style="stroke:${colour}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+/**
+ * The arm: its ink and its sleeve are the same curve (AwardToonFx.tsx writes it from the shoulder to the wrist), and the hand is drawn with
+ * its wrist at 0,0 pointing along +x, so it can be placed and turned at the end of the curve. The cuff covers where the sleeve ends.
+ */
+const arm = (sleeve: string, w: number, hand: string) => SVG("aw-arm", `<path class="aw-a-ink" fill="none" stroke="${INK}" stroke-width="${w + 4.8}" stroke-linecap="round"/><path class="aw-a-sl" fill="none" style="stroke:${sleeve}" stroke-width="${w}" stroke-linecap="round"/><g class="aw-a-hand">${hand}</g>`);
 
-/** his right arm in its sleeve, hand flat at his brow */
-const SALUTE = SVG("aw-arm aw-salute", `${outline("M56,174 L34,128 L76,92", 20.2)}${fillIn("M56,174 L34,128 L66,100", 20.2, "#243556")}${fillIn("M66,100 L76,92", 20.2, "#fbfbf8")}
-<g transform="translate(88 77) rotate(-28)"><rect class="zo zsk" x="-15" y="-8.5" width="31" height="16" rx="7.5"/><path d="M-2,-6 V6 M5,-6 V6" stroke="rgba(90,35,15,.4)" stroke-width="1.6" stroke-linecap="round"/></g>`);
+/** a flat hand, fingers together, its shirt's white cuff at the wrist */
+const SALUTE = arm("#243556", 19, `<ellipse class="zo" fill="#fbfbf8" cx="-3" cy="0" rx="6" ry="10.5" stroke-width="1.8"/>
+<path class="zo zsk" d="M-2,-7.5 C7,-9.5 18,-9 25,-6.5 C30.5,-4.5 30.5,4.5 25,6.5 C18,9 7,9.5 -2,7.5 Z"/>
+<path d="M13,-2.6 L26.5,-2.2 M13,2.4 L26.5,2.2" stroke="rgba(90,35,15,.4)" stroke-width="1.4" stroke-linecap="round"/>`);
 
-/** his left arm raised: the upper arm, and the forearm and open hand, which wave about the elbow */
-const FINGERS = "M194,86 L190,72 M199,83 L198,68 M205,83 L206,69 M210,87 L214,77 M190,96 L181,90";
-const WAVE = `<span class="aw-arm aw-waving">${SVG("aw-up", `${outline("M182,174 L204,142", 20.2)}${fillIn("M182,174 L204,142", 20.2, "var(--mz-shirt)")}`)}${SVG("aw-fore", `${outline("M204,142 L201,106", 18.2)}${fillIn("M204,142 L201,110", 18.2, "var(--mz-shirt)")}${fillIn("M201,112 L201,106", 18.2, "var(--mz-shirt-dk)")}
-<path d="${FINGERS}" fill="none" stroke="${INK}" stroke-width="8.6" stroke-linecap="round"/><ellipse class="zo zsk" cx="200" cy="93" rx="11.5" ry="12.5"/><path d="${FINGERS}" fill="none" style="stroke:var(--mz-skin)" stroke-width="4.6" stroke-linecap="round"/>`)}</span>`;
+/** an open hand, fingers spread and the thumb toward his head, the hoodie's ribbed cuff at the wrist */
+const FINGERS = "M15,-5 L25,-15 M17,-2 L30,-6 M17,2 L30,5 M15,5 L25,13 M6,-7 L1,-17";
+const WAVE = arm("var(--mz-shirt)", 18, `<ellipse class="zo" style="fill:var(--mz-shirt-dk)" cx="-3" cy="0" rx="6" ry="10" stroke-width="1.8"/>
+<path d="${FINGERS}" fill="none" stroke="${INK}" stroke-width="8.6" stroke-linecap="round"/><ellipse class="zo zsk" cx="11" cy="0" rx="11" ry="10.5"/><path d="${FINGERS}" fill="none" style="stroke:var(--mz-skin)" stroke-width="4.6" stroke-linecap="round"/>`);
 
 export default function AwardToon({ m, kind, u }: { m: MascotSettings; kind: "office" | "student"; /** makes the drawing's ids its own on the page */ u: string }) {
   const head = headParts({ ...m, hat: "none" }, u);

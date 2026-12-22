@@ -387,6 +387,11 @@ export const SCHEMA = [
      (79, 'https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/portrait-nsu-student-Etb11rlukGCwWJCunjZGuWsNXBCIm1.jpg')
    ) AS v(id, url)
    WHERE i.id = v.id AND EXISTS (SELECT 1 FROM first) AND i.media LIKE '[%' AND strpos(i.media, v.url) > 0 AND i.section_id IN (SELECT id FROM sections WHERE slug = 'growth')`,
+  // the same day, the owner said "do it" to the Research Assistant card (13, a staff card at NSU) getting Mini Shourobh too: its campus photo comes off
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g6-toon-ra') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE items i SET media = (SELECT COALESCE(jsonb_agg(e ORDER BY o), '[]'::jsonb) FROM jsonb_array_elements(i.media::jsonb) WITH ORDINALITY AS t(e, o) WHERE (e ->> 'url') IS DISTINCT FROM v.url)::text
+   FROM (VALUES (13, 'https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/nsu-campus-AgLk8uIAyS30RwRuPFYDhymg7v6ZS5.jpg')) AS v(id, url)
+   WHERE i.id = v.id AND EXISTS (SELECT 1 FROM first) AND i.media LIKE '[%' AND strpos(i.media, v.url) > 0 AND i.section_id IN (SELECT id FROM sections WHERE slug = 'growth')`,
 ];
 
 type SeedItem = {

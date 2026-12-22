@@ -18,11 +18,17 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
+## Achievement wall: a smooth cartoon arm, and the Research Assistant card gets Mini Shourobh (2026-12-22, live, waiting for the owner's look)
+
+- The owner: the salute and wave "seems like a partiotioned hand", make it "smooth like a real cartoon hand movement". The arm is now one curved sleeve that bends as it moves, with a cartoon hand (flat at the brow for the salute, open and flapping for the wave), eased with a little overshoot, drawn every frame by `AwardToonFx.tsx` only while the spotlight is on that card.
+- They said "do it" to the Research Assistant card: its NSU campus photo was taken off (`done_once` 'g6-toon-ra', tested twice on a copy), so it shows Mini Shourobh in a blazer and saluting too. The picture is still in storage; upload it again under Staff card photo to bring it back.
+- Checked on a frozen clock at 1366 × 768: salute up, held and dropped; three waves; flash after.
+
 ## Achievement wall: staff card like the student card; Mini Shourobh bigger, saluting and waving (2026-12-22, live, waiting for the owner's look)
 
 - The owner: the T.K. Group photo box was "uneccesary big", it can be like the student ID card; Mini Shourobh bigger, "with a wave or salaute animation". They also asked for something better than the hanging wall: offered A. a museum (exhibits with plaques, track lights, velvet rope, Mini Shourobh as the guide walking along), B. a trophy cabinet, C. an award-night stage, through a preview page first. They said "first do the no 1 task we will se the look later": the wall's look is still open.
 - Staff cards: a centred ID photo box, the owner's name under it, Position and Since centred. Mini Shourobh is cut closer (about 50% bigger); he salutes on staff cards and waves on student cards when the spotlight arrives, then the flash.
-- Still unanswered: should the Research Assistant card (NSU staff card, campus photo) get the cartoon too?
+- The owner later said yes to the Research Assistant card (entry above).
 
 ## Achievement wall: Mini Shourobh as the ID photo (2026-12-22, live, waiting for the owner's look)
 
