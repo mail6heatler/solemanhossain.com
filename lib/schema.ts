@@ -485,6 +485,19 @@ export const SCHEMA = [
      ('Sajek Valley', 'Expeditions', 'Expeditions', 9, NULL, NULL, NULL)
    ) AS v(title, was, cat, sort, sub, body, pass)
    WHERE s.id = i.section_id AND s.slug = 'adventures' AND EXISTS (SELECT 1 FROM first) AND i.title = v.title AND i.category = v.was`,
+  // the same day, the owner: Kaptai, Devotakhum and Cox's Bazar should be boarding passes, and the next destination shouldn't be one. The three
+  // go back to Expeditions (a pass); Sajek Valley becomes a page of the trip planner (Dream trips, the bucket-list note) with the plan as tick
+  // lines and a jeep, the way up to Sajek. Only cards still as the last step left them are changed.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g3-passes-back') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE items i SET category = v.cat, pass = COALESCE(v.pass, i.pass)
+   FROM sections s, (VALUES
+     ('Kaptai', 'Wanderings', 'Expeditions', NULL::text),
+     ('Devotakhum', 'Wanderings', 'Expeditions', NULL),
+     ('Cox’s Bazar', 'Wanderings', 'Expeditions', NULL),
+     ('Sajek Valley', 'Expeditions', 'Dream trips',
+      '{"vehicle": "car", "ticks": [{"text": "Bus to Khagrachari", "done": false}, {"text": "Jeep ride up the hills", "done": false}, {"text": "Wake up for sunrise above the clouds", "done": false}]}')
+   ) AS v(title, was, cat, pass)
+   WHERE s.id = i.section_id AND s.slug = 'adventures' AND EXISTS (SELECT 1 FROM first) AND i.title = v.title AND i.category = v.was`,
 ];
 
 type SeedItem = {
