@@ -240,6 +240,20 @@ export const SCHEMA = [
   // 2026-11-19: the role chips had been dragged to 2x and the Résumé buttons narrowed; the owner asked for the hero's sizes to be redone, so its saved sizes go
   `WITH first AS (INSERT INTO done_once (key) VALUES ('hero-parts-reset-2') ON CONFLICT DO NOTHING RETURNING key)
   UPDATE settings SET data = (data::jsonb #- '{heroDesign,parts}')::text WHERE data LIKE '{%' AND EXISTS (SELECT 1 FROM first)`,
+  // 2026-12-22: the owner asked for the Achievement wall's three test cards to go (A hard season, ABCD, EFGH), before their LinkedIn cards
+  // are added. Each goes to the Recycle bin first, as the dashboard's Delete does (binItems), so Put back still works; matched by id and title.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g6-test-cards-out') ON CONFLICT DO NOTHING RETURNING key),
+   gone AS (SELECT i.* FROM items i JOIN sections s ON s.id = i.section_id
+     WHERE s.slug = 'growth' AND EXISTS (SELECT 1 FROM first)
+       AND ((i.id = 10 AND i.title = 'A hard season') OR (i.id = 14 AND i.title = 'ABCD') OR (i.id = 15 AND i.title = 'EFGH'))),
+   binned AS (INSERT INTO bin (kind, label, data)
+     SELECT 'entry', g.title, json_build_object(
+       'items', json_build_array(row_to_json(g)),
+       'comments', COALESCE((SELECT json_agg(c) FROM comments c WHERE c.item_id = g.id), '[]'::json),
+       'reactions', COALESCE((SELECT json_agg(r) FROM reactions r WHERE r.item_id = g.id), '[]'::json),
+       'votes', COALESCE((SELECT json_agg(v) FROM votes v WHERE v.item_id = g.id), '[]'::json))::text
+     FROM gone g RETURNING id)
+   DELETE FROM items WHERE id IN (SELECT id FROM gone)`,
 ];
 
 type SeedItem = {
