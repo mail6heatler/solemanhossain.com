@@ -2587,15 +2587,16 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .arf-co { min-width: 0; overflow: hidden; font: 800 14.5px/1.15 var(--display); letter-spacing: .03em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .arf-waves { flex: none; width: 26px; height: 26px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
 /* the photo runs across the card and takes all the height the words leave. It's shown whole (unless Picture fit says Fill), over a blurred copy of itself */
-.arf-photo { position: relative; flex: 1 1 0; display: grid; place-items: center; min-height: 64px; margin-top: 9px; overflow: clip; border: 2px solid var(--fg); border-radius: 9px; background: color-mix(in srgb, var(--pop3) 40%, var(--card)); }
+.arf-photo { position: relative; flex: 1 1 0; align-self: center; display: grid; place-items: center; width: min(58%, 150px); min-height: 64px; margin-top: 9px; overflow: clip; border: 2px solid var(--fg); border-radius: 9px; background: color-mix(in srgb, var(--pop3) 40%, var(--card)); }
 .arf-back { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .arf-fill { position: absolute; left: -30px; top: -30px; display: block; width: calc(100% + 60px); max-width: none; height: calc(100% + 60px); object-fit: cover; filter: blur(18px) saturate(1.2) brightness(.85); }
 .arf-own { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .arf-ini { font: 800 clamp(30px, 16cqw, 60px)/1 var(--display); }
 .on-plate .arf-photo { opacity: .82; }
 .arf-photo .pic-zoom { right: 4px; bottom: 4px; width: 26px; height: 26px; font-size: 13px; }
-.arf-who { flex: none; min-width: 0; display: flex; flex-direction: column; gap: 2px; margin-top: 9px; }
-.trip .arf-who h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; margin: 0 0 4px; overflow: hidden; overflow-wrap: break-word; color: inherit; font: 700 max(13px, min(calc(21px * var(--fs, 1)), calc((100cqw - 36px) / (var(--tw, 1) * .76))))/1.1 var(--display); }
+.arf-name { flex: none; align-self: center; max-width: 100%; margin-top: 7px; overflow: hidden; font: 800 calc(15px * var(--fs, 1))/1.15 var(--body); text-overflow: ellipsis; white-space: nowrap; }
+.arf-who { flex: none; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 2px; text-align: center; }
+.trip .arf-who h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 0 0 2px; overflow: hidden; overflow-wrap: break-word; color: inherit; font: 700 max(13px, min(calc(18px * var(--fs, 1)), calc((100cqw - 36px) / (var(--tw, 1) * .76))))/1.1 var(--display); }
 .arf-when { font: 700 calc(12.5px * var(--fs, 1))/1.25 var(--body); }
 .trip .arf-who .sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; margin: 2px 0 0; overflow: hidden; color: inherit; opacity: .8; }
 .arf-chips { position: relative; flex: none; display: flex; align-items: center; gap: 10px; margin-top: 8px; }
@@ -2726,9 +2727,15 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
    real ID photo's (a material, the same in every theme); the drawing stands on the photo's bottom edge and is cut there, as a bust is */
 .aw-toon { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 28%, #f1f5fa, #c3d0e2); }
 .aw-toon.student { background: radial-gradient(120% 90% at 50% 28%, #f0f6fd, #b9d1ee); }
-.aw-toon-fig { position: absolute; inset: 7% 0 0; transform-origin: 50% 100%; }
-.aw-toon .aw-toon-svg { width: 100%; height: 100%; overflow: hidden; }
+/* the drawing has the cut's own shape (VB in AwardToon.tsx, 196 × 170), standing on the photo's bottom edge, so the points his arm turns about are
+   percentages of it: his shoulder for the salute and the wave's lift, his elbow for the wave. A box narrower than that cuts his shoulders, as a photo would */
+.aw-fig { position: absolute; left: 50%; bottom: 0; height: 97%; aspect-ratio: 196 / 170; translate: -50% 0; }
+.aw-toon .aw-fig svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
 .aw-toon .mz-pk-eye { animation: none; }
+.aw-arm { position: absolute; inset: 0; opacity: 0; }
+.aw-salute { transform-origin: 17.35% 92.9%; }
+.aw-waving { transform-origin: 81.6% 92.9%; }
+.aw-waving .aw-fore { transform-origin: 92.9% 74.1%; }
 .aw-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .aid-name { flex: none; max-width: 100%; margin-top: 8px; overflow: hidden; font: 800 calc(16px * var(--fs, 1))/1.15 var(--body); text-overflow: ellipsis; white-space: nowrap; }
 .trip .aid h3 { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; margin: 2px 0 0; overflow: hidden; color: inherit; font: 600 calc(12.5px * var(--fs, 1))/1.25 var(--body); }
@@ -2793,15 +2800,23 @@ html:is([data-skin="playful"], [data-skin="candy"], [data-skin="forest"], [data-
 .site.fx-awardfx .tkt-cell.here .aid-card { animation: aid-flip 1.2s cubic-bezier(.3,1.2,.5,1) .15s; }
 .site.fx-awardfx .tkt-cell.here .aid-holo i { animation: arf-sheen 1.1s ease 1s; }
 .site.fx-awardfx .tkt-cell.here .aid-photo { animation: aid-snap .5s ease 1.25s; }
-/* the cartoon has his ID photo taken: he dips, straightens up for the camera, the flash goes off, he blinks at it and settles; over by 3 s */
-.site.fx-awardfx .tkt-cell.here .aw-toon-fig { animation: aw-pose 1.6s cubic-bezier(.3,1.2,.5,1) .35s; }
-.site.fx-awardfx .tkt-cell.here .aw-flash { animation: aw-flash .5s ease-out 1.15s; }
-.site.fx-awardfx .tkt-cell.here .aw-toon .mz-pk-eye { animation: aw-blink 2.6s linear .3s; }
-html.lite .aw-toon-fig, html.lite .aw-flash, html.lite .aw-toon .mz-pk-eye { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .aw-toon-fig, .aw-flash, .aw-toon .mz-pk-eye { animation: none !important; } }
-@keyframes aw-pose { 22% { transform: translateY(5%) rotate(-3deg); } 50% { transform: translateY(-3%) rotate(1deg); } 64% { transform: none; } 78% { transform: translateY(-1.2%); } }
+/* the cartoon's moment: on a staff card he salutes and the camera flashes while he holds it; on a student card (after the card's flip) he waves three
+   times, then the flash; he blinks at it. At rest his arm isn't there. Over by 4 s, before the spotlight moves on */
+.site.fx-awardfx .tkt-cell.here .aw-salute { animation: aw-salute 2.6s cubic-bezier(.3,1.1,.5,1) .9s; }
+.site.fx-awardfx .tkt-cell.here .aw-waving { animation: aw-raise 2.6s cubic-bezier(.3,1.1,.5,1) 1.3s; }
+.site.fx-awardfx .tkt-cell.here .aw-waving .aw-fore { animation: aw-wave 2.6s ease-in-out 1.3s; }
+.site.fx-awardfx .tkt-cell.here .office .aw-flash { animation: aw-flash .5s ease-out 2s; }
+.site.fx-awardfx .tkt-cell.here .student .aw-flash { animation: aw-flash .5s ease-out 3.05s; }
+.site.fx-awardfx .tkt-cell.here .office .mz-pk-eye { animation: aw-blink .28s ease 2.12s; }
+.site.fx-awardfx .tkt-cell.here .student .mz-pk-eye { animation: aw-blink .28s ease 3.17s; }
+.site.fx-awardfx .tkt-cell.here .aid-photo.toon { animation: none; }
+html.lite .aw-arm, html.lite .aw-fore, html.lite .aw-flash, html.lite .aw-toon .mz-pk-eye { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .aw-arm, .aw-fore, .aw-flash, .aw-toon .mz-pk-eye { animation: none !important; } }
+@keyframes aw-salute { 0% { opacity: 0; transform: rotate(-95deg); } 12% { opacity: 1; } 24% { transform: rotate(5deg); } 30%, 74% { opacity: 1; transform: rotate(0); } 90% { opacity: 1; } 100% { opacity: 0; transform: rotate(-95deg); } }
+@keyframes aw-raise { 0% { opacity: 0; transform: rotate(95deg); } 12% { opacity: 1; } 24% { transform: rotate(-5deg); } 30%, 78% { opacity: 1; transform: rotate(0); } 92% { opacity: 1; } 100% { opacity: 0; transform: rotate(95deg); } }
+@keyframes aw-wave { 0%, 32%, 72%, 100% { transform: rotate(0); } 38%, 50%, 62% { transform: rotate(-16deg); } 44%, 56%, 67% { transform: rotate(12deg); } }
 @keyframes aw-flash { 12% { opacity: .95; } }
-@keyframes aw-blink { 0%, 33%, 39%, 82%, 88%, 100% { transform: scaleY(1); } 36%, 85% { transform: scaleY(.1); } }
+@keyframes aw-blink { 50% { transform: scaleY(.1); } }
 .site.fx-awardfx .tkt-cell.here .apr-page { animation: apr-lift 1.3s cubic-bezier(.3,1.2,.5,1) .1s; }
 .site.fx-awardfx .tkt-cell.here .apr-hl { animation: apr-read 1.5s ease-in-out .35s; }
 .site.fx-awardfx .tkt-cell.here .apr-stamp { animation: aw-stamp .45s cubic-bezier(.2,1.2,.4,1) 1.6s backwards; }

@@ -5,9 +5,9 @@ import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type 
 const HINTS: Record<AwardLook, string> = {
   trophy: "A star on the red carpet, for the very best ones. A picture goes with its story, under the star.",
   cert: "Add a picture under Photos and it fills the gold frame, whatever its shape. With no picture, a certificate with your name, Issued by and Issue date is drawn.",
-  id: "The entry's picture goes on the card (without one, Mini Shourobh in a blazer and tie, drawn like an ID photo). Its Status is the stamp. With no Status, it says Now.",
+  id: "The entry's picture goes on the card (without one, Mini Shourobh in a blazer and tie, drawn like an ID photo, who salutes), with your name under it. Its Status is the stamp. With no Status, it says Now.",
   plate: "The same card faded, for a job you've moved on from. Tick I still work here to make it bright.",
-  student: "A student ID card, white with a deep blue band carrying the school's name. The entry's picture is its photo (without one, Mini Shourobh in a hoodie with his backpack, drawn like an ID photo).",
+  student: "A student ID card, white with a deep blue band carrying the school's name. The entry's picture is its photo (without one, Mini Shourobh in a hoodie with his backpack, drawn like an ID photo, who waves).",
   paper: "The first page of a research paper: where it was published, the title, the authors and the Subtitle as its abstract, with a PUBLISHED stamp (or its Status). A picture becomes Fig. 1.",
   medal: "You make the front page of your own newspaper, and a picture becomes its photo. Set the Mood to heavy for a card mended in gold instead.",
   crack: "A hard season: it cracks apart, comes back together and the gold lines light up.",

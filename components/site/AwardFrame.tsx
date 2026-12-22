@@ -119,6 +119,8 @@ export function AwardFrame({ view: v, link, picture, back, toon, body, p = noPar
   const behind = picture && back ? <span className="aw-back" aria-hidden="true">{back}</span> : null;
   /** a card with a picture gives the picture more of its height, and its writing scrolls sooner */
   const wp = picture ? " with-pic" : "";
+  /** the photo box holds the drawn cartoon, which has its own moment instead of the photo's snap */
+  const drawn = !picture && !v.avatar && toon ? " toon" : "";
   return (
     <>
       {isJob || v.look === "student" ? <svg className="aw-lanyard" viewBox="0 0 84 56" aria-hidden="true"><path d="M4 0 42 52 80 0" /></svg> : <Hanger />}
@@ -130,14 +132,15 @@ export function AwardFrame({ view: v, link, picture, back, toon, body, p = noPar
             <i className="arf-slot" aria-hidden="true" />
             <div className="arf-top"><b className="arf-co" {...p("company")}>{v.company || v.subsection}</b>{v.stamp && <span className="aw-stamp" {...p("status")}>{v.stamp}</span>}<Waves /></div>
             {/* the whole photo, never cut, over a blurred copy of itself that fills what its shape leaves */}
-            <div className="arf-photo" {...p(picture ? "pic" : "face")}>
+            {/* an ID photo's box, centred, with the holder's name under it, as on the student card (the owner, 2026-12-22: the wide box was too big) */}
+            <div className={`arf-photo${drawn}`} {...p(picture ? "pic" : "face")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <span className="arf-back" aria-hidden="true">{picture ? back : v.avatar ? <img className="arf-fill" src={v.avatar} alt="" loading="lazy" /> : null}</span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {picture ?? (v.avatar ? <img className="arf-own" src={v.avatar} alt="" loading="lazy" /> : toon ?? <span className="arf-ini" aria-hidden="true">{v.initials}</span>)}
             </div>
+            <b className="arf-name" {...p("owner")}>{v.owner}</b>
             <div className="arf-who">
-              <span className="aw-lab">Position</span>
               <h3 {...p("title")}>{v.heading}</h3>
               {v.span && <span className="arf-when" {...p("span")}>{v.span}</span>}
               {v.subtitle && <p className="sub" {...p("subtitle")}>{v.subtitle}</p>}
@@ -168,7 +171,7 @@ export function AwardFrame({ view: v, link, picture, back, toon, body, p = noPar
                 <svg className="aid-emblem" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" /><path d="M8 11.5c3-1.4 5.6-1.2 8 .8 2.4-2 5-2.2 8-.8v10c-3-1.4-5.6-1.2-8 .8-2.4-2-5-2.2-8-.8ZM16 12.3v10" /></svg>
                 <span className="aid-kind">Student ID</span>
               </div>
-              <div className="aid-photo" {...p(picture ? "pic" : "face")}>
+              <div className={`aid-photo${drawn}`} {...p(picture ? "pic" : "face")}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {behind ?? (!picture && v.avatar ? <span className="aw-back" aria-hidden="true"><img className="arf-fill" src={v.avatar} alt="" loading="lazy" /></span> : null)}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
