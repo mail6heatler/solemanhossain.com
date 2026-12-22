@@ -2,6 +2,7 @@
 export const AWARD_LOOKS = [
   ["trophy", "Star on the red carpet"],
   ["cert", "Certificate with a gold seal"],
+  ["paper", "Research paper page"],
   ["id", "RFID staff card, bright"],
   ["plate", "RFID staff card, faded"],
   ["medal", "Newspaper front page"],
@@ -17,11 +18,16 @@ export type AwardInfo = {
   issuer: string; issued: string; expires: string; credential: string;
   /** a medal's or a trophy's */
   by: string;
+  /** a research paper's (2026-12-22): who wrote it, where it was published, its DOI */
+  authors: string; venue: string; doi: string;
 };
-export const EMPTY_AWARD: AwardInfo = { look: "", position: "", company: "", start: "", end: "", still: false, issuer: "", issued: "", expires: "", credential: "", by: "" };
+export const EMPTY_AWARD: AwardInfo = { look: "", position: "", company: "", start: "", end: "", still: false, issuer: "", issued: "", expires: "", credential: "", by: "", authors: "", venue: "", doi: "" };
 
-const TEXT_FIELDS = ["position", "company", "start", "end", "issuer", "issued", "expires", "credential", "by"] as const;
+const TEXT_FIELDS = ["position", "company", "start", "end", "issuer", "issued", "expires", "credential", "by", "authors", "venue", "doi"] as const;
 export const AWARD_TEXT_MAX = 80;
+/** a paper's authors and where it was published can be long: a conference's full name alone is often over 100 letters */
+export const AWARD_LONG_MAX = 200;
+export const awardMax = (k: string) => (k === "authors" || k === "venue" ? AWARD_LONG_MAX : AWARD_TEXT_MAX);
 
 export function cleanAward(raw: unknown): AwardInfo {
   let parsed: unknown = raw;
@@ -29,7 +35,7 @@ export function cleanAward(raw: unknown): AwardInfo {
   const o = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
   const out: AwardInfo = { ...EMPTY_AWARD };
   if (AWARD_LOOKS.some(([k]) => k === o.look)) out.look = o.look as AwardLook;
-  for (const k of TEXT_FIELDS) if (typeof o[k] === "string") out[k] = o[k].trim().slice(0, AWARD_TEXT_MAX);
+  for (const k of TEXT_FIELDS) if (typeof o[k] === "string") out[k] = o[k].trim().slice(0, awardMax(k));
   out.still = o.still === true;
   return out;
 }
@@ -45,6 +51,7 @@ export function awardLookOf(subsection: string, mood: string, date: string, a: P
   if (a.look) return a.look;
   const s = subsection.toLowerCase();
   if (/\b(hall|fame|proud\w*|greatest|legend\w*)\b/.test(s)) return "trophy";
+  if (/\b(research\w*|papers?|publications?|published|journals?|thes[ie]s)\b/.test(s)) return "paper";
   if (/\b(skills?|certif\w*|courses?|diplomas?|degrees?|licen[cs]es?|training|education)\b/.test(s)) return "cert";
   if (/\b(careers?|jobs?|work\w*|roles?|positions?|milestones?)\b/.test(s)) return isCurrent(date, a) ? "id" : "plate";
   return mood === "sad" ? "crack" : "medal"; // the Mood called "heavy"
@@ -64,10 +71,11 @@ export function jobSpan(a: Pick<AwardInfo, "start" | "end" | "still">, current: 
   return end ? `Until ${end}` : "";
 }
 
-/** What a certificate, a medal or a trophy lists under its writing, once filled in. */
+/** What a certificate, a medal, a trophy or a paper lists under its writing (a paper's own page lists it; its card already says it), once filled in. */
 export function awardFields(look: AwardLook, a: AwardInfo): [string, string][] {
   const fields: [string, string][] = look === "cert"
     ? [["Issued by", a.issuer], ["Issued", a.issued], ["Expires", a.expires], ["Credential ID", a.credential]]
+    : look === "paper" ? [["Authors", a.authors], ["Published in", a.venue], ["DOI", a.doi]]
     : look === "trophy" || look === "medal" ? [["Awarded by", a.by]] : [];
   return fields.filter(([, v]) => v);
 }

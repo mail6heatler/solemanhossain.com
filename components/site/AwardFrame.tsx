@@ -4,10 +4,11 @@ import { noPart, type PartFn } from "./cardParts";
 /**
  * An achievement on the wall: the whole card looks like the thing itself, chosen by the dashboard's own words. Career is an RFID staff card, bright for a job
  * they still have and faded for one they've left. Certificates are a certificate, a win the front page of a newspaper, a heavy Mood a card mended in gold, and
- * the Hall of fame a star on the red carpet. The site and the dashboard's Size & look preview both draw with this. It draws the part above the writing, which
+ * the Hall of fame a star on the red carpet, and research or publications the first page of a paper. The site and the dashboard's Size & look preview both draw with this. It draws the part above the writing, which
  * takes whatever the writing leaves, and takes the part that scrolls as `body`, so everything a card must do stays the same.
  */
 const TITLE_LONG = 70; // a longer title is cut where the card shows it, and shown whole in the writing
+const PAPER_LONG = 150; // a paper's title is long by nature, so its page has room for more
 const letters = (word: string) => Array.from(word).length;
 
 type AwardEntry = { category: string; title: string; subtitle: string; status: string; date_label: string; mood?: string; award?: AwardInfo };
@@ -18,6 +19,7 @@ export function awardView(it: AwardEntry, c: { fallback: string; index: number; 
   const a = it.award ?? EMPTY_AWARD;
   const look = awardLookOf(it.category, it.mood ?? "", it.date_label, a);
   const isJob = look === "id" || look === "plate";
+  const isPaper = look === "paper";
   const current = isCurrent(it.date_label, a);
   const job = jobFromTitle(it.title);
   const status = it.status.trim();
@@ -34,20 +36,24 @@ export function awardView(it: AwardEntry, c: { fallback: string; index: number; 
     no: `ID ${String(order + 1).padStart(4, "0")}${c.code ? ` · ${c.code}` : ""}`,
     issuer: a.issuer,
     issued: a.issued,
-    // a certificate with no picture says these on its paper
-    fields: awardFields(look, a).filter(([k]) => c.hasPic || look !== "cert" || (k !== "Issued by" && k !== "Issued")),
-    long: heading.length > TITLE_LONG,
-    /** a longer title gets smaller lettering on the front page */
-    size: heading.length > 60 ? " s-long" : heading.length > 30 ? " s-mid" : "",
+    // a certificate with no picture says these on its paper, and a paper's page says all of its own
+    fields: isPaper ? [] : awardFields(look, a).filter(([k]) => c.hasPic || look !== "cert" || (k !== "Issued by" && k !== "Issued")),
+    long: heading.length > (isPaper ? PAPER_LONG : TITLE_LONG),
+    /** a longer title gets smaller lettering on the front page and the paper's page */
+    size: isPaper ? (heading.length > 100 ? " s-long" : heading.length > 55 ? " s-mid" : "") : heading.length > 60 ? " s-long" : heading.length > 30 ? " s-mid" : "",
     /** how many letters are in the heading's longest word, which sets how big it can be without splitting a word */
     word: Math.max(1, ...heading.split(/\s+/).map(letters)),
     subtitle: c.hideSubtitle ? "" : it.subtitle,
     subsection: it.category || c.fallback,
-    stamp: look === "id" ? status || (current ? "Now" : "") : "",
+    stamp: look === "id" ? status || (current ? "Now" : "") : isPaper ? status || "Published" : "",
     dateline: c.hideDate ? "" : it.date_label,
     /** what the card itself already says, so the writing needn't */
-    dateInArt: (look === "id" && !status && current && isNow(it.date_label)) || look === "medal" || look === "crack",
-    statusInArt: look === "id" && !!status,
+    dateInArt: (look === "id" && !status && current && isNow(it.date_label)) || look === "medal" || look === "crack" || isPaper,
+    statusInArt: (look === "id" || isPaper) && !!status,
+    /** a paper's byline (its authors, or the owner's name) and where it was published */
+    authors: a.authors || c.owner,
+    venue: a.venue,
+    doi: a.doi,
     paper: (c.nickname || c.owner).trim().split(/\s+/)[0] || "Daily",
     owner: c.owner,
     avatar: c.avatar ?? "",
@@ -171,6 +177,24 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
         </div>
       )}
 
+      {v.look === "paper" && (
+        <div className={`aw-art apr${v.size}`} {...p("art", { "--tw": v.word } as React.CSSProperties)}>
+          {link}
+          <div className="apr-page">
+            <div className="apr-bar" {...p("band")}><span>{v.venue || "Research paper"}</span>{v.dateline && <span>{v.dateline}</span>}</div>
+            <h3 {...p("title")}>{v.heading}</h3>
+            <span className="apr-auth" {...p("owner")}>{v.authors}</span>
+            {v.subtitle && <p className="apr-abs" {...p("subtitle")}><b>Abstract—</b>{v.subtitle}</p>}
+            <div className="apr-cols">
+              {picture ? <figure className="apr-fig">{picture}<figcaption>Fig. 1</figcaption></figure> : <><i className="apr-lines" aria-hidden="true" /><span className="apr-sec" aria-hidden="true">I. Introduction</span></>}
+              <i className="apr-hl" aria-hidden="true" />
+            </div>
+            {v.doi && <span className="apr-doi" {...p("specs")}>DOI {v.doi}</span>}
+          </div>
+          {v.stamp && <span className="apr-stamp" aria-hidden="true" {...p("status")}>{v.stamp}</span>}
+        </div>
+      )}
+
       {v.look === "medal" && (
         <div className={`aw-art anw${v.size}`} {...p("art", { "--tw": v.word } as React.CSSProperties)}>
           {link}
@@ -212,7 +236,7 @@ export function AwardFrame({ view: v, link, picture, back, body, p = noPart }: {
       {body({
         above: v.long ? <h3 className="aw-whole" {...p("title")}>{v.heading}</h3> : undefined,
         showTitle: v.titleToo,
-        showSubtitle: !isJob,
+        showSubtitle: !isJob && v.look !== "paper",
         inBody: v.look === "trophy" ? picture ?? undefined : undefined,
       })}
     </>

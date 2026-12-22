@@ -1,16 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
-import { AWARD_LOOKS, AWARD_TEXT_MAX, awardLookOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
+import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
 
 const HINTS: Record<AwardLook, string> = {
   trophy: "A star on the red carpet, for the very best ones. A picture goes with its story, under the star.",
   cert: "Add a picture under Photos and it fills the gold frame, whatever its shape. With no picture, a certificate with your name, Issued by and Issue date is drawn.",
   id: "Your hero photo goes on the card, or the entry's picture if it has one. Its Status is the stamp. With no Status, it says Now.",
   plate: "The same card faded, for a job you've moved on from. Tick I still work here to make it bright.",
+  paper: "The first page of a research paper: where it was published, the title, the authors and the Subtitle as its abstract, with a PUBLISHED stamp (or its Status). A picture becomes Fig. 1.",
   medal: "You make the front page of your own newspaper, and a picture becomes its photo. Set the Mood to heavy for a card mended in gold instead.",
   crack: "A hard season: it cracks apart, comes back together and the gold lines light up.",
 };
-type Text = "position" | "company" | "start" | "end" | "issuer" | "issued" | "expires" | "credential" | "by";
+type Text = "position" | "company" | "start" | "end" | "issuer" | "issued" | "expires" | "credential" | "by" | "authors" | "venue" | "doi";
 
 /**
  * The part of an Achievement wall entry's Details box that this layout adds. It follows the Title, Subsection, Mood and Date boxes as the owner types,
@@ -37,7 +38,7 @@ export default function AwardDetails({ initial, title, category, mood, date }: {
   const job = jobFromTitle(now.title);
   const box = (k: Text, label: string, placeholder: string, disabled = false) => (
     <div className="fl"><label htmlFor={`award-${k}`}>{label}</label>
-      <input className="inp" id={`award-${k}`} value={disabled ? "" : s[k]} maxLength={AWARD_TEXT_MAX} placeholder={placeholder} disabled={disabled} onChange={(e) => setS((p) => ({ ...p, [k]: e.target.value }))} /></div>
+      <input className="inp" id={`award-${k}`} value={disabled ? "" : s[k]} maxLength={awardMax(k)} placeholder={placeholder} disabled={disabled} onChange={(e) => setS((p) => ({ ...p, [k]: e.target.value }))} /></div>
   );
 
   return (
@@ -77,6 +78,15 @@ export default function AwardDetails({ initial, title, category, mood, date }: {
         </>
       )}
       {(look === "trophy" || look === "medal") && <div className="f2">{box("by", "Awarded by", "Who gave it to you")}</div>}
+      {look === "paper" && (
+        <>
+          <div className="f2">
+            {box("authors", "Authors", "Empty shows your name")}
+            {box("venue", "Published in", "IEEE BECITHCON 2025 · IEEE Xplore")}
+          </div>
+          <div className="f2">{box("doi", "DOI", "10.1109/…")}</div>
+        </>
+      )}
     </>
   );
 }

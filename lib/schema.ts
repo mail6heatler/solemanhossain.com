@@ -254,6 +254,71 @@ export const SCHEMA = [
        'votes', COALESCE((SELECT json_agg(v) FROM votes v WHERE v.item_id = g.id), '[]'::json))::text
      FROM gone g RETURNING id)
    DELETE FROM items WHERE id IN (SELECT id FROM gone)`,
+  // 2026-12-22: the owner said "go" on the Achievement wall from their LinkedIn profile (PROGRESS.md). The section gets "Research & publications" (the new
+  // research paper page) and "Education" among its subsections, and the line under its title changes only if it's still the starter's.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g6-linkedin-section') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE sections SET
+     categories = concat_ws(', ', CASE WHEN categories ILIKE '%research%' THEN NULL ELSE 'Research & publications' END, NULLIF(categories, ''), CASE WHEN categories ILIKE '%education%' THEN NULL ELSE 'Education' END),
+     subtitle = CASE WHEN subtitle = 'A running timeline of wins, certificates, lessons, and the hard seasons too.' THEN '1 IEEE paper · 100 LeetCode problems · marathon medals · and counting.' ELSE subtitle END
+   WHERE slug = 'growth' AND layout = 'awards' AND EXISTS (SELECT 1 FROM first)`,
+  // the empty test card titled "Skills & certifications" goes to the Recycle bin, as the three before it did
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g6-test-card-19-out') ON CONFLICT DO NOTHING RETURNING key),
+   gone AS (SELECT i.* FROM items i JOIN sections s ON s.id = i.section_id
+     WHERE s.slug = 'growth' AND EXISTS (SELECT 1 FROM first) AND i.id = 19 AND i.title = 'Skills & certifications' AND i.body = '' AND i.media = '[]'),
+   binned AS (INSERT INTO bin (kind, label, data)
+     SELECT 'entry', g.title, json_build_object(
+       'items', json_build_array(row_to_json(g)),
+       'comments', COALESCE((SELECT json_agg(c) FROM comments c WHERE c.item_id = g.id), '[]'::json),
+       'reactions', COALESCE((SELECT json_agg(r) FROM reactions r WHERE r.item_id = g.id), '[]'::json),
+       'votes', COALESCE((SELECT json_agg(v) FROM votes v WHERE v.item_id = g.id), '[]'::json))::text
+     FROM gone g RETURNING id)
+   DELETE FROM items WHERE id IN (SELECT id FROM gone)`,
+  // the two real cards: Research Assistant's spelling, and Data Officer's story, tags, place and start, each only where it's still empty; both take their place in the order
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g6-linkedin-fix') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE items SET
+     title = CASE WHEN id = 13 AND title = 'Research Assitant' THEN 'Research Assistant' ELSE title END,
+     body = CASE WHEN id = 9 AND body = '' THEN 'Managing the company’s data and products by analysing its resources. Spreadsheets fear me now.' ELSE body END,
+     tags = CASE WHEN id = 9 AND tags = '' THEN 'Data Analysis, Data Visualization' ELSE tags END,
+     location = CASE WHEN id = 9 AND location = '' THEN 'Dhaka' ELSE location END,
+     award = CASE WHEN id = 9 THEN ((CASE WHEN award LIKE '{%' THEN award ELSE '{}' END)::jsonb || jsonb_build_object('still', true,
+       'start', COALESCE(NULLIF((CASE WHEN award LIKE '{%' THEN award ELSE '{}' END)::jsonb ->> 'start', ''), 'February 2026')))::text ELSE award END,
+     sort = CASE WHEN id = 9 THEN 3 ELSE 9 END
+   WHERE EXISTS (SELECT 1 FROM first) AND section_id IN (SELECT id FROM sections WHERE slug = 'growth')
+     AND ((id = 9 AND title ILIKE 'Data Officer%') OR (id = 13 AND title ILIKE 'Research Ass%'))`,
+  // the new cards, in the order the owner approved: the paper first, school last. Facts only from their LinkedIn profile and what they said; the front page's
+  // WINNER stamp is taken off the Capstone card (part size hd), because nobody said it won.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g6-linkedin-cards') ON CONFLICT DO NOTHING RETURNING key),
+   sec AS (SELECT id FROM sections WHERE slug = 'growth' AND layout = 'awards' AND EXISTS (SELECT 1 FROM first) LIMIT 1)
+   INSERT INTO items (section_id, category, type, title, subtitle, body, tags, links, date_label, status, mood, location, sort, award, card, talk)
+   SELECT sec.id, v.category, 'post', v.title, v.subtitle, v.body, v.tags, v.links, v.date_label, '', v.mood, v.location, v.sort, v.award, v.card, '{"comments": true}'
+   FROM sec, (VALUES
+     ('Research & publications', 'Hybrid 3D-CNN and Vision Transformer Framework for Multi-Class Retinal Disease Classification',
+      'A hybrid of a 3D-CNN and a Vision Transformer that sorts retinal diseases from eye scans.',
+      'My first published research paper 🎓 Part of IEEE BECITHCON 2025 in Dhaka, now in IEEE Xplore. It reads eye scans better than I read my own handwriting. It still can’t make coffee.',
+      'Deep Learning, Computer Vision, Vision Transformer, Medical AI', '[{"label": "Read the paper", "url": "https://www.researchgate.net/publication/404670768_Hybrid_3D-CNN_and_Vision_Transformer_Framework_for_Multi-Class_Retinal_Disease_Classification"}]',
+      'November 2025', 'excited', 'Dhaka', 1, '{"authors": "Soleman Hossain et al.", "venue": "IEEE BECITHCON 2025 · IEEE Xplore"}', '{}'),
+     ('Skills & certifications', 'IEEE BECITHCON 2025', 'Where the retinal disease paper met the world',
+      'The 2025 IEEE International Conference on Biomedical Engineering, Computer and Information Technology for Health, in Dhaka: the home of my first published paper.',
+      'IEEE, Research, Conference', '[]', 'November 2025', 'happy', 'Dhaka', 2, '{"issuer": "IEEE BECITHCON", "issued": "November 2025"}', '{}'),
+     ('Skills & certifications', 'NASA Space Apps Challenge 2026', 'A hackathon run by NASA. Sleep was optional.',
+      'One weekend, one team and a real challenge set by NASA, at the International Space Apps Challenge. Coffee was the main fuel. Rockets were not involved (sadly).',
+      'Hackathon, Space, Teamwork', '[]', '2026', 'excited', '', 4, '{"issuer": "NASA International Space Apps Challenge", "issued": "2026"}', '{}'),
+     ('Education', 'CSE Student at North South University', 'Bachelor’s degree, Computer Science',
+      'Student by day, wannabe AI wizard by night. My brain is 70% Python, 20% Java/C and 10% “why won’t this model converge?!”',
+      'Machine Learning, Deep Learning, Python, Java, C', '[]', 'Now', 'happy', 'Dhaka', 5, '{"look": "id", "position": "CSE Student", "company": "North South University", "still": true}', '{}'),
+     ('Wins & lessons', 'NSU Capstone Project Showcase', 'The final boss of a CSE degree, defeated in public',
+      'The capstone is the last and biggest project of a CSE degree at North South University, and the Showcase is where every team shows theirs off. Big project, bigger fun.',
+      'Capstone, CSE, Teamwork', '[]', '', 'happy', 'North South University', 6, '{"by": "North South University"}', '{"parts": {"sticker": {"hd": 1}}}'),
+     ('Hall of fame', 'Marathon Medals', 'Earned one kilometre at a time',
+      'Every medal here was earned on foot. My legs filed a complaint; the medals overruled it. 🏅',
+      'Running, Fitness, Endurance', '[]', '', 'excited', '', 7, '{}', '{}'),
+     ('Skills & certifications', 'LeetCode Century: 100 Problems Solved', 'One accepted answer at a time',
+      '100 problems down. Times I asked “why won’t this pass?”: lost count.',
+      'Problem Solving, Algorithms, Data Structures', '[]', '', 'calm', '', 8, '{"issuer": "LeetCode"}', '{}'),
+     ('Education', 'Student at Cambrian School & College', '',
+      'Where the curiosity started, long before the neural networks.',
+      '', '[]', '', 'reflective', 'Dhaka', 10, '{"look": "plate", "position": "Student", "company": "Cambrian School & College"}', '{}')
+   ) AS v(category, title, subtitle, body, tags, links, date_label, mood, location, sort, award, card)`,
 ];
 
 type SeedItem = {

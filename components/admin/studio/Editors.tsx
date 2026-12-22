@@ -5,7 +5,7 @@ import { LAYOUTS, MOODS, REACTION_EMOJIS, RIBBON_SIZE, STUDY_STATUSES, TRIP_STAT
 import { BAR_BOXES, type BarBox } from "@/lib/cardBar";
 import { STUDY_LOOKS, STUDY_MEDIA, studyLookOf, type StudyLook, type StudyMedia } from "@/lib/studyItem";
 import { SCRAP_DAYS, SCRAP_LOOKS, scrapLookOf, type ScrapLook } from "@/lib/scrapItem";
-import { AWARD_LOOKS, AWARD_TEXT_MAX, awardLookOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
+import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
 import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf, voteWordOf, type ComicAnyLook } from "@/lib/comicItem";
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
 import { MAX_TICKS, TRIP_VEHICLES, type TickLine } from "@/lib/tripPass";
@@ -59,6 +59,7 @@ const NOTE_HINTS: Record<string, string> = {
   id: "An RFID staff card, bright: a job you still have. Details holds the position, company and dates; Staff card photo is its photo (your hero photo without one).",
   plate: "An RFID staff card, faded: a job you've left. Details holds the position, company and dates.",
   cert: "A certificate with a gold seal and your name. Details holds who issued it, the dates and the credential ID.",
+  paper: "The first page of a research paper: where it was published across the top, the title, the authors, the Subtitle as its abstract, a PUBLISHED stamp (or its Status). A picture becomes Fig. 1. Details holds the authors, where it was published and the DOI.",
   medal: "The front page of a newspaper named after you, with the title as the headline. Details holds who awarded it.",
   crack: "A card mended in gold, for something heavy you came through.",
   trophy: "A star on the red carpet, for the hall of fame. Details holds who awarded it.",
@@ -110,6 +111,7 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   id: { art: "Staff card", title: "Position", band: "Card number", status: "Stamp", face: "Staff card photo", specs: "Details" },
   plate: { art: "Staff card", title: "Position", band: "Card number", status: "Stamp", face: "Staff card photo", specs: "Details" },
   cert: { art: "Certificate", specs: "Details" },
+  paper: { art: "Paper page", band: "Published in", title: "Paper title", owner: "Authors", subtitle: "Abstract", specs: "DOI", status: "Stamp" },
   medal: { art: "Front page", band: "Masthead", title: "Headline", sticker: "Winner stamp", specs: "Details" },
   crack: { art: "Mended card", sub: "Label", date: "Date chip" },
   trophy: { art: "Red carpet", sub: "Label", title: "Star's name", specs: "Details" },
@@ -461,8 +463,8 @@ function AwardFields({ ed }: { ed: Ed }) {
   const it = ed.item!, a = it.award, look = ed.card as AwardLook;
   const job = jobFromTitle(it.title);
   const set = (patch: Partial<AwardInfo>, tag?: string) => ed.setItem({ award: { ...a, ...patch } }, tag);
-  const T = (k: "position" | "company" | "start" | "end" | "issuer" | "issued" | "expires" | "credential" | "by", label: string, ph: string, off = false) => (
-    <Txt key={k} label={label} value={off ? "" : a[k]} placeholder={ph} max={AWARD_TEXT_MAX} onChange={(v) => set({ [k]: v } as Partial<AwardInfo>, `aw-${k}`)} />
+  const T = (k: "position" | "company" | "start" | "end" | "issuer" | "issued" | "expires" | "credential" | "by" | "authors" | "venue" | "doi", label: string, ph: string, off = false) => (
+    <Txt key={k} label={label} value={off ? "" : a[k]} placeholder={ph} max={awardMax(k)} onChange={(v) => set({ [k]: v } as Partial<AwardInfo>, `aw-${k}`)} />
   );
   if (look === "id" || look === "plate") return <>
     <div className="f2">{T("position", "Position", job.position || "Data Officer")}{T("company", "Company", job.company || "T.K. Group")}</div>
@@ -475,6 +477,12 @@ function AwardFields({ ed }: { ed: Ed }) {
     <div className="f2">{T("issued", "Issue date", "March 2024")}{T("expires", "Expiry date", "Leave empty if it doesn't expire")}</div>
   </>;
   if (look === "trophy" || look === "medal") return T("by", "Awarded by", "Who gave it to you");
+  if (look === "paper") return <>
+    {T("authors", "Authors", "Empty shows your name")}
+    {T("venue", "Published in", "IEEE BECITHCON 2025 · IEEE Xplore")}
+    {T("doi", "DOI", "10.1109/…")}
+    <span className="hint">The Subtitle is the abstract on the page, and Status the stamp (PUBLISHED without one). A link to the paper goes under Buttons.</span>
+  </>;
   return <p className="hint" style={{ margin: 0 }}>A card mended in gold has no extra details: its title, Subsection and Date say it all.</p>;
 }
 
