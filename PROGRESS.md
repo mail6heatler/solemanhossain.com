@@ -18,6 +18,10 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
+## The Gym card's photos (2026-12-26, live, waiting for the owner's look)
+
+- The owner's six gym photos arrived in `life/gym/` and went up the same way as the others (location data stripped, turned, resized, uploaded): `done_once` 'g7-gym-photos'. The card keeps its habit tracker and its six ticked days, with the photo taped on beside them; all six open on its own page. Life's seven cards all have photographs now.
+
 ## Life reads like a memorial, and only cards with pictures stay (2026-12-25, live, waiting for the owner's look)
 
 - The owner: "the description in the cards is small unfunny and catchy make it look like a lifetime memorial timestamps", and "remove those cards thats without pictures". `done_once` 'g7-memorial' gives every Life card a stamp of when it was and rewrites its line as remembering rather than labelling (Class of 2019; North South 2022 to now; 2 a.m. Bashundhara; Bhatiary up to 2021; Every concert night; Night games; Six days a week). A diary page stamps the date in its corner, a pile and the tracker show it with the writing.

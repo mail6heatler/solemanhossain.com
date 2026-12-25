@@ -617,6 +617,12 @@ export const SCHEMA = [
        'votes', COALESCE((SELECT json_agg(v) FROM votes v WHERE v.item_id = g.id), '[]'::json))::text
      FROM gone g RETURNING id)
    DELETE FROM items WHERE id IN (SELECT id FROM gone)`,
+  // 2026-12-25, the owner's gym photos arrived: the Gym card keeps its habit tracker and its six ticked days, and its photo is taped on beside
+  // them. Only a card that still has no photo of its own is given one.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g7-gym-photos') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE items i SET media = '[{"url": "https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/life-gym-01-x5EnZtdmI4Nhnd8SXZo0d2PYfxEvpL.jpg", "type": "image"},{"url": "https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/life-gym-02-rSnCkQstH5Xf9lm3V9ziewcDOYmUhq.jpg", "type": "image"},{"url": "https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/life-gym-03-1qmx0DryZT00ipENybZ4jYzp3TY4P6.jpg", "type": "image"},{"url": "https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/life-gym-04-RPtdAH3FZVA6asFFPNE5JiUwKgsM13.jpg", "type": "image"},{"url": "https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/life-gym-05-hPqVUDVZC4BB1aviuLlW8aisTtgQJK.jpg", "type": "image"},{"url": "https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/life-gym-06-ZoXtemDw7tsSCT5pk1pdNIYyq2Y6B0.jpg", "type": "image"}]'
+   FROM sections s
+   WHERE s.id = i.section_id AND s.slug = 'life' AND EXISTS (SELECT 1 FROM first) AND i.title = 'Gym' AND i.media IN ('[]', '')`,
 ];
 
 type SeedItem = {
