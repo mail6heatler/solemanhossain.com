@@ -34,7 +34,10 @@ function along(x0: number, y0: number, cx: number, cy: number, x1: number, y1: n
 }
 const steam = (xs: number[], y: number, o = 0.5) => <path d={xs.map((x) => `M${x} ${y}c-4-6 4-8 0-14`).join("")} stroke="#fff" strokeWidth="2.2" opacity={o} fill="none" strokeLinecap="round" />;
 
-const SKY_TOWERS: [number, number, number][] = [[0, 30, 62], [28, 26, 88], [52, 38, 56], [88, 30, 78], [116, 42, 98], [156, 30, 64], [184, 56, 84]];
+/** the campus windows still lit at the end of the day, by their place in the grid */
+const LIT = new Set(["100-54", "144-38", "166-70", "122-102", "166-102", "33-82", "13-100"]);
+
+const SKY_TOWERS: [number, number, number][] =[[0, 30, 62], [28, 26, 88], [52, 38, 56], [88, 30, 78], [116, 42, 98], [156, 30, 64], [184, 56, 84]];
 
 const SCENES: Record<ScrapMotif, React.ReactNode> = {
   // para cricket: stumps chalked on a brick wall, a bat leaning on it, a tennis ball wrapped in tape, the score in tally marks
@@ -78,6 +81,37 @@ const SCENES: Record<ScrapMotif, React.ReactNode> = {
     <rect x="173" y="76" width="36" height="26" rx="7" fill="#5d6e40" {...ink} />
     <path d="M177 84h28" stroke={K} strokeWidth="1.800" strokeDasharray="2 2" />
     <circle cx="191" cy="94" r="4" fill="#c9a227" stroke={K} strokeWidth="1.5" />
+  </>,
+
+  // the university years: the campus blocks at the end of the day with the windows still lit, the flag on the roof, the signboard, and the
+  // gate everyone walks through. The place itself, so a page about the whole NSU years doesn't look like the one about its classes.
+  uni: <>
+    <rect width="240" height="150" fill="#43637f" />
+    <rect y="96" width="240" height="54" fill="#3a586f" />
+    <path d="M214 118V86" stroke="#5a3f22" strokeWidth="7" strokeLinecap="round" />
+    <path d="M214 92c-17 0-25-11-18-21s10-13 18-13 14 5 18 13 0 21-18 21z" fill="#3f6b3a" {...ink} strokeWidth={2} />
+    <rect x="6" y="64" width="72" height="54" fill="#bcc6cc" {...ink} />
+    <path d="M6 77h72" stroke={K} strokeWidth="2" />
+    {[82, 100].map((y) => [13, 33, 53].map((x) => <rect key={`l${x}-${y}`} x={x} y={y} width="14" height="11" fill={LIT.has(`${x}-${y}`) ? "#f2c75c" : "#2f4a60"} />))}
+    <rect x="90" y="18" width="106" height="100" fill="#d9e1e6" {...ink} />
+    <rect x="90" y="18" width="106" height="13" fill="#aeb9c0" {...ink} />
+    {[38, 54, 70, 86, 102].map((y) => [100, 122, 144, 166].map((x) => <rect key={`t${x}-${y}`} x={x} y={y} width="18" height="11" fill={LIT.has(`${x}-${y}`) ? "#f2c75c" : "#2f4a60"} />))}
+    <path d="M120 18V3" stroke={K} strokeWidth="3" />
+    <path d="M121 5h22l-5 6 5 6h-22z" fill="#2e7d5b" {...ink} strokeWidth={2} />
+    <rect x="152" y="102" width="48" height="16" rx="2" fill="#ece9dd" {...ink} strokeWidth={2} />
+    <path d="M158 108h36M158 113h22" stroke="#6b6b63" strokeWidth="2" strokeLinecap="round" />
+    <rect y="118" width="96" height="14" fill="#a98b60" {...ink} />
+    <rect x="150" y="118" width="90" height="14" fill="#a98b60" {...ink} />
+    <path d="M96 110v22M150 110v22" stroke={K} strokeWidth="4" strokeLinecap="round" />
+    <path d="M98 115h50" stroke={K} strokeWidth="3" />
+    <path d="M105 115v17M113 115v17M121 115v17M129 115v17M137 115v17M145 115v17" stroke={K} strokeWidth="2" />
+    <rect y="132" width="240" height="18" fill="#3b4046" /><path d="M0 132H240" stroke={K} strokeWidth="2.5" />
+    <path d="M8 142h18M38 142h18M68 142h18M98 142h18M128 142h18M158 142h18M188 142h18M218 142h18" stroke="#d9d2bd" strokeWidth="2.200" opacity=".75" strokeLinecap="round" />
+    <g fill={K}>
+      <circle cx="108" cy="115" r="3.200" /><path d="M104.500 119h7l1.500 7-2 7h-2.500l-.500-5-.500 5H105l-2-7z" />
+      <circle cx="124" cy="116" r="3.200" /><path d="M120.500 120h7l1.500 7-2 6h-2.500l-.500-4.500-.500 4.500H121l-2-6z" />
+      <rect x="128" y="121" width="5" height="7" rx="1.500" />
+    </g>
   </>,
 
   // a lecture's chalkboard: an equation, a graph, someone dozing, and a paper plane that's flown off it
@@ -377,6 +411,7 @@ const PATCH: Record<ScrapMotif, React.ReactNode> = {
   football: <><circle cx="12" cy="12" r="9" /><path d="M12 8l3.500 2.500-1.500 4h-4l-1.500-4zM12 8V3M15.500 10.500 20 9M14 14.500l3 4M10 14.500l-3 4M8.500 10.500 4 9" /></>,
   feast: <path d="M4 10h16M5 10c0 6 2.500 9 7 9s7-3 7-9M8 10c1-3 7-3 8 0M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2" />,
   campus: <path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6" />,
+  uni: <path d="M3 21h18M6 21V9h11v12M9 13h2M13 13h2M9 17h2M13 17h2M11.500 9V3l5 2-5 2" />,
   cricket: <><path d="M3 21l3-3M6 18l2 2 11-11-2-2z" /><circle cx="6" cy="7" r="2.500" /></>,
   night: <path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500zM17 3v3M15.500 4.500h3" />,
   tea: <path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h1.500a2.500 2.500 0 0 1 0 5H16M8 3c0 1.500 1 1.500 1 3M12 3c0 1.500 1 1.500 1 3" />,

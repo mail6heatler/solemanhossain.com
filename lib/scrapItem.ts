@@ -27,6 +27,7 @@ export const SCRAP_MOTIFS = [
   ["football", "Football: a turf, a goal and the ball"],
   ["feast", "Family and weddings: fairy lights and a pot of kacchi"],
   ["campus", "College: books, a backpack and a calculator"],
+  ["uni", "University days: the campus blocks and the gate"],
   ["cricket", "Childhood: para cricket on a brick wall"],
   ["night", "Night out: the city at night"],
   ["tea", "Tea stall: a kettle and cups of cha"],
@@ -44,6 +45,9 @@ const MOTIF_WORDS: [ScrapMotif, RegExp][] = [
   ["music", /\b(concerts?|music|bands?|gigs?|songs?|guitar|stage|festivals?|fest|dj)\b/],
   ["football", /\b(football|turf|soccer|futsal|goals?|messi)\b/],
   ["feast", /\b(weddings?|biye|marriage|married|holud|reception|engagement|walima|family|cousins?|mama|chacha|khala|fupu|eid|feast|biryani|kacchi)\b/],
+  // whole phrases only, and before "campus", because a page about the university years is the campus itself, not a desk of textbooks;
+  // nothing already on the site says any of these, so no page changes its decoration
+  ["uni", /\b(nsu days|uni days|campus days|university days|university life|campus life|varsity days)\b/],
   ["campus", /\b(college|universit\w*|campus|school|nsu|students?|hostel|graduat\w*|varsity|study|studies)\b/],
   ["cricket", /\b(childhood|little|kids?|child|cricket|boyhood|grew up|growing up|para)\b/],
   ["night", /\b(nights?|night-?outs?|late|midnight|outings?)\b/],

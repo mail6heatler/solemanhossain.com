@@ -18,6 +18,13 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
+## Life (G7): a card for the owner's NSU days (2026-12-25, live, waiting for the owner's look)
+
+- The owner: "add another card in life its about my nsu days". `done_once` 'g7-nsu-days' adds **My NSU days** as a Photo diary page (so it looks whole until its photo arrives), placed just before NSU concerts with everything from there moving down one, whatever order the dashboard is in by then.
+- It says: "The campus that became a second home" and "North South University: the lectures, the group work, the food court between classes, and the people who turned a campus into a second home." Tags NSU, Campus, Friends; place North South University, Dhaka; no date, as the owner fills those in. Every word is theirs to change in the dashboard.
+- **Its own decoration, so it doesn't repeat the other two NSU cards** (classes are a chalkboard, concerts a stage): a new motif `uni`, the campus itself at the end of the day — two blocks with lit windows, the flag on the roof, a signboard, the tree, and the gate with two people walking in. It's a choice in the Decoration box like the others, and the words "NSU days", "university life", "campus days" pick it by themselves (whole phrases only, before `campus`, so no page already on the site changes).
+- The card's photo folder is ready: `life/nsu-days/`. Built and type-checked; the card itself can only appear on the live database, as with the other G3 and G7 content steps.
+
 ## Life (G7): every page decorated by what it's about, and nothing cute (2026-12-22, live, waiting for keep or undo)
 
 - The owner: "in life all the card seems same theme decorate them based on their theme and dont make it famine keep it masculine". Five of the nine cards were the same diary page with a pink heart, the two homes the same pastel map, the two trackers the same boxes, with washi tape in the Mood's colour, curly handwriting, round pastel stickers and a pink-ended pencil.

@@ -498,6 +498,19 @@ export const SCHEMA = [
       '{"vehicle": "car", "ticks": [{"text": "Bus to Khagrachari", "done": false}, {"text": "Jeep ride up the hills", "done": false}, {"text": "Wake up for sunrise above the clouds", "done": false}]}')
    ) AS v(title, was, cat, pass)
    WHERE s.id = i.section_id AND s.slug = 'adventures' AND EXISTS (SELECT 1 FROM first) AND i.title = v.title AND i.category = v.was`,
+  // 2026-12-25, the owner: "add another card in life its about my nsu days". A photo diary page, so it looks whole until its photo arrives, with
+  // its own decoration (the campus itself) so it doesn't repeat the classes or the concerts. It goes in just before NSU concerts, and everything
+  // from there on moves down one, whatever order the dashboard is in by then.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g7-nsu-days') ON CONFLICT DO NOTHING RETURNING key),
+   sec AS (SELECT id FROM sections WHERE slug = 'life' AND layout = 'scrapbook' AND EXISTS (SELECT 1 FROM first) LIMIT 1),
+   at AS (SELECT COALESCE((SELECT MIN(sort) FROM items i, sec WHERE i.section_id = sec.id AND i.title = 'NSU concerts'), 6) AS sort),
+   room AS (UPDATE items i SET sort = i.sort + 1 FROM sec, at WHERE i.section_id = sec.id AND i.sort >= at.sort)
+   INSERT INTO items (section_id, category, type, title, subtitle, body, tags, links, date_label, status, mood, location, sort, visible, scrap, talk)
+   SELECT sec.id, 'Photo diary', 'post', 'My NSU days', 'The campus that became a second home',
+     'North South University: the lectures, the group work, the food court between classes, and the people who turned a campus into a second home.',
+     'NSU, Campus, Friends', '[]', '', '', 'happy', 'North South University, Dhaka', at.sort, true,
+     '{"motif": "uni"}', '{"comments": true}'
+   FROM sec, at`,
 ];
 
 type SeedItem = {
