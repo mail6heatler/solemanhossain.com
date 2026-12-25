@@ -28,6 +28,7 @@ export const SCRAP_MOTIFS = [
   ["feast", "Family and weddings: fairy lights and a pot of kacchi"],
   ["campus", "College: books, a backpack and a calculator"],
   ["uni", "University days: the campus blocks and the gate"],
+  ["village", "The village: a tin-roofed house, palms and the paddy field"],
   ["cricket", "Childhood: para cricket on a brick wall"],
   ["night", "Night out: the city at night"],
   ["tea", "Tea stall: a kettle and cups of cha"],
@@ -49,6 +50,7 @@ const MOTIF_WORDS: [ScrapMotif, RegExp][] = [
   // nothing already on the site says any of these, so no page changes its decoration
   ["uni", /\b(nsu days|uni days|campus days|university days|university life|campus life|varsity days)\b/],
   ["campus", /\b(college|universit\w*|campus|school|nsu|students?|hostel|graduat\w*|varsity|study|studies)\b/],
+  ["village", /\b(village|gram|paddy|canal|pukur|tin ?roof|countryside|desher bari)\b/],
   ["cricket", /\b(childhood|little|kids?|child|cricket|boyhood|grew up|growing up|para)\b/],
   ["night", /\b(nights?|night-?outs?|late|midnight|outings?)\b/],
   ["tea", /\b(tea|cha|chai|tong|adda|locals?|strangers?|people|talks?|stories|chill\w*|hang ?outs?)\b/],

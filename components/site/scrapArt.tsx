@@ -37,9 +37,37 @@ const steam = (xs: number[], y: number, o = 0.5) => <path d={xs.map((x) => `M${x
 /** the campus windows still lit at the end of the day, by their place in the grid */
 const LIT = new Set(["100-54", "144-38", "166-70", "122-102", "166-102", "33-82", "13-100"]);
 
-const SKY_TOWERS: [number, number, number][] =[[0, 30, 62], [28, 26, 88], [52, 38, 56], [88, 30, 78], [116, 42, 98], [156, 30, 64], [184, 56, 84]];
+/** a palm, drawn once and placed where it's needed */
+const palm = (x: number, y: number, s: number) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <path d="M0 0c3-16 2-28-3-40" stroke="#5a3f22" strokeWidth="5" fill="none" strokeLinecap="round" />
+    <path d="M-3-40c-11-5-20 0-25 8 9-5 17-5 23-3-10 3-17 11-18 21 7-10 14-15 20-15-5 7-8 15-5 24 4-10 8-17 14-19 3 8 9 13 18 15-7-8-10-15-8-21 8 3 13 8 18 16-1-12-9-21-19-25 8-3 16-1 24 4-7-10-17-13-27-9z" fill="#36652f" stroke={K} strokeWidth="2" strokeLinejoin="round" />
+  </g>
+);
+
+const SKY_TOWERS: [number, number, number][] = [[0, 30, 62], [28, 26, 88], [52, 38, 56], [88, 30, 78], [116, 42, 98], [156, 30, 64], [184, 56, 84]];
 
 const SCENES: Record<ScrapMotif, React.ReactNode> = {
+  // the village years: the tin-roofed house behind the trees, palms, the paddy field and the path everyone walks down
+  village: <>
+    <rect width="240" height="150" fill="#bcd9e8" />
+    <path d="M186 30c3-3 5-3 8 0M202 22c3-3 5-3 8 0" stroke={K} strokeWidth="2" fill="none" />
+    <g fill="#2f5a2c">{[6, 26, 46, 66, 150, 172, 194, 216, 236].map((x) => <circle key={x} cx={x} cy="76" r="13" />)}</g>
+    <rect y="80" width="240" height="8" fill="#2f5a2c" />
+    <path d="M16 62h86l-11-19H27z" fill="#8f979d" {...ink} />
+    <path d="M24 58h70M29 52h58M34 47h48" stroke="#6c757b" strokeWidth="1.800" />
+    <rect x="26" y="62" width="66" height="26" fill="#cbb38c" {...ink} />
+    <rect x="44" y="70" width="14" height="18" fill="#6a4a2a" {...ink} strokeWidth={2} />
+    <rect x="70" y="68" width="14" height="11" fill="#89a9bb" {...ink} strokeWidth={2} />
+    <rect y="86" width="240" height="64" fill="#5d9a40" />
+    <path d="M0 86H240" stroke={K} strokeWidth="2.500" />
+    <path d="M0 98h240M0 112h240M0 128h240M0 144h240" stroke="#4a7f33" strokeWidth="2.500" />
+    <path d="M52 86h22l40 64H16z" fill="#c9a86d" {...ink} />
+    <path d="M36 140h60M44 124h42M52 110h28" stroke="#b08f55" strokeWidth="2" strokeLinecap="round" />
+    {palm(150, 90, 1)}
+    {palm(214, 86, 0.8)}
+  </>,
+
   // para cricket: stumps chalked on a brick wall, a bat leaning on it, a tennis ball wrapped in tape, the score in tally marks
   cricket: <>
     <rect width="240" height="150" fill="#a4472f" />
@@ -412,6 +440,7 @@ const PATCH: Record<ScrapMotif, React.ReactNode> = {
   feast: <path d="M4 10h16M5 10c0 6 2.500 9 7 9s7-3 7-9M8 10c1-3 7-3 8 0M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2" />,
   campus: <path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6" />,
   uni: <path d="M3 21h18M6 21V9h11v12M9 13h2M13 13h2M9 17h2M13 17h2M11.500 9V3l5 2-5 2" />,
+  village: <path d="M2 20h20M4 12l8-7 8 7M7 11v9M17 11v9M10 20v-6h4v6" />,
   cricket: <><path d="M3 21l3-3M6 18l2 2 11-11-2-2z" /><circle cx="6" cy="7" r="2.500" /></>,
   night: <path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500zM17 3v3M15.500 4.500h3" />,
   tea: <path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h1.500a2.500 2.500 0 0 1 0 5H16M8 3c0 1.500 1 1.500 1 3M12 3c0 1.500 1 1.500 1 3" />,
