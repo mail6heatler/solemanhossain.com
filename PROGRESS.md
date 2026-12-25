@@ -18,6 +18,10 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
+## A rituals page leads with its photo (2026-12-26, live, waiting for the owner's look)
+
+- The owner: "the gym card is not showing the photo preview like the others card it sgowing weekly days". A rituals page (G7's `ritual` look) showed its week of plates as the picture and the photo only as a 76px round sticker in the corner. Now, when such a page has a photo, it is taped in as the page's picture exactly like a diary page (`.sb-photo-wrap`, `Tape`, the patch at its corner), the date is the same corner rubber stamp the other pages use (`.sb-date`, not the inline `.sb-when`), and the week of plates sits as a strip under it; the streak sentence and the rest-day tag go, because the strip already says them, which keeps the title and story where they are on every other card (239px from the card's top against 190px, the strip's own height). A page with no photo is exactly as it was. `.sb-stk` is gone; `.sb-ritual.has-pic` sets the photo's height, the strip's, and keeps the expand button off the plates. Layout only, no change to any stored content.
+
 ## The Gym card's photos (2026-12-26, live, waiting for the owner's look)
 
 - The owner's six gym photos arrived in `life/gym/` and went up the same way as the others (location data stripped, turned, resized, uploaded): `done_once` 'g7-gym-photos'. The card keeps its habit tracker and its six ticked days, with the photo taped on beside them; all six open on its own page. Life's seven cards all have photographs now.
