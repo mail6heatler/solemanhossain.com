@@ -97,16 +97,26 @@ export function ScrapFrame({ view: v, link, pics, zoom, fixedPic = false, childr
         {v.look === "ritual" && (
           <>
             {!pic && patch}
-            {pic && <div className="sb-stk" {...p("pic")}>{pic}</div>}
-            {v.date && <span className="sb-when" {...p("date")}>{v.date}</span>}
+            {/* with a photo the page is a photo page like the others: taped in big, the days as a strip under it (the owner, 2026-12-26) */}
+            {pic && (
+              <div className="sb-photo-wrap" {...p("pic")}>
+                <div className="sb-photo">{pic}</div>
+                <Tape />
+                {patch}
+              </div>
+            )}
+            {/* with a photo the date is a corner stamp as on the other pages */}
+            {v.date && (pic
+              ? <span className="sb-date" {...p("date")}>{v.date}</span>
+              : <span className="sb-when" {...p("date")}>{v.date}</span>)}
             <div {...p("days")} className={`sb-hab k-${v.tracker.kind}`} role="img" aria-label={ticked.length ? `Done on ${ticked.join(", ")}` : "No days ticked yet"}>
               {SCRAP_DAYS.map((d, i) => <span key={d} className={`sb-d${v.days.includes(i) ? " on" : ""}`} style={{ "--i": i } as React.CSSProperties}>{d.slice(0, 2)}<Tick /></span>)}
             </div>
-            {ticked.length > 0 && (
+            {/* the strip already says the week, so a page with a photo keeps its room for the writing */}
+            {!pic && ticked.length > 0 && (
               <div className="sb-line">
                 <span className="sb-streak" {...p("streak")}>{v.streak >= 2 ? `${v.streak} days in a row` : `${ticked.length} of 7 days`}</span>
                 {v.rest && <span className="sb-rest">{v.tracker.off} · {v.rest}</span>}
-                {pic && patch}
               </div>
             )}
           </>

@@ -3049,13 +3049,13 @@ html.lite :is(.note-manual, .note-sign, .note-story, .note-fact) * { animation: 
 .sb-photo { position: relative; flex: 1 1 auto; min-height: 0; height: min(calc(var(--row-h) * var(--pic)), calc(var(--row-h) * .6)); overflow: hidden; border: 6px solid #f4f2ec; background: var(--bg-2); box-shadow: 0 4px 9px rgba(0,0,0,.24); }
 .sb-photo-wrap.drawn .sb-photo { flex: 1 0 calc(var(--row-h) * .32); height: auto; background: #1d1f22; }
 .sb-scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-:is(.sb-photo, .sb-snap, .sb-stk, .sb-pp) > .pic-box { position: absolute; inset: 0; }
-:is(.sb-photo, .sb-snap, .sb-stk, .sb-pp) .ph { width: 100%; height: 100%; }
-.trip :is(.sb-photo, .sb-snap, .sb-stk, .sb-pp) .ph.has-pic { height: 100%; }
-.trip :is(.sb-photo, .sb-snap, .sb-stk, .sb-pp) .ph.has-pic :is(img, video) { display: block; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; object-fit: cover; object-position: var(--fx, 50%) var(--fy, 40%); }
+:is(.sb-photo, .sb-snap, .sb-pp) > .pic-box { position: absolute; inset: 0; }
+:is(.sb-photo, .sb-snap, .sb-pp) .ph { width: 100%; height: 100%; }
+.trip :is(.sb-photo, .sb-snap, .sb-pp) .ph.has-pic { height: 100%; }
+.trip :is(.sb-photo, .sb-snap, .sb-pp) .ph.has-pic :is(img, video) { display: block; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; object-fit: cover; object-position: var(--fx, 50%) var(--fy, 40%); }
 .fit-whole .trip :is(.sb-photo, .sb-snap, .sb-pp) .ph.has-pic :is(img, video) { object-fit: contain; }
 .sb-art .pic-zoom { z-index: 3; right: 10px; bottom: 6px; }
-.sb-ritual .pic-zoom { top: 66px; right: 8px; bottom: auto; width: 26px; height: 26px; font-size: 13px; }
+.sb-ritual:not(.has-pic) .pic-zoom { top: 66px; right: 8px; bottom: auto; width: 26px; height: 26px; font-size: 13px; }
 .sb-lived .pic-zoom { top: 54px; right: 18px; bottom: auto; }
 /* a scrap of map: a blueprint street plan for a city, a survey map with contours anywhere else */
 .sb-map { position: relative; align-self: stretch; height: calc(var(--row-h) * .3); margin: 6px 6px 8px 0; border-radius: 2px; background: #ddd3ab; box-shadow: 0 3px 8px rgba(0,0,0,.24), 0 0 0 1px rgba(0,0,0,.12); rotate: .8deg; }
@@ -3070,9 +3070,12 @@ html.lite :is(.note-manual, .note-sign, .note-story, .note-fact) * { animation: 
 .sb-when, .sb-streak { min-width: 0; font: 400 calc(19px * var(--fs, 1))/1.1 var(--marker); overflow-wrap: anywhere; }
 .sb-when { color: color-mix(in srgb, var(--label) 45%, var(--fg)); }
 .sb-rest { padding: 3px 7px; border: 2px solid currentColor; border-radius: 3px; color: color-mix(in srgb, var(--pinred) 80%, var(--fg)); font: 700 10px/1.2 var(--type); letter-spacing: .1em; text-transform: uppercase; rotate: -3deg; opacity: .9; }
-.sb-ritual.has-pic :is(.sb-lbl, .sb-when) { max-width: calc(100% - 92px); }
-.sb-stk { position: absolute; z-index: 1; right: 12px; top: 10px; width: 76px; height: 76px; overflow: hidden; border: 4px solid #f4f2ec; border-radius: 50%; background: var(--bg-2); box-shadow: 0 3px 8px rgba(0,0,0,.24); rotate: 8deg; }
-.sb-ritual.has-pic .sb-hab { margin-top: 6px; }
+/* a ritual with a photo is a photo page like the others: the picture taped in big, the days a strip under it (the owner, 2026-12-26) */
+.sb-ritual.has-pic .sb-photo { height: min(calc(var(--row-h) * var(--pic)), calc(var(--row-h) * .40)); }
+.sb-ritual.has-pic .sb-hab { margin-top: 8px; }
+.sb-ritual.has-pic .k-plates .sb-d { height: 42px; }
+.sb-ritual.has-pic .k-card .sb-d { height: 38px; }
+.sb-ritual.has-pic .pic-zoom { right: 12px; bottom: 58px; top: auto; }
 /* the tracker: stamped boxes, unless the page is the gym's (plates loaded on a barbell) or the office's (a time card) */
 .sb-hab { align-self: stretch; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-right: 4px; }
 .sb-d { position: relative; display: grid; justify-items: center; height: 46px; padding-top: 4px; border: 2px solid var(--fg); border-radius: 3px; background: var(--card); color: var(--fg); font: 700 10px/1 var(--type); text-transform: uppercase; }
@@ -3136,7 +3139,7 @@ html.lite :is(.note-manual, .note-sign, .note-story, .note-fact) * { animation: 
 .site.fx-scrapfx .tkt-cell.here .k-plates .sb-d.on { animation: sb-load .5s cubic-bezier(.2,1.4,.4,1) backwards; animation-delay: calc(var(--i) * .12s + .3s); }
 .site.fx-scrapfx .tkt-cell.here .k-card .sb-d.on::after { animation: sb-stamp .4s cubic-bezier(.3,1.4,.5,1) backwards; animation-delay: calc(var(--i) * .14s + .35s); }
 .site.fx-scrapfx .tkt-cell.here .sb-pp { animation: sb-fan 1.1s ease .25s; }
-.site.fx-scrapfx .tkt-cell.here :is(.sb-stk, .sb-snap) { animation: sb-pop .6s cubic-bezier(.2,1.6,.4,1) .4s backwards; }
+.site.fx-scrapfx .tkt-cell.here .sb-snap { animation: sb-pop .6s cubic-bezier(.2,1.6,.4,1) .4s backwards; }
 .site.fx-scrapfx .tkt-cell.here .sb .tags span { animation: sb-stamp .45s cubic-bezier(.3,1.4,.5,1) .9s backwards; }
 @keyframes sb-lift { 40% { translate: 0 -8px; } }
 @keyframes sb-press { 45% { scale: 1.08 .72; } }
