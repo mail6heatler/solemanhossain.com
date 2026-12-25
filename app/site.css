@@ -408,8 +408,8 @@ html[data-skin="playful"] .site .card:hover { transform: translateY(-4px) rotate
 .card-body { padding: 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; position: relative; }
 .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 20px; }
 .card h3 { font-size: 19px; font-weight: 700; line-height: 1.2; letter-spacing: -.005em; }
-.card .sub { font-size: 13px; color: var(--muted); margin: 0; }
-.card .ex { font-size: 13.5px; color: var(--text-2); margin: 2px 0 0; }
+.card .sub { font-size: 14px; color: var(--muted); margin: 0; }
+.card .ex { font-size: 15px; color: var(--text-2); margin: 3px 0 0; }
 .card .tags { margin-top: auto; padding-top: 8px; }
 .pin-badge { position: absolute; top: 12px; right: 12px; z-index: 3; }
 /* bento: mixed tile sizes, the featured one gets the big tile */
@@ -1394,7 +1394,7 @@ html[data-skin="paper"] .site .btn-paper.p-main .paper-face { background: var(--
 .card .md a, .note .md a { position: relative; z-index: 2; }
 .note:hover h3 { color: var(--mint-deep); }
 .note h3 { transition: color .2s; }
-.note .sub { font-size: calc(13px * var(--fs, 1)); color: var(--muted); margin: -6px 0 0; }
+.note .sub { font-size: calc(14px * var(--fs, 1)); color: var(--muted); margin: -6px 0 0; }
 /* a poll in a clickable card votes rather than opening the card */
 .flow .poll { position: relative; z-index: 2; }
 /* an entry's own buttons on the card */
@@ -1421,8 +1421,8 @@ html[data-skin="paper"] .site .btn-paper.p-main .paper-face { background: var(--
   .site section.chap .connectrow.beside { position: absolute; left: min(700px, 56vw); top: 0; flex-direction: column; align-items: stretch; width: min(280px, 24vw); margin-top: 0; }
   .connect-wrap { position: relative; }
 }
-.trip .sub { font-size: calc(12.5px * var(--fs, 1)); color: var(--muted); margin: 0; }
-.trip .ex { font-size: calc(13px * var(--fs, 1)); color: var(--text-2); margin: 3px 0 0; }
+.trip .sub { font-size: calc(13.5px * var(--fs, 1)); color: var(--muted); margin: 0; }
+.trip .ex { font-size: calc(15px * var(--fs, 1)); line-height: 1.55; color: var(--text-2); margin: 4px 0 0; }
 .trip .ex.md p { margin-bottom: .6em; }
 .trip .ex.md p:last-child { margin-bottom: 0; }
 .trip .md a { position: relative; z-index: 2; }
@@ -3109,7 +3109,7 @@ html.lite :is(.note-manual, .note-sign, .note-story, .note-fact) * { animation: 
 /* the writing: the title in marker, the subtitle typed, the tags rubber-stamped in the page's colour */
 .sb .tb { padding: 4px 14px 12px 40px; gap: 6px; }
 .site .trip.tkt.sb .tb > h3 { margin: 0; font: 400 calc(23px * var(--fs, 1))/1.12 var(--marker); letter-spacing: .01em; text-wrap: balance; overflow-wrap: break-word; }
-.sb .tb > .sub { margin: 0; color: var(--text-2); font: 600 calc(12.5px * var(--fs, 1))/1.35 var(--type); letter-spacing: .01em; }
+.sb .tb > .sub { margin: 0; color: var(--text-2); font: 600 calc(13.5px * var(--fs, 1))/1.4 var(--type); letter-spacing: .01em; }
 .sb .tags { gap: 8px; }
 .site .trip.tkt.sb .tags span { padding: 3px 8px; border: 2px solid currentColor; border-radius: 3px; background: transparent; color: color-mix(in srgb, var(--label) 50%, var(--fg)); box-shadow: none; font: 700 10.5px/1.2 var(--type); letter-spacing: .12em; text-transform: uppercase; rotate: -2deg; opacity: .9; }
 .site .trip.tkt.sb .tags span:nth-child(3n+2) { rotate: 2deg; }
@@ -3565,8 +3565,8 @@ html.scrolling .mstop.here .stop-pin::after { animation-play-state: paused; }
 .fit-whole :is(.card-img, .note-media, .post-media, .trip .ph.has-pic img, .trip .ph.has-pic video, .ph-tile img, .ph-tile video) { object-fit: contain; }
 .card h3 { font-size: calc(19px * var(--fs, 1)); }
 .grid3.bento > .b-big h3 { font-size: calc(26px * var(--fs, 1)); }
-.card .sub { font-size: calc(13px * var(--fs, 1)); }
-.card .ex { font-size: calc(13.5px * var(--fs, 1)); }
+.card .sub { font-size: calc(14px * var(--fs, 1)); }
+.card .ex { font-size: calc(15px * var(--fs, 1)); }
 .note h3 { font-size: calc(20px * var(--fs, 1)); }
 .note .md { font-size: calc(1em * var(--fs, 1)); }
 .trip h3 { font-size: calc(16px * var(--fs, 1)); }
