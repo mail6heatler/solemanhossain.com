@@ -574,6 +574,49 @@ export const SCHEMA = [
        'votes', COALESCE((SELECT json_agg(v) FROM votes v WHERE v.item_id = g.id), '[]'::json))::text
      FROM gone g RETURNING id)
    DELETE FROM items WHERE id IN (SELECT id FROM gone)`,
+  // 2026-12-25, the owner: the writing on the cards was "small unfunny and catchy", and should read "like a lifetime memorial timestamps". Each
+  // Life card now carries a stamp of when it was, shown in the page's own corner, and a longer line written as remembering rather than labelling.
+  // The two maps of where they've lived and Office life go to the Recycle bin as the cards without pictures. Only writing still as the last step
+  // left it is changed, only an empty date is filled, and only a card that still has no photo of its own is taken out.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g7-memorial') ON CONFLICT DO NOTHING RETURNING key),
+   put AS (UPDATE items i SET
+     subtitle = CASE WHEN i.subtitle = v.s_o THEN v.s_n ELSE i.subtitle END,
+     body = CASE WHEN i.body = v.b_o THEN v.b_n ELSE i.body END,
+     date_label = CASE WHEN i.date_label = '' THEN v.d_n ELSE i.date_label END
+   FROM sections s, (VALUES
+     ('The old me', 'Before Dhaka', 'The boy from Bhatiary',
+      'Panjabi on Eid morning, the canal behind the house, the field, and the same three or four faces in every photo. Bhatiary made me.',
+      'Eid morning, four of us in panjabi, nowhere to be and all day to be there. The canal behind the house, the field after the rain, the same tin roof in every picture. Nobody told us these were the good ones.', 'Bhatiary · up to 2021'),
+     ('College days', 'Cambrian College, Chattogram', 'Cambrian College, Chattogram',
+      'Black uniform, back benches, and a shirt everyone signed on the last day.',
+      'Black uniform, back bench, the whole batch folded into one frame. On the last day we signed each other’s shirts and stood outside the gate pretending it wasn’t over. It was.', 'Class of 2019'),
+     ('My NSU days', 'The campus that became a second home', 'The campus that became a second home',
+      'Boishakh and Eid in panjabi, the food court table that was always ours, football on the steps at night, and the same ten people in every photo.',
+      'Boishakh and Eid in panjabi, the food court table that was somehow always ours, football on the steps once the day was done. Ten of us, one campus, and years that went far too fast.', 'North South · 2022 – now'),
+     ('NSU concerts', 'Loud music, louder friends', 'Lights up, voice gone',
+      'Standing in the crowd with the stage lights in our eyes, voice gone by the end, the same faces beside me every time.',
+      'First song, phones up. Third song, voice gone. We came out deaf and grinning every time, and I remember the crowd better than the band.', 'Every concert night'),
+     ('Turf with Bhai brothers', 'Football nights', 'Floodlights and four club jerseys',
+      'Floodlights on, fifteen of us, four different club jerseys in one team, and nobody admitting who lost.',
+      'Ten at night, floodlights on, fifteen of us: Argentina, Barça, United and Madrid all somehow on the same team. Everyone a striker, nobody a keeper, and to this day nobody has admitted losing.', 'Night games'),
+     ('Bashundhara night-outs', 'Never planned, always fun', 'Never planned, always worth it',
+      'It starts with “just a quick cha” at the tong and ends somewhere on the 300 feet at two in the morning.',
+      'It always starts with “just a quick cha” at the tong. Then the empty 300 feet at two in the morning, one plate of something between six of us, and the walk back arguing about absolutely nothing.', '2 a.m. · Bashundhara'),
+     ('Gym', 'Six days a week', 'Everything but Friday',
+      'Every day but Friday: lift heavy things, put them back down, repeat.',
+      'Every day but Friday: pick it up, put it down, come back tomorrow. The one appointment I have never once talked myself out of.', 'Six days a week')
+   ) AS v(t, s_o, s_n, b_o, b_n, d_n)
+   WHERE s.id = i.section_id AND s.slug = 'life' AND EXISTS (SELECT 1 FROM first) AND i.title = v.t),
+   gone AS (SELECT i.* FROM items i JOIN sections s ON s.id = i.section_id WHERE EXISTS (SELECT 1 FROM first) AND s.slug = 'life'
+     AND i.media IN ('[]', '') AND i.title IN ('Bhatiary, Sitakunda', 'Bashundhara R/A, Dhaka', 'Office life')),
+   binned AS (INSERT INTO bin (kind, label, data)
+     SELECT 'entry', g.title, json_build_object(
+       'items', json_build_array(row_to_json(g)),
+       'comments', COALESCE((SELECT json_agg(c) FROM comments c WHERE c.item_id = g.id), '[]'::json),
+       'reactions', COALESCE((SELECT json_agg(r) FROM reactions r WHERE r.item_id = g.id), '[]'::json),
+       'votes', COALESCE((SELECT json_agg(v) FROM votes v WHERE v.item_id = g.id), '[]'::json))::text
+     FROM gone g RETURNING id)
+   DELETE FROM items WHERE id IN (SELECT id FROM gone)`,
 ];
 
 type SeedItem = {
