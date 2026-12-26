@@ -466,6 +466,10 @@ html[data-skin] .adm.dark { color-scheme: dark; }
 /* the owner's own picture: whole, on a soft copy of itself, as lib/previewArt.tsx draws it */
 .ops-shot img.back { position: absolute; inset: 0; filter: blur(14px) brightness(.6); transform: scale(1.12); }
 .ops-shot img.whole { position: relative; object-fit: contain; }
+.ops-copy { max-width: 560px; }
+.ops-copy > div { display: flex; gap: 8px; }
+.ops-copy .inp { flex: 1; min-width: 0; text-overflow: ellipsis; }
+.ops-copy button { flex: none; }
 .ops-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .ops-links button { border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-muted); border-radius: 99px; padding: 5px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
 .ops-links button:hover { color: var(--text-strong); }

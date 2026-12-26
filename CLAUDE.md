@@ -440,7 +440,7 @@ What WhatsApp, Messenger, Facebook, LinkedIn and X show for a shared link. Every
 - **`app/og/[...path]`** serves them (`/og/home.jpg`, `/og/s/<slug>.jpg`, `/og/e/<id>.jpg`). Not `/api`, because `robots.txt` blocks it and Facebook obeys. Hidden things answer 404.
 - **Apps remember a picture by its address,** so each carries `?v=`, a mark of what's drawn. **Raise `DESIGN` in `lib/preview.ts` whenever the drawing changes,** or old pictures stay.
 - The drawing tool knows only flexbox, can't read the site's woff2 fonts and can't shape Bangla or Arabic: those words are dropped (`words`) and a Bangla title gives way to the section's name. The fonts are in `assets/preview/`, listed in `next.config.mjs` so they reach the server. It can't measure text either, so sizes come from the letters' widths in `lib/previewWidths.ts` (Syne is nearly twice as wide as other fonts), and `roomFor` keeps a title clear of the label and the address.
-- The dashboard's Link preview card (Settings, Site status) shows the same picture at the same shape, with a button for each section and one card.
+- The dashboard's Link preview card (Settings, Site status) shows the same picture at the same shape, with a button for each section and one card, and the shown page's link with a Copy link button (the home page's to start with).
 
 ## Load-shedding mode and the Power Station (2026-11-30)
 

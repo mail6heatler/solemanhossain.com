@@ -101,16 +101,17 @@ export function useStaged(key: string, changed: boolean, run: () => Promise<R>, 
 }
 
 /** a feature's card: its name, its switch in the corner, whether it saved, then everything about it */
-export function Card({ title, icon, k, flag, onLabel = "On", offLabel = "Off", state, children, danger }: {
+export function Card({ title, icon, k, flag, onLabel = "On", offLabel = "Off", state, children, danger, choice }: {
   title: string; icon: string; k?: keyof OpsSettings; flag?: { value: boolean; set: (v: boolean) => void }; onLabel?: string; offLabel?: string;
   state?: React.ReactNode; children?: React.ReactNode; danger?: boolean;
+  /** the switch picks between two things that both work, so the card is never dimmed */ choice?: boolean;
 }) {
   const o = useContext(OpsCtx);
   const s = k ? o?.st[k] : undefined, e = k ? o?.err[k] : undefined, waits = k ? o?.changed(k) : false;
   const [shown, setShown] = useState<St | undefined>(undefined);
   useEffect(() => { setShown(s); if (s === "saved") { const t = setTimeout(() => setShown(undefined), 1800); return () => clearTimeout(t); } }, [s, o?.ops]);
   return (
-    <section className={`c f ops-box${danger ? " ops-danger" : ""}${flag && !flag.value ? " off" : ""}${waits ? " pend-ch" : ""}`}>
+    <section className={`c f ops-box${danger ? " ops-danger" : ""}${flag && !flag.value && !choice ? " off" : ""}${waits ? " pend-ch" : ""}`}>
       <div className="ops-h">
         <i className={`ti ti-${icon}`} aria-hidden /><b>{title}</b>
         {waits ? <span className="ops-sv">Not saved yet</span> : shown === "saved" && <span className="ops-sv ok">Saved ✓</span>}

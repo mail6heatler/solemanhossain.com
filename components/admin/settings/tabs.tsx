@@ -7,7 +7,7 @@ import {
   saveUsername, setPrivatePassword, signOutDevice, telegramFindChat, telegramForget, telegramTest, telegramToken, twoStepConfirm, twoStepNewCodes, twoStepOff,
   twoStepStart, unblock,
 } from "@/app/opsActions";
-import { UploadField } from "../Widgets";
+import { CopyButton, UploadField } from "../Widgets";
 import PasswordInput from "../PasswordInput";
 import { Card, Chips, kb, Range, Sure, Sw, Txt, useAct, useOps, useStaged, When } from "./kit";
 
@@ -313,7 +313,7 @@ export function StatusTab({ useBlob, siteTitle, siteText, auto, links, host, has
   const share = ops.share, own = share.on ? share.image : "";
   // which link the preview shows: the home page (with what isn't saved yet), a section, or a card
   const [at, setAt] = useState("/");
-  const other = links.find((l) => l.path === at);
+  const other = links.find((l) => l.path === at), link = `https://${host}${at === "/" ? "" : at}`;
   return (<>
     <Card title="Maintenance mode" icon="tool" k="maintenance" flag={{ value: ops.maintenance.on, set: (v) => set("maintenance", { on: v }) }}>
       <div className="hint">Visitors see a “Back soon” page instead of the site. You keep seeing the real site while you&apos;re signed in, with a note at the bottom. <a href="/?gate=see" target="_blank">See what visitors see</a>.</div>
@@ -330,16 +330,20 @@ export function StatusTab({ useBlob, siteTitle, siteText, auto, links, host, has
     <Card title="Hide from Google" icon="eye-off" k="noindex" flag={{ value: ops.noindex, set: (v) => set("noindex", v) }}>
       <div className="hint">Asks Google and other search engines not to list the site. People with the link can still visit. Search engines take a few days to notice either way.</div>
     </Card>
-    <Card title="Link preview" icon="share" k="share" flag={{ value: ops.share.on, set: (v) => set("share", { on: v }) }} onLabel="My own" offLabel="Automatic">
+    <Card title="Link preview" icon="share" k="share" flag={{ value: ops.share.on, set: (v) => set("share", { on: v }) }} onLabel="My own" offLabel="Automatic" choice>
       <div className="ops-share">
         <div className="ops-shot">{other ? <img key={at} src={other.image} alt="" /> : own ? <><img className="back" src={own} alt="" /><img className="whole" src={own} alt="" /></> : <img key="/" src={auto} alt="" />}</div>
         <div className="ops-meta"><small>{host.toUpperCase()}</small><b>{other ? other.title : (share.on && share.title) || siteTitle}</b><span>{other ? other.text : (share.on && share.text) || siteText}</span></div>
+      </div>
+      <div className="fl ops-copy">
+        <label htmlFor="ops-link">{other ? `Link to ${other.label}` : "Your home page link"}: paste it anywhere to show this preview</label>
+        <div><input id="ops-link" className="inp" readOnly value={link} onFocus={(e) => e.target.select()} /><CopyButton key={at} text={link} label="Copy link" className="b-mint b-sm" /></div>
       </div>
       <div className="ops-links" role="group" aria-label="Which link to look at">
         {[{ label: "🏠 Home page", path: "/" }, ...links].map((l) => <button key={l.path} type="button" className={l.path === at ? "on" : ""} aria-pressed={l.path === at} onClick={() => setAt(l.path)}>{l.label}</button>)}
       </div>
       <div className="hint">This is the real picture and the real shape (1200 × 630) that WhatsApp, Facebook, Messenger, LinkedIn and X get. Every section and every card makes its own from its photos, title and words, so a card&apos;s link shows that card. Some apps cut the sides to a square in small previews.</div>
-      <div className="hint">Shared a link before and still see the old one? Apps remember it for a while. <a href={`https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(`https://${host}${at}`)}`} target="_blank" rel="noreferrer">Ask Facebook to look again</a> (press Scrape Again there).</div>
+      <div className="hint">Shared a link before and still see the old one? Apps remember it for a while. <a href={`https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(link)}`} target="_blank" rel="noreferrer">Ask Facebook to look again</a> (press Scrape Again there).</div>
       <span className="lab">Your own picture for the home page{share.on ? "" : " (used when the switch says My own)"}</span>
       <UploadField name="ops-share-img" initial={share.image} shape="wide" useBlob={useBlob} onChange={(v) => set("share", { image: v })} />
       <div className="f2"><Txt id="ops-st" label="Title (empty: your site title)" value={share.title} max={90} onChange={(v) => set("share", { title: v }, true)} /><Txt id="ops-sx" label="Text (empty: your description)" value={share.text} max={200} onChange={(v) => set("share", { text: v }, true)} /></div>

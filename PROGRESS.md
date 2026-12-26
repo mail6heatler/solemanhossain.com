@@ -39,6 +39,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - **Now:** a drawn 1200×630 picture for the home page (whole photo, name, headline), each of the 8 sections (three of its photos, title, subtitle) and each card (its photo whole, its words; a poll shows its options). The dashboard's card shows the same picture and shape, with a button per section. See "Link previews" in `CLAUDE.md`.
 - **Checked live** as Facebook's reader: all 73 pages answer with their own title, text and a 1200×630 JPEG (the biggest 126 KB), and every picture was looked at. The IEEE paper's long title ran over the address in the first version; titles now leave room. Not posted in the apps themselves.
 - Apps keep an old preview for days: Facebook's Sharing Debugger (linked in the dashboard) has Scrape Again.
+- **Copy link (same day, the owner asked):** under the preview is the link that shows it, with a Copy link button: the home page's to start with, then whichever button is pressed.
 - Undo: git tag `before-link-preview`.
 
 ## Life's stories get their words back (2026-12-26, live, kept 2026-12-26)
