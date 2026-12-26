@@ -14,6 +14,7 @@ import { Split } from "@/components/site/Split";
 import EntryFull from "@/components/site/EntryFull";
 import { hasStudio } from "@/lib/settings";
 import { noteLookOf } from "@/lib/cardLook";
+import { itemCard, previewTags } from "@/lib/preview";
 
 type P = { params: Promise<{ slug: string; id: string }> };
 
@@ -42,10 +43,12 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { slug, id } = await params;
   const d = await load(slug, id);
   if (!d) return {};
+  const s = await getSettings();
   return {
     title: d.item.title,
     description: d.item.subtitle || excerpt(d.item.body, 160),
-    openGraph: d.item.image_url ? { images: [d.item.image_url] } : undefined,
+    // private mode: a shared link shows the home page's preview, nothing from inside
+    ...(s.ops.private.on ? {} : previewTags(s, itemCard(s, d.section, d.item), `/s/${d.section.slug}/${d.item.id}`)),
   };
 }
 

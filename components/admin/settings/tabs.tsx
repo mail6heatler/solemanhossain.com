@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { OPS_LIMITS } from "@/lib/ops";
 import {
@@ -305,13 +305,15 @@ function TwoStep({ on }: { on: boolean }) {
 }
 
 // ================= Site status =================
-export function StatusTab({ useBlob, siteTitle, siteText, avatar, hasPrivatePw }: { useBlob: boolean; siteTitle: string; siteText: string; avatar: string; hasPrivatePw: boolean }) {
+type LinkCard = { label: string; path: string; title: string; text: string; image: string };
+export function StatusTab({ useBlob, siteTitle, siteText, auto, links, host, hasPrivatePw }: { useBlob: boolean; siteTitle: string; siteText: string; auto: string; links: LinkCard[]; host: string; hasPrivatePw: boolean }) {
   const { ops, set } = useOps();
   const pv = useAct();
   const [pw, setPw] = useState("");
-  const share = ops.share, img = share.image || avatar;
-  const [host, setHost] = useState("YOUR SITE");
-  useEffect(() => { setHost(location.host.toUpperCase()); }, []);
+  const share = ops.share, own = share.on ? share.image : "";
+  // which link the preview shows: the home page (with what isn't saved yet), a section, or a card
+  const [at, setAt] = useState("/");
+  const other = links.find((l) => l.path === at);
   return (<>
     <Card title="Maintenance mode" icon="tool" k="maintenance" flag={{ value: ops.maintenance.on, set: (v) => set("maintenance", { on: v }) }}>
       <div className="hint">Visitors see a “Back soon” page instead of the site. You keep seeing the real site while you&apos;re signed in, with a note at the bottom. <a href="/?gate=see" target="_blank">See what visitors see</a>.</div>
@@ -330,11 +332,15 @@ export function StatusTab({ useBlob, siteTitle, siteText, avatar, hasPrivatePw }
     </Card>
     <Card title="Link preview" icon="share" k="share" flag={{ value: ops.share.on, set: (v) => set("share", { on: v }) }} onLabel="My own" offLabel="Automatic">
       <div className="ops-share">
-        <div className="ops-shot">{img ? <img src={img} alt="" /> : <i className="ti ti-photo" />}</div>
-        <div className="ops-meta"><small>{host}</small><b>{(share.on && share.title) || siteTitle}</b><span>{(share.on && share.text) || siteText}</span></div>
+        <div className="ops-shot">{other ? <img key={at} src={other.image} alt="" /> : own ? <><img className="back" src={own} alt="" /><img className="whole" src={own} alt="" /></> : <img key="/" src={auto} alt="" />}</div>
+        <div className="ops-meta"><small>{host.toUpperCase()}</small><b>{other ? other.title : (share.on && share.title) || siteTitle}</b><span>{other ? other.text : (share.on && share.text) || siteText}</span></div>
       </div>
-      <div className="hint">How your link looks on Facebook, WhatsApp and Messenger. Automatic uses your photo, site title and description. A picture about 1200 × 630 works best.</div>
-      <span className="lab">Picture</span>
+      <div className="ops-links" role="group" aria-label="Which link to look at">
+        {[{ label: "🏠 Home page", path: "/" }, ...links].map((l) => <button key={l.path} type="button" className={l.path === at ? "on" : ""} aria-pressed={l.path === at} onClick={() => setAt(l.path)}>{l.label}</button>)}
+      </div>
+      <div className="hint">This is the real picture and the real shape (1200 × 630) that WhatsApp, Facebook, Messenger, LinkedIn and X get. Every section and every card makes its own from its photos, title and words, so a card&apos;s link shows that card. Some apps cut the sides to a square in small previews.</div>
+      <div className="hint">Shared a link before and still see the old one? Apps remember it for a while. <a href={`https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(`https://${host}${at}`)}`} target="_blank" rel="noreferrer">Ask Facebook to look again</a> (press Scrape Again there).</div>
+      <span className="lab">Your own picture for the home page{share.on ? "" : " (used when the switch says My own)"}</span>
       <UploadField name="ops-share-img" initial={share.image} shape="wide" useBlob={useBlob} onChange={(v) => set("share", { image: v })} />
       <div className="f2"><Txt id="ops-st" label="Title (empty: your site title)" value={share.title} max={90} onChange={(v) => set("share", { title: v }, true)} /><Txt id="ops-sx" label="Text (empty: your description)" value={share.text} max={200} onChange={(v) => set("share", { text: v }, true)} /></div>
     </Card>

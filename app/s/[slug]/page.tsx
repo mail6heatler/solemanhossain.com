@@ -5,12 +5,16 @@ import { SiteShell } from "@/components/site/Chrome";
 import SectionBody from "@/components/site/SectionBody";
 import { Split, Words } from "@/components/site/Split";
 import { isConnectLayout } from "@/lib/settings";
+import { previewTags, sectionCard } from "@/lib/preview";
 
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ c?: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const s = await getSection({ slug: (await params).slug }, true);
-  return s ? { title: s.title, description: s.subtitle } : {};
+  if (!s) return {};
+  const [settings, items] = await Promise.all([getSettings(), getItems(s.id, { visibleOnly: true })]);
+  // private mode: a shared link shows the home page's preview, nothing from inside
+  return { title: s.title, description: s.subtitle, ...(settings.ops.private.on ? {} : previewTags(settings, sectionCard(settings, s, items), `/s/${s.slug}`)) };
 }
 
 export default async function SectionPage({ params, searchParams }: P) {

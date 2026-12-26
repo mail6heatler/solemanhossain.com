@@ -16,6 +16,7 @@ import "./popnews.css";
 import "./power.css";
 import "./cursors.css";
 import { getSettings } from "@/lib/data";
+import { homeCard, previewTags, siteOrigin } from "@/lib/preview";
 import IconFallback from "@/components/IconFallback";
 import { getSecret, unlockHashFor } from "@/lib/opsServer";
 import { skinScript } from "@/lib/settings";
@@ -23,15 +24,12 @@ import { skinScript } from "@/lib/settings";
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
   const o = s.ops;
-  // Settings → Site status: the link preview (Facebook, WhatsApp, Messenger…), the tab and phone icons, and hiding from Google
-  const share = o.share.on ? o.share : null;
-  const image = share?.image || s.avatarUrl;
-  const title = share?.title || s.siteTitle, description = share?.text || s.siteDescription;
+  // Settings → Site status: the link preview (Facebook, WhatsApp, Messenger…; lib/preview.ts), the tab and phone icons, and hiding from Google
   return {
     title: { default: s.siteTitle, template: `%s · ${s.nickname || s.fullName}` },
     description: s.siteDescription,
-    openGraph: { title, description, images: image ? [image] : [] },
-    twitter: { card: image ? "summary_large_image" : "summary", title, description, images: image ? [image] : [] },
+    metadataBase: new URL(siteOrigin()),
+    ...previewTags(s, homeCard(s)),
     icons: { icon: o.icons.tab || "/icon.svg", apple: o.icons.app || o.icons.tab || undefined },
     manifest: "/manifest.webmanifest",
     robots: o.noindex || o.private.on ? { index: false, follow: false } : undefined,

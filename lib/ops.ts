@@ -83,7 +83,7 @@ export function cleanOps(raw: unknown): OpsSettings {
 }
 
 /** words the site's own pages use, so a short link can't take them */
-export const RESERVED_SLUGS = ["admin", "api", "s", "media", "surprise", "robots.txt", "manifest.webmanifest", "icon.svg", "favicon.ico", "sitemap.xml", "_next", "fonts", "icons", "themes"];
+export const RESERVED_SLUGS = ["admin", "api", "s", "media", "surprise", "robots.txt", "manifest.webmanifest", "icon.svg", "favicon.ico", "sitemap.xml", "_next", "fonts", "icons", "themes", "og"];
 export const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,29}$/;
 function cleanLinks(v: unknown) {
   if (!Array.isArray(v)) return [];

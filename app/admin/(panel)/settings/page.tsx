@@ -1,5 +1,7 @@
 import { headers } from "next/headers";
-import { getSettings, getStats } from "@/lib/data";
+import { getItems, getSections, getSettings, getStats } from "@/lib/data";
+import { autoPicture, itemCard, picturesOf, sectionCard, siteHost } from "@/lib/preview";
+import type { SiteSettings } from "@/lib/settings";
 import { query } from "@/lib/db";
 import { logout, logoutEverywhere } from "@/app/actions";
 import { PasswordForm } from "@/components/admin/Forms";
@@ -42,7 +44,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {tab === "general" && <GeneralTab siteTitle={s.siteTitle} siteText={s.siteDescription} username={s.adminUsername} timezone={s.timezone} />}
           {tab === "backups" && <Backups />}
           {tab === "security" && <Security twoStep={s.ops.twoStep.on} />}
-          {tab === "status" && <StatusTab useBlob={!!process.env.BLOB_READ_WRITE_TOKEN} siteTitle={s.siteTitle} siteText={s.siteDescription} avatar={s.avatarUrl} hasPrivatePw={!!(await getSecret("private_pw"))} />}
+          {tab === "status" && <StatusTab useBlob={!!process.env.BLOB_READ_WRITE_TOKEN} siteTitle={s.siteTitle} siteText={s.siteDescription} auto={autoPicture(s)} links={await otherLinks(s)} host={siteHost()} hasPrivatePw={!!(await getSecret("private_pw"))} />}
           {tab === "visitors" && <Visitors />}
           {tab === "tools" && <Tools />}
         </div>
@@ -76,6 +78,15 @@ async function Security({ twoStep }: { twoStep: boolean }) {
       </section>
     </SecurityTab>
   );
+}
+
+/** How every section's link looks when it's shared, and one card's, for Site status → Link preview */
+async function otherLinks(s: SiteSettings) {
+  const sections = await getSections({ visibleOnly: true });
+  const lists = await Promise.all(sections.map((x) => getItems(x.id, { visibleOnly: true })));
+  const out = sections.map((x, i) => ({ label: `${x.nav_emoji} ${x.nav_label}`.trim(), path: `/s/${x.slug}`, ...sectionCard(s, x, lists[i]) }));
+  const at = lists.findIndex((l, i) => l.some((it) => picturesOf(it).length) && sections[i].slug !== "me"), it = lists[at]?.find((x) => picturesOf(x).length);
+  return it ? [...out, { label: "🃏 One card", path: `/s/${sections[at].slug}/${it.id}`, ...itemCard(s, sections[at], it) }] : out;
 }
 
 async function Visitors() {
