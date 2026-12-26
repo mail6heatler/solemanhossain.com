@@ -50,7 +50,7 @@ export default function ScrollHint({ onHome, stops }: { onHome: boolean; stops: 
       const under = [-80, -40, 0, 40, 80].flatMap((dx) => [6, 24].flatMap((dy) => document.elementsFromPoint(mid + x + dx, vh - up - dy)));
       const mini = under.some((el) => {
         if (el.closest(".shint, .mz-layer")) return false;
-        if (!onHome) return el.matches("h1, h2, h3, p, li, a, button, img, video, input, textarea, svg, figure");
+        if (!onHome) return el.matches("img, video, input, textarea, svg, a, button") || Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.nodeValue?.trim()); // a picture, or anything with words of its own
         const box = el.closest(".chap-inner, .ft2-stage"); return !!box && box !== el;
       });
 
