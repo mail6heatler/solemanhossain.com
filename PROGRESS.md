@@ -33,7 +33,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - **Measured in the preview** (this PC, Chrome only): 43 to 59 fps in most moves, 60 at rest; the comic's move 33 the first time and 57 the second; one run of the sky fell to 2 and never repeated. Only the place you're in may run. Not tried on a real phone, Safari or Firefox.
 - **Links (2026-12-26):** the owner sent them. Live through the one-time steps 'owner-links' (Connect's Email and GitHub, so the footer and the receipt too) and 'eyehealth-link' (EyeHealth AI's own repository), each only replacing the old wrong address. ThinkBound's repository was private; the owner made it public the same day, so its link works. **Résumé:** see Decisions for the owner.
 
-## Sliding rows: smooth on computers and phones (2026-12-26, live, waiting for the owner to look)
+## Sliding rows: smooth on computers and phones (2026-12-26, live, kept 2026-12-26)
 
 - The owner: the cards sliding "not smooth it seems like it has a little dragging", then "make the sliding smooth on computers and phone as well".
 - **Why:** the page's own code moved the row on every frame, so it moved only when that code got a turn. Measured on the live site: the screen drew 57 pictures a second, the row moved 33 times (23 to 26 at phone size with a 4x slower processor). With the code frozen for 0.9 s the row stood still (7px on a computer, 0px at phone size).
