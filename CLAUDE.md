@@ -88,6 +88,7 @@ components/site/
   scrollFx.ts              scroll effects in one loop that sleeps when idle (separate download), and a stand-in for transitions.css in browsers without scroll animations
   PicZoom.tsx              the expand button on a card's picture; opens the full-screen viewer
   BackLink.tsx             Back on an entry page: returns to where the visitor was
+  ScrollHint.tsx           "Next: Adventures" at the bottom of the screen, and the scroll icon (see "Scroll hints")
   Mascot.tsx               Mini Shourobh's layer; mascotEngine.ts (him on a page) and mascotRig.ts (his drawing and moves) load when idle
   ThemeFx.tsx              one canvas behind the content: starts/sleeps it, follows the theme
   themeScenes.ts           the 10 classic themes' living backgrounds and click bursts (separate download)
@@ -334,6 +335,14 @@ The owner's pick from six working previews (https://claude.ai/artifact/1AbBAKhgz
 - **`.chap-inner` needs `will-change: transform, opacity` near the screen,** or its text is drawn again at every size (a phone went from 116 to 24 frames a second in the previews). `.sleep` sections get neither the animations nor the layer.
 - Sizes are in svh; inside a shrunk section, divide by `--fz`.
 - Everything sits inside `@supports (animation-timeline: view())`: without support a plain CSS animation would leave sections at the end of their exit. There (`byScript` in `scrollFx.ts`) a simpler version runs by hand. `.hst-site` (the hero's live editor) is left out.
+
+## Scroll hints (2026-12-26)
+
+The owner asked for a scroll-down indicator on computers and phones: every section fills the screen, so nothing showed that the page goes on. One look for both kinds (`app/scrollhint.css`, `.sh-` classes): a mouse with a rolling wheel, or arrows running down on touch screens.
+
+- **The hero's own** is still its `cue` piece (`.scrollcue` in `HeroView`, words, place and size in the hero editor), now a button in the middle on phones too. The phone hero's bottom padding keeps its room.
+- **After the hero, `ScrollHint.tsx`** (in `SiteShell`, switch `scrollhint`): `.shint`, fixed at the bottom, "Next ✈️ Adventures", linking to that section; "One last thing" before the footer; "More below" at the top of other long pages. It looks once each time the page rests (420 ms), never per frame, and is gone while scrolling, while someone types, over a toast (`lc-toast`) and at the end.
+- **It never covers content:** sections leave 40 to 85px free at the bottom, so it's at most 32px tall, 8px up. With something under it (`elementsFromPoint`) it's `.mini`: only the arrow, clicks pass through, gone after 2.6 s (6 s on other pages, where it is usually the arrow because the first screen is full). It sits above whatever is already at the bottom (`FLOOR`: the bottom bar, the pull-up sheet, the open-in-browser bar) and beside the live cursors' pill. Something new at the bottom middle of the screen goes in `FLOOR`.
 
 ## Moving boxes in the live editors (2026-11-19)
 

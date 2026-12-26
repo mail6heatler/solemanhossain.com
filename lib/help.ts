@@ -263,6 +263,12 @@ export const HELP: Record<string, Help> = {
     how: ["Switch on and save.", "It appears after scrolling down a little."],
     preview: "/?demo=totop",
   },
+  scrollhint: {
+    title: "Scroll-down hint",
+    what: "A small button at the bottom of the screen tells visitors the page goes on. On the homepage it names the next section (Next: Adventures) and goes there when clicked; on longer pages it says More below. It hides while the page moves and at the very end. Computers show a mouse with a rolling wheel, phones show arrows running down.",
+    how: ["Switch on and save.", "The hero has its own hint: its words (Scroll to begin) are under Hero, Scroll hint."],
+    preview: "/?demo=scrollhint",
+  },
 
   // ----- hover -----
   smartcursor: {

@@ -323,7 +323,6 @@ html[data-skin] .adm.dark { color-scheme: dark; }
 .hst-site.pv-960 .navlinks { display: none; }
 .hst-site.pv-960 .menu-btn { display: inline-flex; }
 .hst-site #hero .hero-inner:not(.hl) h1 { font-size: clamp(40px, calc(var(--pv-w) * .07), 86px); }
-.hst-site #hero .scrollcue { left: calc(var(--pv-w) * .07); }
 .hst-site .hang { right: clamp(24px, calc(var(--pv-w) * .06), 92px); }
 .hst-site .hang .avatar-wrap.sticker { width: clamp(168px, calc(var(--pv-w) * .145), 214px); }
 /* and the hero's narrow-screen rules (site.css), here by the preview's width */
@@ -334,7 +333,8 @@ html[data-skin] .adm.dark { color-scheme: dark; }
 .hst-site.pv-narrow .hero-right { order: -1; align-items: flex-start; flex-direction: row; gap: 22px; }
 .hst-site.pv-narrow .hero-right :is(.avatar-wrap, .avatar-wrap img, .avatar-ph) { width: 104px; height: 104px; font-size: 34px; }
 .hst-site.pv-narrow .hero-right .ctas { width: auto; flex: 1; max-width: 200px; }
-.hst-site.pv-narrow #hero .scrollcue { display: none; }
+.hst-site.pv-narrow #hero .scrollcue { bottom: calc(54px + var(--sheet, 0px)); }
+.hst-site.pv-narrow .scrollcue .sh-in { height: 30px; font-size: 12px; }
 .hst-site.pv-narrow #hero.hero-hang { padding-top: 282px; }
 .hst-site.pv-narrow .hang { gap: 12px; left: 16px; right: 16px; justify-content: flex-end; }
 .hst-site.pv-narrow .hang .avatar-wrap.sticker { width: 118px; margin: 44px 0 0; }

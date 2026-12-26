@@ -6,6 +6,7 @@ import { Clock, TypeOnce } from "./Typewriters";
 import { AvatarTilt, DecodeText, Greeting, LivePill, Sticker } from "./HeroFx";
 import RotatingHeadline from "./RotatingHeadline";
 import { partFn, type PartFn } from "./cardParts";
+import { ScrollIcon } from "./ScrollHint";
 
 /** One number on the hero: a section's count of entries, or the reactions. */
 export type HeroStat = { key: string; n: number; label: string; emoji: string; to: string };
@@ -32,9 +33,10 @@ export function heroStats(sections: Pick<Section, "id" | "slug" | "layout" | "na
  * does the dashboard's hero editor with `edit`, which names each piece (`data-part`) for its labels and keeps everything still.
  * `layers` are the background (aurora, 3D) and `emojis` the floating emojis, which only the homepage passes in.
  */
-export default function HeroView({ s, d, stats, edit = false, layers, emojis, phone = false }: {
+export default function HeroView({ s, d, stats, edit = false, layers, emojis, phone = false, first = "" }: {
   s: SiteSettings; d: HeroDesign; stats: HeroStat[]; edit?: boolean; layers?: React.ReactNode; emojis?: React.ReactNode;
   /** the editor's phone preview: draw the phone look only */ phone?: boolean;
+  /** where the scroll hint goes: the first section (#me) */ first?: string;
 }) {
   const fx = s.effects;
   const p: PartFn = partFn(edit, d.parts);
@@ -93,7 +95,7 @@ export default function HeroView({ s, d, stats, edit = false, layers, emojis, ph
       <div className="marquee-track">{[...s.skills, ...s.skills].map((k, i) => <span key={i} aria-hidden={i >= s.skills.length}>{k}</span>)}</div>
     </div>
   ) : null;
-  const cue = on("cue") && s.scrollCue ? <div className="scrollcue" {...p("cue")}><i className="ti ti-chevron-down lc-rest" />{s.scrollCue}</div> : null;
+  const cue = on("cue") && s.scrollCue ? <div className="scrollcue" {...p("cue")}><a className="sh-in" href={first ? go(first) : undefined}><ScrollIcon />{s.scrollCue}</a></div> : null;
 
   const look = (k: HeroLook): React.ReactNode => {
     if (k === "hang") {

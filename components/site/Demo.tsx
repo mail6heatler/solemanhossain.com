@@ -68,6 +68,7 @@ export default function DemoMode({ fx, extras }: { fx: Record<string, boolean>; 
       ribbons: { on: fx.ribbons, target: ".ribbon", tip: "A moving ribbon announces the next chapter." },
       velocity: { on: fx.velocity, target: ".marquee, .ribbon", tip: "Scroll fast, then scroll back up: the moving text speeds up, leans, and reverses." },
       imgreveal: { on: fx.imgreveal, target: inLayout("photos"), tip: "Photos wipe into view the first time they appear, and photo-grid columns drift at different speeds." },
+      scrollhint: { on: fx.scrollhint, target: "section.chap", tip: "Look at the bottom of the screen: a button says which section is next. Click it to go there." },
       totop: { on: fx.totop, tip: "The ring at the bottom right fills up as you read. Click it to fly back to the top.", run: () => { window.scrollTo({ top: innerHeight }); } },
       smartcursor: { on: fx.smartcursor && fx.cursor, target: inLayout("cards", ".grid3"), tip: "Move your mouse over cards, photos and buttons: the ring grows and says what a click will do." },
       spotlight: { on: fx.spotlight, target: inLayout("cards", ".grid3"), tip: "Move your mouse between cards: their borders light up near it." },

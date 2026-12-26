@@ -1,0 +1,66 @@
+/* ================= SCROLL HINTS (2026-12-26) =================
+   "There's more down there", on computers and phones: the hero's own (.scrollcue, its words edited with the hero) and the button at the
+   bottom of the screen that names the next section (.shint, components/site/ScrollHint.tsx). One look for both. Only transform, translate,
+   scale and opacity move, and the loops rest while the page scrolls (lc-rest). */
+
+.sh-in { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 15px 0 12px; border-radius: 99px; background: var(--inv-bg); color: var(--inv-fg);
+  border: 1.5px solid var(--mint); box-shadow: 0 8px 22px -8px rgba(0, 0, 0, .5); font: 700 12.5px/1 var(--body); letter-spacing: .01em; white-space: nowrap; text-decoration: none; }
+a.sh-in:focus-visible, .shint:focus-visible .sh-in { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+/* a mouse with its wheel rolling down */
+.sh-ic { position: relative; flex: none; display: block; width: 13px; height: 20px; border: 1.8px solid var(--mint); border-radius: 8px; }
+.sh-ic > i { position: absolute; display: none; }
+.sh-ic > i:first-child { display: block; left: 50%; top: 3px; width: 2.5px; height: 5px; margin-left: -1.25px; border-radius: 2px; background: var(--mint); animation: sh-wheel 1.7s cubic-bezier(.4, 0, .4, 1) infinite; }
+@keyframes sh-wheel { 0% { transform: none; opacity: 0; } 25% { opacity: 1; } 70%, 100% { transform: translateY(7px); opacity: 0; } }
+
+/* a touch screen has no wheel: three arrows run down, one after another */
+@media (pointer: coarse) {
+  .sh-ic { width: 12px; height: 18px; border: 0; border-radius: 0; }
+  .sh-ic > i, .sh-ic > i:first-child { display: block; left: 2px; top: 0; width: 8px; height: 8px; margin: 0; border: solid var(--mint); border-width: 0 2.2px 2.2px 0; border-radius: 0; background: none; rotate: 45deg; opacity: .25; animation: sh-run 1.5s ease-in-out infinite; }
+  .sh-ic > i:nth-child(2) { top: 5px; animation-delay: .18s; }
+  .sh-ic > i:nth-child(3) { top: 10px; animation-delay: .36s; }
+}
+@keyframes sh-run { 0%, 70%, 100% { opacity: .25; } 30% { opacity: 1; } }
+
+/* the hero's */
+.scrollcue { position: absolute; z-index: 4; left: 0; right: 0; bottom: 58px; width: max-content; max-width: calc(100% - 32px); margin-inline: auto; font: 700 12.5px/1 var(--body); }
+.site.fx-sheets #hero .scrollcue { bottom: calc(56px + var(--sheet)); }
+.scrollcue .sh-in { animation: sh-hop 5.5s ease-in-out 3s infinite; }
+@keyframes sh-hop { 0%, 82%, 100% { transform: none; } 87% { transform: translateY(6px); } 91% { transform: translateY(-3px); } 95% { transform: translateY(4px); } }
+
+/* the one that names what's next */
+.shint { position: fixed; z-index: 84; left: 50%; bottom: max(var(--sh-up, 8px), calc(8px + env(safe-area-inset-bottom))); translate: calc(-50% + var(--sh-x, 0px)) 14px; opacity: 0; visibility: hidden; text-decoration: none;
+  transition: opacity .18s, translate .18s, visibility 0s .18s; }
+.shint.on { translate: calc(-50% + var(--sh-x, 0px)) 0; opacity: 1; visibility: visible; transition: opacity .35s, translate .55s cubic-bezier(.3, 1.5, .5, 1), visibility 0s; }
+.shint .sh-in { height: 30px; }
+.shint:not(.on) .sh-ic > i { animation-play-state: paused; }
+.sh-t { display: flex; align-items: center; gap: 7px; max-width: min(56vw, 320px); overflow: hidden; text-overflow: ellipsis; }
+.sh-t small { font: inherit; font-weight: 600; color: var(--inv-muted); }
+.shint:hover .sh-in { transform: translateY(2px); }
+.shint .sh-in { transition: transform .2s; }
+/* something is under it: only the arrow, and clicks go to what's under it */
+.shint.mini { pointer-events: none; }
+.shint.mini .sh-t { display: none; }
+.shint.mini .sh-in { width: 30px; padding: 0; justify-content: center; opacity: .88; }
+
+/* computers have the room to say it louder */
+@media (min-width: 761px) {
+  .scrollcue { bottom: 56px; font-size: 14px; }
+  .scrollcue .sh-in { height: 36px; padding: 0 19px 0 15px; gap: 11px; font-size: 14px; }
+  .shint .sh-in { height: 32px; padding: 0 17px 0 13px; font-size: 13.5px; }
+  .shint.mini .sh-in { width: 32px; padding: 0; }
+}
+@media (max-width: 760px) {
+  /* room for it between the hero's words and the strip of skills, on the shortest phones too */
+  .site.home #hero { padding-bottom: clamp(98px, 13svh, 120px); }
+  .site.home.fx-sheets #hero { padding-bottom: calc(clamp(98px, 13svh, 120px) + var(--sheet)); }
+  .scrollcue { bottom: 54px; }
+  .site.fx-sheets #hero .scrollcue { bottom: calc(54px + var(--sheet)); }
+  .scrollcue .sh-in { height: 30px; font-size: 12px; }
+}
+html.lite .scrollcue .sh-in { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .scrollcue .sh-in, .sh-ic > i, .sh-ic > i:first-child { animation: none; opacity: 1; }
+  .shint, .shint.on { transition: opacity .2s; translate: calc(-50% + var(--sh-x, 0px)) 0; }
+}
+@media print { .shint { display: none; } }

@@ -29,7 +29,7 @@ export default async function Home() {
       {fx.intro && <Intro name={s.nickname || s.fullName} />}
       {/* ═══ HERO ═══ (when it's removed: keep a heading for search engines, and the counter behind the dashboard's "people here now") */}
       {s.heroHidden ? <><h1 className="sr-only">{s.fullName}</h1>{fx.visitors && <div hidden><LivePill /></div>}</> : (
-        <HeroView s={s} d={s.heroDesign} stats={stats}
+        <HeroView s={s} d={s.heroDesign} stats={stats} first={blocks[0] ? `#${blocks[0].section.slug}` : ""}
           layers={<>{fx.aurora ? <div className="aurora" aria-hidden /> : <><div className="blob blob-1" /><div className="blob blob-2" /><div className="blob blob-3" /></>}{fx.hero3d && <HeroScene />}</>}
           emojis={<FloatingEmojis emojis={s.heroEmojis} enabled={fx.emojis} hero />} />
       )}

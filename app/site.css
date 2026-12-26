@@ -318,8 +318,7 @@ html[data-skin="techy"] .site .avatar-ring { animation: scan 2.4s ease-in-out in
 .mag { will-change: transform; }
 html[data-skin="playful"] .site :is(.btn-mint, .btn-ghost, .see-all, .connectrow a, .btn-ink, .btn-line):hover { animation: wobble .5s; }
 @keyframes wobble { 25% { rotate: -4deg; } 50% { rotate: 3deg; } 75% { rotate: -2deg; } }
-.scrollcue { position: absolute; bottom: 70px; left: 7vw; display: flex; align-items: center; gap: 9px; font-size: 10.5px; color: var(--hero-muted); letter-spacing: .06em; text-transform: uppercase; z-index: 3; }
-.scrollcue i { animation: bob 1.6s ease-in-out infinite; color: var(--mint); }
+/* the scroll hint (.scrollcue) is in scrollhint.css */
 @keyframes bob { 0%,100% { transform: none; } 50% { transform: translateY(5px); } }
 .marquee { position: absolute; left: 0; right: 0; bottom: 0; border-top: .5px solid var(--hero-line-2); overflow: hidden; z-index: 3; padding: 13px 0; background: rgba(0,0,0,.18); }
 .marquee-track { display: flex; gap: 34px; width: max-content; animation: marquee 38s linear infinite; }
@@ -349,7 +348,6 @@ html[data-skin="playful"] .site .aurora { opacity: .7; background:
   .hero-right { order: -1; align-items: flex-start; flex-direction: row; gap: 22px; }
   .avatar-wrap, .avatar-wrap img, .avatar-ph { width: 104px; height: 104px; font-size: 34px; }
   .ctas { width: auto; flex: 1; max-width: 200px; }
-  .scrollcue { display: none; }
 }
 
 /* floating emojis */
@@ -991,7 +989,6 @@ html[data-skin="ocean"] .site #hero h1 .accent .kc:not(.hot) { color: color-mix(
 /* the first screen stays one full screen: the next chapter's rounded edge starts just below it, not over the skills strip */
 .site.fx-sheets #hero { min-height: calc(100vh + var(--sheet)); padding-bottom: calc(120px + var(--sheet)); }
 .site.fx-sheets #hero .marquee { bottom: var(--sheet); }
-.site.fx-sheets #hero .scrollcue { bottom: calc(70px + var(--sheet)); }
 
 /* ================= UPDATE 2: cursor labels, sticker photo, sliding headlines, theme effects, banner, name box ================= */
 

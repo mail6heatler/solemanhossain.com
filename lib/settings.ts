@@ -153,6 +153,7 @@ export const EFFECTS = [
   { key: "milemap", group: "Scrolling", label: "Timeline sections become a lively map" },
   { key: "rowcount", group: "Scrolling", label: "Counter on sideways rows" },
   { key: "totop", group: "Scrolling", label: "Progress ring + back-to-top button" },
+  { key: "scrollhint", group: "Scrolling", label: "Scroll-down hint: a button at the bottom says what's next" },
   { key: "smartcursor", group: "Hover", label: "Cursor ring grows and labels what you can do" },
   { key: "spotlight", group: "Hover", label: "Card borders light up near the mouse" },
   { key: "ambient", group: "Hover", label: "Chapter background glows under the mouse" },

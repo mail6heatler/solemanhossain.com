@@ -156,6 +156,7 @@ export function toast(msg: string, ms = 3000) {
   }
   t.textContent = msg;
   t.classList.add("on");
+  window.dispatchEvent(new Event("lc-toast")); // the scroll hint has the same spot and steps aside
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t!.classList.remove("on"), ms);
 }

@@ -13,6 +13,7 @@ import PopNews from "./PopNews";
 import PowerCut from "./PowerCut";
 import LiveCursors from "./LiveCursors";
 import FitScreens from "./FitScreens";
+import ScrollHint from "./ScrollHint";
 import { FAN_THEMES, THEME_CREDITS } from "@/lib/themeCredits";
 import { Nav } from "./SiteNav";
 import { Footer } from "./SiteFooter";
@@ -113,6 +114,8 @@ export function SiteShell({ settings, sections, onHome, children }:
       {bbar && <BottomBar sections={sections.filter((s) => !settings.menu.hidden.includes(s.slug))} onHome={onHome} />}
       {(phone === "orb" || phone === "sheet") && <PhoneMenu kind={phone} links={[{ href: onHome ? "#hero" : "/", label: "Home", emoji: "🏠" }, ...menuLinks]} />}
       {(settings.ops.maintenance.on || settings.ops.private.on) && <SiteGate ops={settings.ops} name={settings.nickname || settings.fullName} />}
+      {/* "Next: Adventures" at the bottom of the screen, so visitors know the page goes on */}
+      {fx.scrollhint && <ScrollHint onHome={onHome} stops={sections.map((s) => ({ slug: s.slug, label: s.nav_label || s.title, emoji: s.nav_emoji ?? "" }))} />}
       <VisitTracker />
       <OpenInBrowser />
     </div>
