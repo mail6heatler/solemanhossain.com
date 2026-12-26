@@ -39,6 +39,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - **Why:** the page's own code moved the row on every frame, so it moved only when that code got a turn. Measured on the live site: the screen drew 57 pictures a second, the row moved 33 times (23 to 26 at phone size with a 4x slower processor). With the code frozen for 0.9 s the row stood still (7px on a computer, 0px at phone size).
 - **Now:** the browser runs the whole glide by itself, from end to end and back. See "Rows that don't fit" in `CLAUDE.md`. Speed, arrows, the swing at the ends, stopping under the mouse or a finger, swipes and Back work as before.
 - **Checked** on a local build at 1366 × 768 and 390 × 760: no uneven step while gliding or at the ends, still moving with the code frozen, mouse, arrows, dock, fingers, swipes, Back, reduced motion, slow-device mode. Chrome only; not tried on a real phone, Safari or Firefox.
+- **Measured on the live site afterwards:** with the code frozen, rows moved 76 and 77px where 71 and 78 were due (computer) and 48px in 1px steps (phone size). All 276 card places at 390, 820, 1366 and 1920px wide are exactly as before.
 - A switch to turn the sliding off already exists: Appearance, Motion, "Rows that don't fit slide by themselves". Undo: git tag `before-smooth-rows`.
 
 ## Scroll-down hint on the hero (2026-12-26, live, kept; the ones after the hero switched off the same day)
