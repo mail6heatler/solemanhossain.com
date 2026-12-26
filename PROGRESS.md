@@ -11,6 +11,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 ## Decisions for the owner
 
+- On 2026-12-26 the owner said to keep everything changed until then, so nothing from before that day is waiting for a keep or undo.
 - The Résumé button opens a PDF named `customer-wise-remaining-balance---24.1.2026.pdf`, which may not be meant for the public. Pointed out three times; it's the owner's to replace, and the old file's link keeps working until it's deleted.
 - G7 has four photo piles hidden until the owner's photos come (see the 2026-12-22 entry below). Their dates are empty on purpose: the owner fills them in from the dashboard.
 - The lighter version on slow devices (offered 2026-11-07, not answered, so not made): a refresh brings the full version back; the big G marks stay on slow devices, standing still; it waits about 6 seconds of slow scrolling instead of about 3; the dots stay unless the device is slow while they're on screen. See the log entry of that date.
@@ -18,23 +19,35 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
-## Life's stories get their words back (2026-12-26, live, waiting for the owner's look)
+## NEXT JOB: Eight places (planned 2026-12-26, saved for later, nothing built on the site)
+
+- **The ask:** every section looks alike (rows of cards). The owner wants each one to be its own full-screen page with an outlook from its concept, a different move between each, no scrolling, and all its content in it, with the newest motion tools. They liked the private preview ("great work"), asked whether the real one would be better and how the dashboard would work, got the plan below, and said to save it for the next job. **It starts only when they say so.**
+- **Preview:** https://claude.ai/artifact/2GQT5mXD5cTKez5YMFf1cV (private). Its own files are the source to start from: `core.js` (stage, bar, wheel, swipe and keys), `places-1.js` to `places-3.js` (the places), `moves.js` (the eight moves), `data.js` (Bangladesh's outline, Natural Earth, public domain).
+- **The places:** Cover (his photo, eight icons circling), Me (his room at night, window on Dhaka's time), Made (a laptop's desktop, projects as windows), Adventures (a real map of Bangladesh, a bus on the route, tickets tied to pins), Influences (a 3D night sky, a star each), Feed (a comic book's pages, voting in the art), Growth (a museum hall you walk through), Life (a cinema, one memory whole on the screen), Connect (the real chat, and the receipt).
+- **The dashboard, as told to the owner:** the live editor as now, with the real place on the left. ＋ takes the next free spot, tap to edit, drag to move, "Arrange for me", 🗑 to the Recycle bin, nothing without Save. With many entries: Me gets another wall, Made's older windows wait in the dock, Adventures' tickets turn like pages (the pin found from Place, or dragged), Feed gets a page, Growth's hall gets longer, Life's strip gets longer. Sections can still be added, hidden and reordered, so a move must be a way out plus a way in that works for any pair, not one per pair as in the preview.
+- **The catch to solve:** the preview's positions are set by hand for today's entries (8, 7, 9, 9, 14, 10 and 7). On the site every place has to arrange itself for any number, any length of text and no picture.
+- **Steps:** (1) the base on the real site, visible only to the owner, with an address per place, Back working and old entry links alive; (2) Growth with its dashboard page, first because a hall that gets longer tests adding and removing; (3) the others one at a time, keep or undo each; (4) one switch for everyone, today's site kept to switch back to.
+- **Suggested, not answered:** each place keeps its own colours and the theme only colours the menu, buttons and opened entries. Belts, giant letters and rows belong to the scrolling page and wouldn't show.
+- **Measured in the preview** (this PC, Chrome only): 43 to 59 fps in most moves, 60 at rest; the comic's move 33 the first time and 57 the second; one run of the sky fell to 2 and never repeated. Only the place you're in may run. Not tried on a real phone, Safari or Firefox.
+- **Wrong links seen on the live site while making it:** Connect's Email is still `you@example.com`, its GitHub goes to `https://github.com/`, and EyeHealth AI's link opens the Flappy Bird repository. The owner has been told; they're theirs to give or change.
+
+## Life's stories get their words back (2026-12-26, live, kept 2026-12-26)
 
 - The owner, after the text was made bigger: the stories themselves are short, "there have to be more word in a funny wicked memoriable sence". Each of Life's seven cards now has one of 84 to 101 words in that voice, written from what the card and its photos already say: the tin roof charging rent in Bhatiary, the back bench and the signed shirts, the food court table nobody else was allowed to sit at, the wrong lyrics shouted with confidence, the man who is "actually a winger" in goal, the cha that was never just one cha, and the last set that has been going for twenty minutes. One-time step 'g7-stories', which only replaces a story still word for word as it was, so anything the owner rewrites in the dashboard stays. **Adventures (G3) is the same job waiting:** its stories run 9 to 30 words.
 
-## A card's story reads as a paragraph (2026-12-26, live, waiting for the owner's look)
+## A card's story reads as a paragraph (2026-12-26, live, kept 2026-12-26)
 
 - The owner: "the text details of cards should be more big they seems just like a caption where it could be a paragraph of that cards". The writing on G3 to G7's cards was `.trip .ex` 13px, a caption size beside G1's 16px. Now a card's story is 15px on the site's own 1.55 line height, the subtitle 13.5px (`.trip .sub`), the grid and See all cards 15px and 14px (`.card .ex`, `.card .sub`), G1's note subtitle 14px, and G7's typed subtitle 13.5px, which is a size up in its mono font. The bucket-list note keeps its 26px ruled lines, which are more specific, so its text still sits on the rules. The owner's own text size in Size & look (`--fs`) multiplies all of it, so they can go bigger again per card, per section or for everything.
 
-## A rituals page leads with its photo (2026-12-26, live, waiting for the owner's look)
+## A rituals page leads with its photo (2026-12-26, live, kept 2026-12-26)
 
 - The owner: "the gym card is not showing the photo preview like the others card it sgowing weekly days". A rituals page (G7's `ritual` look) showed its week of plates as the picture and the photo only as a 76px round sticker in the corner. Now, when such a page has a photo, it is taped in as the page's picture exactly like a diary page (`.sb-photo-wrap`, `Tape`, the patch at its corner), the date is the same corner rubber stamp the other pages use (`.sb-date`, not the inline `.sb-when`), and the week of plates sits as a strip under it; the streak sentence and the rest-day tag go, because the strip already says them, which keeps the title and story where they are on every other card (239px from the card's top against 190px, the strip's own height). A page with no photo is exactly as it was. `.sb-stk` is gone; `.sb-ritual.has-pic` sets the photo's height, the strip's, and keeps the expand button off the plates. Layout only, no change to any stored content.
 
-## The Gym card's photos (2026-12-26, live, waiting for the owner's look)
+## The Gym card's photos (2026-12-26, live, kept 2026-12-26)
 
 - The owner's six gym photos arrived in `life/gym/` and went up the same way as the others (location data stripped, turned, resized, uploaded): `done_once` 'g7-gym-photos'. The card keeps its habit tracker and its six ticked days, with the photo taped on beside them; all six open on its own page. Life's seven cards all have photographs now.
 
-## Life reads like a memorial, and only cards with pictures stay (2026-12-25, live, waiting for the owner's look)
+## Life reads like a memorial, and only cards with pictures stay (2026-12-25, live, kept 2026-12-26)
 
 - The owner: "the description in the cards is small unfunny and catchy make it look like a lifetime memorial timestamps", and "remove those cards thats without pictures". `done_once` 'g7-memorial' gives every Life card a stamp of when it was and rewrites its line as remembering rather than labelling (Class of 2019; North South 2022 to now; 2 a.m. Bashundhara; Bhatiary up to 2021; Every concert night; Night games; Six days a week). A diary page stamps the date in its corner, a pile and the tracker show it with the writing.
 - **Where I've lived (Bhatiary, Sitakunda and Bashundhara R/A, Dhaka) and Office life went to the Recycle bin**, as the cards with no pictures. Life now has 7, all of them photographs: The old me, College days, My NSU days, NSU concerts, Turf with Bhai brothers, Bashundhara night-outs, Gym.
@@ -42,7 +55,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - **Gym has no photos yet:** `life/gym/` was made but is empty, so its card keeps the habit tracker and waits. The owner was told.
 - Only writing still exactly as the last step left it is changed, only an empty date is filled, and a card is only taken out while it still has no photo of its own. Tested by re-running the content steps on a seeded throwaway database (7 cards, the three gone, stamps in place) and looked at once in a browser.
 
-## The owner's photos on Adventures and Life (2026-12-25, round 2 of 2, live, waiting for the owner's look)
+## The owner's photos on Adventures and Life (2026-12-25, round 2 of 2, live, kept 2026-12-26)
 
 - The owner dropped photos into six `life/` folders and into `adventures/bhai-brothers-home/`, said "go, remove the four photoless cards and add the bhai brothers 12", and had already said everyone in their photos may be shown. 66 photos in all, each stripped of its location data and camera details, turned the right way up, resized to 1600px and compressed (sharp drops metadata unless asked for it), uploaded to Blob as `media/life-*` and `media/trip-bhai-brothers-home-*`. `done_once` 'g3g7-photos' attaches them, in a chosen order with the best shot as the cover, and switches on the three cards that were hidden for want of a photo.
 - **Life, 10 cards now:** The old me (10), Bhatiary, College days (7), Bashundhara R/A, My NSU days (14), NSU concerts (7), Turf with Bhai brothers (8), Bashundhara night-outs (8), Gym, Office life. **Adventures:** Bhai brothers travelling back home (12).
@@ -51,14 +64,14 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - Nothing written by hand is overwritten: every field changes only while it still says what the earlier step wrote, and photos only go on a card that has none.
 - **Tested on a throwaway copy** (the content steps re-run against a seeded database): the ten Life cards in the right order with their photos, the four gone, the Bhai brothers' 12 in place. Built and type-checked. **A force-stopped PGlite server damages its folder** (it happened again here): seed a scratch copy, close it, then build against a copy of it.
 
-## Life (G7): a card for the owner's NSU days (2026-12-25, live, waiting for the owner's look)
+## Life (G7): a card for the owner's NSU days (2026-12-25, live, kept 2026-12-26)
 
 - The owner: "add another card in life its about my nsu days". `done_once` 'g7-nsu-days' adds **My NSU days** as a Photo diary page (so it looks whole until its photo arrives), placed just before NSU concerts with everything from there moving down one, whatever order the dashboard is in by then.
 - It says: "The campus that became a second home" and "North South University: the lectures, the group work, the food court between classes, and the people who turned a campus into a second home." Tags NSU, Campus, Friends; place North South University, Dhaka; no date, as the owner fills those in. Every word is theirs to change in the dashboard.
 - **Its own decoration, so it doesn't repeat the other two NSU cards** (classes are a chalkboard, concerts a stage): a new motif `uni`, the campus itself at the end of the day — two blocks with lit windows, the flag on the roof, a signboard, the tree, and the gate with two people walking in. It's a choice in the Decoration box like the others, and the words "NSU days", "university life", "campus days" pick it by themselves (whole phrases only, before `campus`, so no page already on the site changes).
 - The card's photo folder is ready: `life/nsu-days/`. Built and type-checked; the card itself can only appear on the live database, as with the other G3 and G7 content steps.
 
-## Life (G7): every page decorated by what it's about, and nothing cute (2026-12-22, live, waiting for keep or undo)
+## Life (G7): every page decorated by what it's about, and nothing cute (2026-12-22, live, kept 2026-12-26)
 
 - The owner: "in life all the card seems same theme decorate them based on their theme and dont make it famine keep it masculine". Five of the nine cards were the same diary page with a pink heart, the two homes the same pastel map, the two trackers the same boxes, with washi tape in the Mood's colour, curly handwriting, round pastel stickers and a pink-ended pencil.
 - Now each page is decorated by its tags and words (its motif; the dashboard's Decoration box can change it): My childhood friend shows para cricket (stumps chalked on a brick wall, a bat, a taped tennis ball), College days books and a backpack, NSU classes a chalkboard with a paper plane, Choto mama's wedding the house in fairy lights and the pot of kacchi, Chilling with random locals a tea stall (kettle on a clay stove, glasses of cha, bananas hanging). Bhatiary's map is a survey map of the hills by the sea, Bashundhara's a blueprint street plan. Gym's days are plates loaded on a barbell, Office life's a time card punched IN, both stamped with Friday off. Each page has a sew-on patch and a label strip in its own colour. A photo, when it comes, takes the drawing's place.
@@ -80,31 +93,31 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - The owner: the Research Assistant card "doent fit", and during the salute and wave "there is extra body part shown look like his bone are out that side". The card had no story, so its photo box stretched tall and drew him huge and cut; his box now keeps the ID photo's shape. The arm's elbow had swung out past his body into the empty space; the arm now rises from below the photo in front of his chest (salute to the temple, wave beside his head) and is clipped to his drawing.
 
-## Achievement wall: a smooth cartoon arm, and the Research Assistant card gets Mini Shourobh (2026-12-22, live, waiting for the owner's look)
+## Achievement wall: a smooth cartoon arm, and the Research Assistant card gets Mini Shourobh (2026-12-22, live, kept 2026-12-26)
 
 - The owner: the salute and wave "seems like a partiotioned hand", make it "smooth like a real cartoon hand movement". The arm is now one curved sleeve that bends as it moves, with a cartoon hand (flat at the brow for the salute, open and flapping for the wave), eased with a little overshoot, drawn every frame by `AwardToonFx.tsx` only while the spotlight is on that card.
 - They said "do it" to the Research Assistant card: its NSU campus photo was taken off (`done_once` 'g6-toon-ra', tested twice on a copy), so it shows Mini Shourobh in a blazer and saluting too. The picture is still in storage; upload it again under Staff card photo to bring it back.
 - Checked on a frozen clock at 1366 × 768: salute up, held and dropped; three waves; flash after.
 
-## Achievement wall: staff card like the student card; Mini Shourobh bigger, saluting and waving (2026-12-22, live, waiting for the owner's look)
+## Achievement wall: staff card like the student card; Mini Shourobh bigger, saluting and waving (2026-12-22, live, kept 2026-12-26)
 
 - The owner: the T.K. Group photo box was "uneccesary big", it can be like the student ID card; Mini Shourobh bigger, "with a wave or salaute animation". They also asked for something better than the hanging wall: offered A. a museum (exhibits with plaques, track lights, velvet rope, Mini Shourobh as the guide walking along), B. a trophy cabinet, C. an award-night stage, through a preview page first. They said "first do the no 1 task we will se the look later": the wall's look is still open.
 - Staff cards: a centred ID photo box, the owner's name under it, Position and Since centred. Mini Shourobh is cut closer (about 50% bigger); he salutes on staff cards and waves on student cards when the spotlight arrives, then the flash.
 - The owner later said yes to the Research Assistant card (entry above).
 
-## Achievement wall: Mini Shourobh as the ID photo (2026-12-22, live, waiting for the owner's look)
+## Achievement wall: Mini Shourobh as the ID photo (2026-12-22, live, kept 2026-12-26)
 
 - The owner: "remove the pic from tk group and nsu rfid card", a cartoon or animation suiting both by default, replaced by a picture uploaded in the dashboard. They said go on the plan: Mini Shourobh as an ID photo.
 - `AwardToon.tsx`: his head from his settings (`headParts`, split out of `headSvg` in `mascotPeek.ts`), a navy blazer and tie on staff cards, a hoodie with backpack straps on student cards; under `awardfx` he has his photo taken when the spotlight reaches the card (dip, flash, blink). It replaces the initials on every staff or student card with no picture and no Staff card photo.
 - One-time step 'g6-toon-photos' took off only the Data Officer portrait (entry 9) and the NSU student portrait (entry 79). In the plan I'd called the student card's photo "the campus photo"; the campus photo is on the Research Assistant card (13), a faded RFID staff card at NSU, which keeps it. Ask the owner whether that card should get the cartoon too.
 - The two photos are still in Blob storage (Settings → Tools → unused uploads lists them).
 
-## Achievement wall: pictures whole, nothing over them; LinkedIn in the footer (2026-12-22, live, waiting for the owner's look)
+## Achievement wall: pictures whole, nothing over them; LinkedIn in the footer (2026-12-22, live, kept 2026-12-26)
 
 - The owner: "some card have cutted photo, in some places text are over pictures, the pictures should perfectly adjust". Measured on the live wall: every picture was as tall as its own shape and its holder cut it (a general card rule beat the wall's), stamps lay on photos and certificate titles on the certificate. Now each picture is shown whole over a blurred copy of itself, gets more of the card, and stamps and titles sit beside or under it (see "Achievement wall" in CLAUDE.md). Checked at 1366×768 and 390×844 on a local copy of the wall with the buttons panel hidden, as live.
 - The footer's LinkedIn button (Connect's links, `settings.socials`) points to https://www.linkedin.com/in/solemanhossain through the one-time step 'linkedin-profile', which changes only the starter's empty link (or adds one). The Email and GitHub buttons are still the starter's placeholders.
 
-## The Achievement wall's pictures, and a student ID card (2026-12-22, live, waiting for the owner's look)
+## The Achievement wall's pictures, and a student ID card (2026-12-22, live, kept 2026-12-26)
 
 - The owner put their photos in `achievement/` (in `.gitignore`: the repo is public, so the originals never go in it) and said "go" on the plan. Each picture was made web-sized (1600px, location data stripped), signatures on both certificates and the student ID numbers on the capstone poster were blurred, and they went to Blob storage as `media/…`, using only the Blob key, which was never kept. The photo of another student's university card was used only as a guide to the layout and was never published.
 - New card style: the student ID card (`student`, `aid-`; see "Achievement wall" in CLAUDE.md). No card shows the website's photo any more (the owner's rule): the card's own picture, or initials. A front page's stamp is now the Status (WINNER without one).
@@ -112,7 +125,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - The owner had already deleted the Cambrian card and the leftover Skills & certifications test card.
 - Still from the owner when they want: the IEEE Xplore link or DOI, the capstone's date, Research Assistant's dates, the race time.
 
-## The Achievement wall from LinkedIn, and a research paper card (2026-12-22, live, waiting for the owner's look)
+## The Achievement wall from LinkedIn, and a research paper card (2026-12-22, live, kept 2026-12-26)
 
 - The owner said "go … use admin panel … do your best, I'll add pictures later". Their live dashboard password isn't on this PC (only the local one) and guessing would log failed sign-ins, so the cards went in where the dashboard saves them, through `done_once` steps in `lib/schema.ts` ('g6-linkedin-section', 'g6-test-card-19-out', 'g6-linkedin-fix', 'g6-linkedin-cards'), all tested twice on a scratch copy shaped like the live wall. Everything is editable in the dashboard as usual.
 - New card style: the research paper page (`paper`, see "Achievement wall" in CLAUDE.md), picked by a Subsection with research, paper or publication in it, or by hand.
@@ -126,7 +139,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - From their LinkedIn PDF, 7 cards: Data Officer, Research Assistant, the paper (Hybrid 3D-CNN and Vision Transformer, retinal disease), IEEE BECITHCON 2025, NASA Space Apps Challenge 2026, North South University (BSc CSE), Cambrian School & College; plus a card per trophy, medal or event they have photos of. The paper is published in IEEE Xplore (the owner, 2026-12-22): presented at 2025 IEEE BECITHCON, Dhaka, late November 2025 (ResearchGate listing https://www.researchgate.net/publication/404670768); it's the wall's headline card, with a Read the paper button once they send the IEEE Xplore link or DOI. More from the owner: marathon medals (a card per race, or one for all), and the NSU Capstone Project Showcase (CSE's final, biggest project; a fun event). Also 100 LeetCode problems solved (a badge card; their LeetCode profile link as its button). They'll put photos in a Desktop folder "Achievements" with names or a list, and a line for anything not on LinkedIn. Then a preview of the whole wall, and only then added. Their phone and email stay off the site.
 - Next on the owner's side: they want the Achievement wall (G6) filled from their LinkedIn profile, sent as LinkedIn's Save to PDF; plan is a preview of every card first, nothing added without their yes.
 
-## Nothing in the dashboard saves by itself (2026-12-05, live, waiting for the owner's look)
+## Nothing in the dashboard saves by itself (2026-12-05, live, kept 2026-12-26)
 
 - The owner kept the Deleted box but said it saved by itself: "nothing should be autosaved it has to be by me. fix the whole dashboard about it".
 - Live editor: 🗑, ＋, Empty, and a comment's reply, pin, hide and delete, and clearing reactions or votes, now only change the draft (Undo takes them back) and reach the site with Save (`ops` in the draft, `withOps`, `commentOp`).
@@ -138,15 +151,15 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - Still acting when pressed, as actions rather than changes: the Inbox (replies, reactions, the Wall, deleting chats, the comment buttons there), Back up now, Restore, the Tools, Add entry or section, Duplicate, Delete and Remove the hero (each asks first). Offered to make those wait too; the owner said no, so they stay as they are.
 - Build passed (with a copy of a working test database: a fresh one aborted while three build workers opened it at once).
 
-## Every box deletes, no question, and Deleted with ＋ under the card (2026-12-05, live, waiting for the owner's look)
+## Every box deletes, no question, and Deleted with ＋ under the card (2026-12-05, live, kept 2026-12-26)
 
 - The owner saw that some boxes said Hide and some Delete and asked for all to be Delete, and for a box like "Not on this card yet" listing everything deleted with ＋ to bring it back; then "go and remove the pop up". Every box's 🗑 is now red and deletes at once; each delete is kept in a new column `items.trash`, and Deleted under the card (and under the full view) brings any of it back as it was, saved at once. The old "Hidden on this card: Show" line is part of it. Built and type-checked only (the owner's rule).
 
-## The 🗑 is back, one speed for every section, "All sections" (2026-12-05, live, waiting for the owner's look)
+## The 🗑 is back, one speed for every section, "All sections" (2026-12-05, live, kept 2026-12-26)
 
 - The owner kept the phone row fixes, asked for the drag-to-bin to go and the 🗑 on every box to come back (the bin's commit was reverted as it was), and for one sliding speed control for every section on the Content sizes page, renamed because it now holds section settings: it's "All sections" (same address, `/admin/content`). Its Sliding speed (`AllSpeed`, saved with its own Save by `saveAllSpeed`) sets the site's speed and, with its box ticked (the default), clears every section's own speed so they all follow. Appearance's slider became a link to it. Built and type-checked only (the owner's rule).
 
-## Phone rows without stops, the speed saved with Save (2026-12-05, live, waiting for the owner's look)
+## Phone rows without stops, the speed saved with Save (2026-12-05, live, kept 2026-12-26)
 
 - The owner said that on phones the row stopped and waited before going left to right, and didn't feel smooth, and that the sliding speed should be saved like other changes, not by itself. Phones move the row by the browser's scrolling: its end is now where the browser can really scroll to (the glide used to carry on unseen past it, so the row stood still at the right end), it no longer stops whenever the page scrolls, a finger that only touches it lets go at once, and a swipe picks up as soon as its glide ends (it waited 0.3 s more). Computers are unchanged. The speed sliders (Appearance and the live editor) now wait for Save. Built and type-checked only (the owner's rule).
 
@@ -154,11 +167,11 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - The owner asked for the live editor's 🗑 on every box to become a bin you drag things into, with an undo, saw the preview (https://claude.ai/artifact/XJzY5CCSSvmCdHaM48SyuQ) and said "go but dont make it too big keep it simple and make sure others thing remain same". Built with the preview's defaults (a drawn bin at the middle of the bottom of the screen) and without its bin drawer: dragging any box on a card or in the full view brings up a small bin; dropped there it goes at once and is saved, with Undo on the message for 8 seconds and Put back under the card while the page is open. Dropping anywhere else moves the box exactly as before; Show for hidden boxes is unchanged. The 🗑 button and its question are gone. Built and type-checked only (the owner's rule).
 
-## Speed 1 to 10, no stop at the ends, the mouse stops and starts rows at once (2026-12-05, live, waiting for the owner's look)
+## Speed 1 to 10, no stop at the ends, the mouse stops and starts rows at once (2026-12-05, live, kept 2026-12-26)
 
 - The owner said the speed slider wasn't what they meant: right should be faster, and fast should be really fast. From the preview (https://claude.ai/artifact/41Fs35PrQV9GuBxt6NwtuP) they took Speed 1 to 10 (20 s per card down to 0.3 s; today's 8 s is Speed 3), rows that stop on the spot under the mouse and go again at once when it leaves, and, after one more round, no pause at the ends: it eases in and swings back in about 0.4 s. Their words: "perfact. now impleament with these settings. go". Stored as seconds per card as before (now 0.3 to 20, to a tenth), so nothing saved changed. On phones it picks up 0.3 s after a swipe's glide ends (it used to wait 4 s). Built and type-checked only (the owner's rule).
 
-## Every card in its row, sliding speed, a switch per card button, 🗑 on every box (2026-12-05, live, waiting for the owner's look)
+## Every card in its row, sliding speed, a switch per card button, 🗑 on every box (2026-12-05, live, kept 2026-12-26)
 
 - The owner asked for four things and said "go, dashboard only, save at once, keep old pages", and to skip the smoothness test (rows are already smooth, so phones still use the browser's scrolling). (1) The homepage shows every card of each section in its row and the "See all" button is gone; `home_limit` is no longer read or edited (the column stays), `/s/<slug>` pages still work, and an entry's Back falls back to `/#<slug>`. (2) Sliding speed: `settings.rowSpeed` (Appearance, Sliding cards; 8 s per card) and `sections.row_speed` (Section settings; 0 follows the site), passed to SideRow as `every`. (3) React, Comment, Share, Open and the LIVE strip each have Show and Hide per site (Card buttons page), per section (`sections.bar`, `SectionBarProvider`) and per card (talk switches; `strip` is new). Same day, the owner said the speed wasn't controlled by the slider: the live homepage still gave every row the default 8 s, so nothing had been saved (the slider waited for Save), while a throwaway copy showed rows following 3 s and 20 s exactly. Both speed sliders now save by themselves and show a gliding preview. (4) In the live editor every box on a card or full view gets 🗑: content is cleared, a card button is switched off, anything else is hidden (`hd` in part sizes) and listed under the card with Show; it asks first and saves at once. Built and type-checked only (the owner's rule). Restore point: tag `before-all-cards`.
 
@@ -166,7 +179,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - The owner tried the working preview (https://claude.ai/artifact/RjxkmnMMgCFJJeh6pHm3rr) and said "go with all". A new dashboard page, Power Station (`/admin/power`, bottom group after Pop-up news), cuts the power on the site: main breaker under a safety cover with a timer, zone levers (sections, phones/computers, cities), surge, generator, IPS, schedule board, live gauges, grid map with "Current ase?" counts, light-tray settings and a log book. Visitors in the dark pick a candle, hurricane lantern, kupi bati, phone torch, charger light, matchbox or firefly jar, can leave candles on cards, see other visitors' lights and react; Mini Shourobh holds his lantern. Their own charger or Wi-Fi dropping asks "Did the power go out?", and the "Current gese" pill starts their own cut. Receipt badges count it. See "Load-shedding mode" in CLAUDE.md. Built and tested only by the build and one run of `/api/power` on a throwaway database (the owner's rule). Restore point: tag `before-power`. The same day the light tray got Hide/Show for visitors and a `trayOn` switch on the dashboard (tag `before-power-tray`); the owner kept both.
 
-## The dashboard's left menu: dragged into any order, made wider or narrower (2026-11-28, live, waiting for the owner's look)
+## The dashboard's left menu: dragged into any order, made wider or narrower (2026-11-28, live, kept 2026-12-26)
 
 - Hanging banner is back in the bottom group. Any link can be dragged anywhere in the menu (kept for every device; "Usual order" undoes it), and the menu's right edge drags it wider or narrower, its words, icons and logo growing with it. See "The left menu, arranged and sized by the owner" in CLAUDE.md. Restore point: tag `before-admin-menu`.
 
@@ -182,7 +195,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - The automatic headlines now come from about 50 news sites' own feeds (world, technology, science, sports, business, Bangladesh), several categories mixed, the sites taking turns, the same story from two sites shown once, renewed every 30 minutes, each with its site's picture shown whole on every screen and how long ago it was published. Each site has its own switch on the Pop-up news page. See "The news pop-up" in CLAUDE.md. Restore point: tag `before-popnews-sources`.
 
-## The news pop-up (2026-11-28, live, waiting for the owner's look)
+## The news pop-up (2026-11-28, live, kept 2026-12-26)
 
 - After the launch screen, a pop-up with the owner's stories (pictures, GIFs, videos uploaded) or, with the switch, automatic headlines; four looks, middle or corner, once per visit, a day or when new, view and tap numbers. Every choice from the picker is a setting. See "The news pop-up" in CLAUDE.md. Restore point: tag `before-popnews`.
 
@@ -191,11 +204,11 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - Round two (the owner: "still not good"): GATE and its number are one phrase centred exactly on the doors' meeting line, painted across both doors (each door shows its half of the same words, so they slide apart with the doors), in the middle of the clear space below the pass; the plane's bob is gone, so it flies in a straight line. Restore point: tag `before-gate-centre`.
 - The doors' big GATE and number were cut in half behind the pass (laptop) or ran into its bottom (phone): they now sit in the clear space below the pass, meeting at the seam. The progress plane glided in steps (`left` and `width`); it now glides by transform (`quickTo` on x, the line by scaleX) with a little bob. Restore point: tag `before-gate-polish`.
 
-## Mini Shourobh: locked in a tarot card (2026-11-28, live, waiting for the owner's look)
+## Mini Shourobh: locked in a tarot card (2026-11-28, live, kept 2026-12-26)
 
 - The owner asked for throwing him off the screen to become locking him in a tarot card, and the round face badge a mini tarot card, then said "ya" on the preview (https://claude.ai/artifact/1oUD8vJhp78vxLQ2btw7f2, version 2) with "make sure the tarot card pops up immediately after grabbing him". The card pops up the moment he's picked up (no delay). See "Bye and hi" in CLAUDE.md. Restore point: tag `before-mascot-tarot`.
 
-## Mini Shourobh: bye and hi (2026-11-28, live, waiting for the owner's look)
+## Mini Shourobh: bye and hi (2026-11-28, live, kept 2026-12-26)
 
 - The owner felt he can annoy visitors and asked for a fun way to send him away and call him back, controlled from the Mascot page. Preview: https://claude.ai/artifact/1oUD8vJhp78vxLQ2btw7f2. Their picks: the 👋 tab beside him; random exits (rocket, suitcase walk, hole, sparkles, curtain); the peeking head while he's away; random entrances (parachute, pop-up, jump, sparkles); away for the rest of the visit; "Okay… I'll be right here if you need me 🥺" / "Hi again! Missed me? 👋" / "👋 Bye". Every other option from the preview is a setting too. See "Bye and hi" in CLAUDE.md. Restore point: tag `before-mascot-byehi`.
 
@@ -204,21 +217,21 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - Every pinned testimonial in Connect's chat window gets the sticker buttons and the LIVE strip, and is taller with them (262px instead of 160) so its quote keeps its room; the Buttons panel switch brings it back to 160. Connect's live editor shows them too. That finishes every section with cards. None are pinned on the live site yet. Restore point: tag `before-connect-stickers`.
 - The owner removed from the task board (2026-11-28): the tremor scrolling up on phones (waiting), lighter section titles, the site's built-in words and date style, and the status by the photo (Later). Don't bring them up again unless they do.
 
-## No flick of the site before the launch screen (2026-11-28, live, waiting for the owner's look)
+## No flick of the site before the launch screen (2026-11-28, live, kept 2026-12-26)
 
 - The owner sometimes saw the site for a moment before the launch screen. The decision was made before the first paint, but the layer itself came after the footer, at byte 215,620 of a 482,710-byte page, so a slow load drew the hero and sections first. Now `LaunchScreen` is the first thing in `.site` (about byte 12,000), and a plain cover in the launch screen's colour (`body::before` while `html.launching` and not yet `launch-run`) shows from the first frame. Restore point: tag `before-launch-cover`.
 
-## Buttons panel switch, and press-hold-slide reactions on phones (2026-11-28, live, waiting for the owner's look)
+## Buttons panel switch, and press-hold-slide reactions on phones (2026-11-28, live, kept 2026-12-26)
 
 - The owner asked for one button to show or hide a card's whole panel (React, Comment, Share, Open, LIVE) on every card now and later, with the card using the freed room, and said "go" on my suggestions: card only (the entry's page keeps its reactions), with switches for a card, a section and every card. Built on the hide choices (`bar`), so the three levels and Size & look come with it. Every card starts showing, so nothing changed on the site until they switch one off. See "Size and look controls" in CLAUDE.md.
 - On phones, press and hold React, slide onto an emoji (it rises above the finger with its name) and let go to give it, as on Facebook; a tap still works as before. See "The sticker buttons" in CLAUDE.md.
 - Restore point: tag `before-panel-switch`. Still saved: Connect's pinned cards (sticker buttons).
 
-## Equal card size in every section (2026-11-28, live, waiting for the owner's look)
+## Equal card size in every section (2026-11-28, live, kept 2026-12-26)
 
 - Every section's cards are G1's size, 340 × 440 on a laptop (G2's windows were up to 400 × 480 and grew when they all fit; G3 to G7 up to 330 × 500), and the card rows share one shrink, so React, Comment, Share and Open are the same size in every section. Where a section has more around its row (G2's dock, G4's lamp rail and shelf, G3's route, G5's sky, a longer subtitle), only its heading shrinks a little more, at most a quarter. Button words at 1366 × 768: 9.1px (G1) to 7.1px (G4) before, 8.5px everywhere after; at 1536 × 864, 10.2 to 8.0 before, about 9.6 after; on a phone 8.7 to 7.4 before, 8.3 after; at 1920 × 1080 nothing is shrunk and they're 10–10.6px. G1 itself is a little smaller on small laptops, the price of equal. See "One screen per section" in CLAUDE.md. Restore point: tag `before-equal-cards`. Still saved: Connect's pinned cards.
 
-## Mini Shourobh's speech bubbles back on screen (2026-11-28, live, waiting for the owner's look)
+## Mini Shourobh's speech bubbles back on screen (2026-11-28, live, kept 2026-12-26)
 
 - Since the bubble started gliding (2026-11-26) it sat off the screen: GSAP's pop on the first word read the bubble's `translate` (its place, set just before by `placeBub(true)`), folded it into its own `x`/`y` and cleared `translate`; `moveBub` then set `translate` again, so the place counted twice (about 1,140px to the right for his right corner, off the layer). Fix: `G.set(bub, { x: 0, y: 0 })` when the bubble is made, so GSAP's cache exists before any `translate` and it never folds one in. Still saved for 2026-11-29: Connect's pinned cards and one equal card size for every section.
 
