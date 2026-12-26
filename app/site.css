@@ -1504,7 +1504,10 @@ html[data-skin="paper"] .site .btn-paper.p-main .paper-face { background: var(--
 .site section.chap > .chap-inner, .site section.chap > .chap-inner > .side { --gz: calc(var(--gutter, 7vw) / var(--fz, 1)); }
 .side { margin-top: 34px; margin-left: calc(var(--gz, var(--gutter, 7vw)) * -1); width: calc(100vw / var(--fz, 1)); max-width: calc(100vw / var(--fz, 1)); position: relative; }
 .side-stage { display: flex; flex-direction: column; gap: 16px; }
-.side-track.side-track { display: flex; flex-flow: row nowrap; gap: 16px; margin: 0; max-width: none; position: relative; overflow: auto hidden; padding: 6px var(--gz, var(--gutter, 7vw)) 16px; align-items: stretch; scroll-snap-type: none; scroll-padding-inline: var(--gz, var(--gutter, 7vw)); scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--mint) 60%, transparent) transparent; }
+/* .side-run is the part that scrolls (touch screens, and without scripts); .side-track is the cards themselves, as wide as they are, and what `transform` moves */
+.side-run { position: relative; overflow: auto hidden; scroll-padding-inline: var(--gz, var(--gutter, 7vw)); scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--mint) 60%, transparent) transparent; }
+.side-room { position: absolute; left: 0; top: 0; height: 1px; pointer-events: none; visibility: hidden; }
+.side-track.side-track { display: flex; flex-flow: row nowrap; gap: 16px; margin: 0; width: max-content; min-width: 100%; max-width: none; position: relative; padding: 6px var(--gz, var(--gutter, 7vw)) 16px; align-items: stretch; }
 .side-track > * { flex: 0 0 auto; min-width: 0; }
 .side-track > .card, .side-track > .note { width: var(--cw, clamp(280px, 27vw, 340px)); }
 .side-track > .card.b-big, .side-track > .note.wide { width: var(--cw, clamp(300px, 36vw, 460px)); }
@@ -1540,12 +1543,12 @@ html[data-skin="paper"] .site .btn-paper.p-main .paper-face { background: var(--
 html[data-skin="techy"] .site .side-arrow { border-radius: 3px; }
 @media (max-width: 760px) { .side-arrow { width: 40px; height: 40px; } }
 
-/* --- computers: moved by hand with a transform, so it can travel in fractions of a pixel (see SideRow) --- */
-.side[data-mode="slide"][data-drive="hand"] .side-track { overflow: visible; }
+/* --- moved with a transform the browser runs by itself (see SideRow). On computers nothing scrolls, so nothing is cut off either --- */
+.side[data-mode="slide"][data-drive="hand"] .side-run { overflow: visible; }
 /* a transition on these from a theme would slow what the mouse does to a passing card */
 .side[data-mode] .side-track > * { transition-property: transform, box-shadow, background, border-color !important; }
 /* kept as a ready-made picture only while the row is near the screen, so text isn't redrawn as it moves */
-.side.live[data-mode="slide"][data-drive="hand"] .side-track { will-change: transform; }
+.side.live[data-mode="slide"] .side-track { will-change: transform; }
 /* cards come in from the side here, so they don't also wait to drop in: they'd be blank at the edge of the screen until then */
 .side[data-mode="slide"] .stagger.live > * { opacity: 1; animation: none; }
 html[data-skin="ocean"] .site.fx-themefx .side[data-mode="slide"] .stagger.live > :is(.card, .note, .wall-note) { animation: ocean-bob 7s ease-in-out infinite; }
