@@ -41,7 +41,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - **Only the hero's shows:** later that day the owner said "switch it off, only keep the hero one". Turned off once in the live settings ('scrollhint-hero-only'); everything below the hero's button is still built, behind the switch.
 - Switch: Appearance, Scrolling, "Scroll-down hint"; the hero's under Hero. Undo: git tag `before-scroll-hint`.
 
-## Link previews: a real picture for every link (2026-12-26, live, waiting for keep or undo)
+## Link previews: a real picture for every link (2026-12-26, live, kept 2026-12-26)
 
 - The owner sent a screenshot of the dashboard's Link preview and asked whether it really works, and for which link. It half worked: the home link sent the 500×500 cut-out, which apps cut at the eyes in a wide preview; a section's link sent the home preview; a card's link sent nothing; and the dashboard drew a shape no app uses. They said "go build all three on the live site".
 - **Now:** a drawn 1200×630 picture for the home page (whole photo, name, headline), each of the 8 sections (three of its photos, title, subtitle) and each card (its photo whole, its words; a poll shows its options). The dashboard's card shows the same picture and shape, with a button per section. See "Link previews" in `CLAUDE.md`.
