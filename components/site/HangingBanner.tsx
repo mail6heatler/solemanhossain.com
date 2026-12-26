@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { BANNER_KINDS, type BannerView } from "@/lib/settings";
-import { confettiFrom, pageY, prefersReducedMotion } from "./fx";
+import { confettiFrom, onceLaunched, pageY, prefersReducedMotion, setBannerOut } from "./fx";
 import { Split } from "./Split";
 
 // How long it stays down before rolling itself up: longer when someone asked for it, and longer for more words.
@@ -19,12 +19,12 @@ function sample(): BannerView {
   };
 }
 
-/** True when the site was just opened (a link, a typed address, a reload), false when moving between its own pages. */
+/** True when the site was just opened (a link, a typed address, a reload, View site on the dashboard), false when moving between its own pages. */
 function justArrived() {
   const how = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
   if (how?.type === "back_forward") return false;
   if (how?.type === "reload") return true;
-  try { return new URL(document.referrer).origin !== location.origin; } catch { return true; } // no referrer: it isn't from this site
+  try { const from = new URL(document.referrer); return from.origin !== location.origin || /^\/admin(\/|$)/.test(from.pathname); } catch { return true; } // no referrer: it isn't from this site
 }
 
 /** Days / hours / minutes / seconds until the date, with digits that flip as they change. */
@@ -157,6 +157,7 @@ function Banner({ data, demo, fall }: { data: BannerView; demo: boolean; fall: b
       if (on === !shut) return;
       if (on) arm((byItself ? STAY_AUTO : STAY_PULLED) + readTime); else clearTimeout(upTimer);
       shut = !on;
+      setBannerOut(on);
       T = on ? H : 0;
       setOpen(on);
       if (on) {
@@ -268,17 +269,17 @@ function Banner({ data, demo, fall }: { data: BannerView; demo: boolean; fall: b
     // (it waits for the opening curtain, or for the launch screen to open onto the site)
     const intro = document.querySelector(".intro");
     const wait = intro && getComputedStyle(intro).display !== "none" ? 2500 : 1000;
-    let timer = 0;
-    const dropSoon = () => { timer = window.setTimeout(() => setDrop(true, true), wait); };
-    const afterLaunch = () => { timer = window.setTimeout(() => setDrop(true, true), 900); };
+    let timer = 0, cancelLaunch = () => {};
     if ((data.autoDrop && justArrived()) || demo) {
-      if (document.documentElement.classList.contains("launching")) window.addEventListener("lc-launch-done", afterLaunch, { once: true });
-      else dropSoon();
+      const launching = html.classList.contains("launching");
+      setBannerOut(true); // the news pop-up waits for it to come and go
+      cancelLaunch = onceLaunched(() => { timer = window.setTimeout(() => setDrop(true, true), launching ? 900 : wait); });
     }
 
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("lc-launch-done", afterLaunch);
+      cancelLaunch();
+      setBannerOut(false);
       clearTimeout(upTimer);
       cancelAnimationFrame(raf);
       el.removeEventListener("pointerenter", enter);

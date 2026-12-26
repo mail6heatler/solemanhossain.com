@@ -16,7 +16,7 @@
  * (html.lite): no breathing or ambient moves. Every part has a switch in settings.mascot (lib/mascot.ts).
  */
 import { MZ_BIT_OF_LAYOUT, MZ_JEANS, MZ_OUTFITS, MZ_OUTFIT_COLORS, MZ_QA, MZ_SHIRTS, autoWear, isEid, mzDay, type MascotSettings, type MascotView, type MzAuto, type MzDay, type MzOutfit, type MzQa, type MzWear } from "@/lib/mascot";
-import { pageY, prefersReducedMotion } from "./fx";
+import { onceLaunched, pageY, prefersReducedMotion } from "./fx";
 import { cardHtml, miniCardBox } from "./mascotPeek";
 import {
   BITS, FUN, HAT_OF, IDLE_KEYS, MOMENTS, REST, CLEAR, Rig, SND, TALK, TRICKS, duckRig, fillWords, lookVars, markGesture, pick, rocketSvg, rps, setSound,
@@ -1157,12 +1157,11 @@ export function startMascot(layer: HTMLElement, view: MascotView, g: GS, opts: M
   });
 
   // he says hello once the launch screen has opened onto the site, not behind it
-  const launching = () => document.documentElement.classList.contains("launching");
-  let startT = 0;
+  let startT = 0, cancelLaunch = () => {};
   const start = () => { startT = window.setTimeout(() => { if (preview) { enterBit("hero", true); return; } const hero = document.getElementById("hero"); const r = hero?.getBoundingClientRect(); if (r && r.bottom > 0 && r.top < innerHeight) enterBit("hero", greetOnce()); else if (!still && !lite) act(TRICKS.wave); }, 900); };
   // a visitor said hi (bye and hi): he arrives with an entrance instead of his hello
   if (opts.arrive !== undefined) { away = true; busy = true; wrap.style.visibility = "hidden"; const k = opts.arrive; window.setTimeout(() => void arrive(k), 80); }
-  else if (!preview && launching()) window.addEventListener("lc-launch-done", start, { once: true }); else start();
+  else if (preview) start(); else cancelLaunch = onceLaunched(start);
 
   return {
     update(m) {
@@ -1205,7 +1204,7 @@ export function startMascot(layer: HTMLElement, view: MascotView, g: GS, opts: M
       if (!VOX.ok) return; hush(); try { const u = new SpeechSynthesisUtterance(stripEmoji(line)); if (VOX.v) { u.voice = VOX.v; u.lang = VOX.v.lang; } u.rate = cfg.convo.rate / 100; u.pitch = cfg.convo.pitch / 100; u.volume = cfg.convo.volume / 100; speechSynthesis.speak(u); } catch {}
     },
     stop() {
-      alive = false; clearTimeout(startT); window.removeEventListener("lc-launch-done", start); clearTimeout(restT); clearTimeout(tapT); clearTimeout(tickleT); timers.forEach(clearInterval); offs.forEach((f) => f()); io?.disconnect(); endIo?.disconnect(); hush();
+      alive = false; clearTimeout(startT); cancelLaunch(); clearTimeout(restT); clearTimeout(tapT); clearTimeout(tickleT); timers.forEach(clearInterval); offs.forEach((f) => f()); io?.disconnect(); endIo?.disconnect(); hush();
       rocketTl?.kill(); leanBack?.kill(); G.killTweensOf(wrap); G.killTweensOf(rocket); stopSleep(rig); rig.destroy(); layer.innerHTML = "";
     },
   };

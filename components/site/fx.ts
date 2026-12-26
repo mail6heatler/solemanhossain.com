@@ -160,3 +160,32 @@ export function toast(msg: string, ms = 3000) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t!.classList.remove("on"), ms);
 }
+
+/**
+ * Runs `fn` once the launch screen is gone, or right away without one. It watches the launch screen itself rather than waiting to be told:
+ * where its scripts are too slow to take over, it lifts itself without `lc-launch-done`, and whatever waited for that never came
+ * (the hanging banner on a slow computer, 2026-12-26). Returns a cancel.
+ */
+export function onceLaunched(fn: () => void) {
+  const h = document.documentElement;
+  if (!h.classList.contains("launching")) { fn(); return () => {}; }
+  const seen = new MutationObserver(() => { if (!h.classList.contains("launching")) { seen.disconnect(); fn(); } });
+  seen.observe(h, { attributes: true, attributeFilter: ["class"] });
+  return () => seen.disconnect();
+}
+
+// Whether the hanging banner is down or about to be, so the news pop-up doesn't open on top of it
+let bannerOut = false;
+export function setBannerOut(on: boolean) {
+  const up = bannerOut && !on;
+  bannerOut = on;
+  if (up) window.dispatchEvent(new Event("lc-banner-up"));
+}
+/** Runs `fn` right away, or a moment after the banner has rolled up. Returns a cancel. */
+export function onceBannerUp(fn: () => void) {
+  if (!bannerOut) { fn(); return () => {}; }
+  let timer = 0;
+  const up = () => { timer = window.setTimeout(fn, 700); };
+  window.addEventListener("lc-banner-up", up, { once: true });
+  return () => { clearTimeout(timer); window.removeEventListener("lc-banner-up", up); };
+}

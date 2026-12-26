@@ -33,6 +33,12 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - **Measured in the preview** (this PC, Chrome only): 43 to 59 fps in most moves, 60 at rest; the comic's move 33 the first time and 57 the second; one run of the sky fell to 2 and never repeated. Only the place you're in may run. Not tried on a real phone, Safari or Firefox.
 - **Links (2026-12-26):** the owner sent them. Live through the one-time steps 'owner-links' (Connect's Email and GitHub, so the footer and the receipt too) and 'eyehealth-link' (EyeHealth AI's own repository), each only replacing the old wrong address. ThinkBound's repository was private; the owner made it public the same day, so its link works. **Résumé:** see Decisions for the owner.
 
+## The hanging banner falls by itself again (2026-12-26, live, waiting for the owner to look)
+
+- The owner: "i think the banner is not falling autometically". Its "Drop down by itself" switch was off in the live settings; they switched it on and it still didn't fall for them, though it did for a visitor.
+- **Three causes, each seen on the live site:** (1) opened with View site on the dashboard, it counted as moving between the site's own pages; `/admin` now counts as arriving. (2) On a slow computer the launch screen lifts itself without `lc-launch-done`, and the banner waited for that forever; `onceLaunched` in `fx.ts` watches the launch screen itself (Mini Shourobh's greeting and the pop-up use it too). (3) The news pop-up opened over the banner 2 seconds after it fell; it now waits until the banner has rolled up (`onceBannerUp`).
+- **Checked** on a local build: typed address, reload, View site with and without the launch screen, a stuck launch screen, a 4x slower processor, phone size: it falls, rolls up after about 7 seconds, then the pop-up opens. Between the site's own pages it stays up, as before. Undo: git tag `before-banner-fall`.
+
 ## Sliding rows: smooth on computers and phones (2026-12-26, live, kept 2026-12-26)
 
 - The owner: the cards sliding "not smooth it seems like it has a little dragging", then "make the sliding smooth on computers and phone as well".

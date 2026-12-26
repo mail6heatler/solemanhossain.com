@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { artOf, type PopItem, type PopnewsSettings } from "@/lib/popnews";
-import { whenSettled } from "./fx";
+import { onceBannerUp, onceLaunched, whenSettled } from "./fx";
 
 /** What the dashboard's Pop-up news page sends its screens (`/?pop=studio`): the unsaved settings and a play counter, with a look or one story to show. */
 export type PopStudioMsg = { type: "lc-pop-draft"; cfg: PopnewsSettings; play: number; k?: string; only?: string };
@@ -104,12 +104,14 @@ export default function PopNews({ cfg, timezone, onHome }: { cfg: PopnewsSetting
       const shown = await open(c0, { items });
       if (shown && !force) try { sessionStorage.setItem("lc_pop", "1"); localStorage.setItem("lc_pop_d", new Date().toDateString()); if (items) localStorage.setItem("lc_pop_v", sig(items)); } catch {}
     };
-    // after the launch screen has opened onto the site, once the page has settled, and then the owner's seconds
-    const later = () => { timer = window.setTimeout(() => void go(), (force ? 0.4 : c0.wait) * 1000); };
+    // after the launch screen has opened onto the site, once the page has settled, and then the owner's seconds; never over the hanging
+    // banner, which it used to cover 2 seconds after it fell (the owner, 2026-12-26): it opens once that has rolled up
+    let cancelLaunch = () => {}, cancelBanner = () => {};
+    const later = () => { timer = window.setTimeout(() => { if (force) void go(); else cancelBanner = onceBannerUp(() => void go()); }, (force ? 0.4 : c0.wait) * 1000); };
     const already = () => { try { return (c0.when === "visit" && !!sessionStorage.getItem("lc_pop")) || (c0.when === "day" && localStorage.getItem("lc_pop_d") === new Date().toDateString()); } catch { return false; } };
-    const afterLaunch = () => { if (c0.auto && !force && !already()) void autoItems(c0); if (html.classList.contains("launching")) addEventListener("lc-launch-done", later, { once: true }); else later(); };
+    const afterLaunch = () => { if (c0.auto && !force && !already()) void autoItems(c0); cancelLaunch = onceLaunched(later); };
     const cancel = whenSettled(afterLaunch, 4);
-    return () => { dead = true; clearTimeout(timer); cancel(); removeEventListener("lc-launch-done", later); close?.(); };
+    return () => { dead = true; clearTimeout(timer); cancel(); cancelLaunch(); cancelBanner(); close?.(); };
   }, [key, onHome, timezone]);
   return <div ref={ref} className="pnw-layer" />;
 }
