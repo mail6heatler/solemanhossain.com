@@ -33,11 +33,12 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - **Measured in the preview** (this PC, Chrome only): 43 to 59 fps in most moves, 60 at rest; the comic's move 33 the first time and 57 the second; one run of the sky fell to 2 and never repeated. Only the place you're in may run. Not tried on a real phone, Safari or Firefox.
 - **Links (2026-12-26):** the owner sent them. Live through the one-time steps 'owner-links' (Connect's Email and GitHub, so the footer and the receipt too) and 'eyehealth-link' (EyeHealth AI's own repository), each only replacing the old wrong address. ThinkBound's repository was private; the owner made it public the same day, so its link works. **Résumé:** see Decisions for the owner.
 
-## Scroll-down hints on computers and phones (2026-12-26, live, kept 2026-12-26)
+## Scroll-down hint on the hero (2026-12-26, live, kept; the ones after the hero switched off the same day)
 
 - The owner: "use scroll down indicator so that the visitor can know there is more down there in both pc and phone". Before, the hero had a tiny grey "Scroll to begin" at the left on computers, phones had nothing, and every section filled the screen with no sign of the next.
 - **Now:** the hero's hint is a button in the middle on both, and from the first section on a small button at the bottom names the next section and goes there ("One last thing" before the footer; opened cards' pages show a small arrow, or "More below" where there's room). See "Scroll hints" in `CLAUDE.md`.
 - **Checked** on a local build at 1366 × 768, 390 × 760 and 360 × 640: right name in all 8 sections, 15 to 56px clear of the content, gone while typing and at the end. Not tried on a real phone.
+- **Only the hero's shows:** later that day the owner said "switch it off, only keep the hero one". Turned off once in the live settings ('scrollhint-hero-only'); everything below the hero's button is still built, behind the switch.
 - Switch: Appearance, Scrolling, "Scroll-down hint"; the hero's under Hero. Undo: git tag `before-scroll-hint`.
 
 ## Link previews: a real picture for every link (2026-12-26, live, waiting for keep or undo)

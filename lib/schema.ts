@@ -656,6 +656,11 @@ export const SCHEMA = [
   `WITH first AS (INSERT INTO done_once (key) VALUES ('eyehealth-link') ON CONFLICT DO NOTHING RETURNING key)
    UPDATE items i SET links = replace(i.links, 'https://github.com/mail6heatler/Flappy_Bird_Dark-Continetnt-.git', 'https://github.com/mail6heatler/EyeHealthAI.git')
    FROM sections s WHERE s.id = i.section_id AND s.slug = 'made' AND i.title = 'EyeHealth AI' AND EXISTS (SELECT 1 FROM first)`,
+  // 2026-12-26, the owner: "switch it off, only keep the hero one": the scroll-down hint after the hero ("Next: Adventures"); the hero's own
+  // button is a hero piece and stays. Once only, so the switch on the Appearance page is theirs again afterwards
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('scrollhint-hero-only') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE settings SET data = (data::jsonb || jsonb_build_object('effects', COALESCE(data::jsonb -> 'effects', '{}'::jsonb) || '{"scrollhint": false}'::jsonb))::text
+   WHERE id = 1 AND data LIKE '{%' AND EXISTS (SELECT 1 FROM first)`,
 ];
 
 type SeedItem = {
