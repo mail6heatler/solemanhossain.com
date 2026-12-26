@@ -644,6 +644,18 @@ export const SCHEMA = [
       'Every day but Friday: pick it up, put it down, come back tomorrow. Same people, same mirror, same argument about whose turn it is on the bench, and one man who has been doing his last set for twenty minutes. Nobody here skips leg day out loud. Progress is slow enough that only we can see it, which is exactly why the photo after the workout exists. It is the one appointment I have never talked myself out of — the only place where doing the same thing again tomorrow counts as a plan.')
    ) AS v(t, b_o, b_n)
    WHERE s.id = i.section_id AND s.slug = 'life' AND EXISTS (SELECT 1 FROM first) AND i.title = v.t AND i.body = v.b_o`,
+  // 2026-12-26, the owner sent the right links: Connect's Email and GitHub (also in the footer and on the receipt), only while they're still the starter's placeholders.
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('owner-links') ON CONFLICT DO NOTHING RETURNING key),
+   final AS (SELECT (SELECT jsonb_agg(CASE
+         WHEN lower(e ->> 'url') = 'mailto:you@example.com' THEN jsonb_set(e, '{url}', '"mailto:solemanhossain5565@gmail.com"')
+         WHEN rtrim(regexp_replace(COALESCE(e ->> 'url', ''), '^(https?://)?(www\\.)?', ''), '/') = 'github.com' THEN jsonb_set(e, '{url}', '"https://github.com/mail6heatler"')
+         ELSE e END ORDER BY o) FROM jsonb_array_elements(data::jsonb -> 'socials') WITH ORDINALITY AS t(e, o)) AS a
+     FROM settings WHERE id = 1 AND data LIKE '{%' AND jsonb_typeof(data::jsonb -> 'socials') = 'array' AND EXISTS (SELECT 1 FROM first))
+   UPDATE settings SET data = jsonb_set(data::jsonb, '{socials}', (SELECT a FROM final))::text WHERE id = 1 AND EXISTS (SELECT 1 FROM final WHERE a IS NOT NULL)`,
+  // the same message: EyeHealth AI's button opened the Flappy Bird project; it gets its own repository
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('eyehealth-link') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE items i SET links = replace(i.links, 'https://github.com/mail6heatler/Flappy_Bird_Dark-Continetnt-.git', 'https://github.com/mail6heatler/EyeHealthAI.git')
+   FROM sections s WHERE s.id = i.section_id AND s.slug = 'made' AND i.title = 'EyeHealth AI' AND EXISTS (SELECT 1 FROM first)`,
 ];
 
 type SeedItem = {
