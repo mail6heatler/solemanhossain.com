@@ -11,7 +11,7 @@ import type { SiteSettings } from "./settings";
 // or the words and it gets a new one.
 
 /** Raise it when the drawing itself changes, so apps fetch the pictures again. */
-const DESIGN = 1;
+const DESIGN = 2;
 export const PREVIEW = { w: 1200, h: 630 } as const;
 
 export const siteHost = () => process.env.VERCEL_PROJECT_PRODUCTION_URL || `localhost:${process.env.PORT || 3000}`;

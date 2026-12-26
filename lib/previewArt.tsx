@@ -35,27 +35,33 @@ export function lookFor(s: SiteSettings): Look {
 // ---------- words ----------
 /** Scripts whose letters join or stack (Bangla, Arabic, Hindi…) can't be drawn here properly; the app shows them under the picture anyway. */
 const words = (t: string) => (/[\u0590-\u08ff\u0900-\u0dff\u0e00-\u0fff\u1000-\u109f\u1780-\u17ff]/.test(t) ? "" : t.replace(/[*_`]+/g, "").replace(/\s+/g, " ").trim());
-const cut = (t: string, n: number) => (t.length > n ? t.slice(0, n).replace(/\s\S*$/, "") + "…" : t);
+const cut = (t: string, n: number) => (t.length > n ? t.slice(0, n).replace(/\s\S*$/, "").replace(/[\s.,;:·—-]+$/, "") + "…" : t);
 const FONTS = { Syne: SYNE, Grotesk: GROTESK };
 /** A word's width at size 1. Emojis are drawn a full size wide. */
 const wide = (t: string, font: keyof typeof FONTS) => { const f = FONTS[font]; let n = 0; for (const ch of t) { const c = ch.codePointAt(0)!; n += c > 0x2fff ? 1000 : f.w[c - f.from] || f.d; } return n / 1000; };
 /** The biggest size at which the words fit `width` in `lines` lines, with the longest word whole. */
-function fit(text: string, font: keyof typeof FONTS, width: number, lines: number, max: number, min: number) {
-  const list = text.split(" ").map((x) => wide(x, font)), gap = wide(" ", font);
+function fit(text: string, font: keyof typeof FONTS, width: number, lines: number, max: number, min: number, room = 999) {
   for (let size = max; size > min; size -= 2) {
-    const per = (width * 0.985) / size;
-    if (list.some((x) => x > per)) continue;
-    let used = 1, at = 0;
-    for (const x of list) { if (at && at + gap + x > per) { used++; at = x; } else at += (at ? gap : 0) + x; }
-    if (used <= lines) return size;
+    const used = rows(text, font, width, size);
+    if (used <= lines && used * size * 1.08 <= room) return size;
   }
   return min;
 }
+/** How many lines the words take; none at all (Infinity) if one of them is wider than a line. */
+function rows(text: string, font: keyof typeof FONTS, width: number, size: number) {
+  const list = text.split(" ").map((x) => wide(x, font)), gap = wide(" ", font), per = (width * 0.985) / size;
+  if (list.some((x) => x > per)) return Infinity;
+  let used = 1, at = 0;
+  for (const x of list) { if (at && at + gap + x > per) { used++; at = x; } else at += (at ? gap : 0) + x; }
+  return used;
+}
+/** The height left for a title between the label at the top and the address at the bottom, once the line under it has its place. */
+const roomFor = (sub: string, width: number, extra = 0) => 394 - extra - (sub ? 20 + Math.min(6, rows(sub, "Grotesk", width, 28)) * 28 * 1.34 : 0);
 
 /** A title in the wide display font, or in the narrower one when it's long or one of its words wouldn't fit well. */
-function heading(text: string, long: number, width: number, lines: number, max: number) {
-  const big = fit(text, "Syne", width, lines, max, 24);
-  return text.length <= long && big >= 36 ? { font: "Syne" as const, size: big } : { font: "Grotesk" as const, size: fit(text, "Grotesk", width, text.length > 80 ? lines + 2 : lines, max, 24) };
+function heading(text: string, long: number, width: number, lines: number, max: number, room: number) {
+  const big = fit(text, "Syne", width, lines, max, 24, room);
+  return text.length <= long && big >= 36 ? { font: "Syne" as const, size: big } : { font: "Grotesk" as const, size: fit(text, "Grotesk", width, text.length > 80 ? lines + 2 : lines, max, 24, room) };
 }
 
 // ---------- pictures ----------
@@ -214,7 +220,7 @@ export async function drawHome(s: SiteSettings, host: string, stickers: string[]
 export async function drawSection(s: SiteSettings, host: string, sec: { title: string; subtitle: string; nav_label: string; nav_emoji: string; chat: boolean }, urls: string[]) {
   const l = lookFor(s), files = (await Promise.all(urls.map(load))).filter((b): b is Buffer => !!b);
   const me = sec.chat || !files.length ? await person(sec.chat ? s.connect.face || s.avatarUrl : "", 560, 560) : null;
-  const colW = files.length || me ? 500 : 760, title = words(sec.title), size = fit(title, "Syne", colW, 3, 78, 36), cx = 872, edge = 9, area = { x: 620, y: 48, w: 532, h: H - 96 };
+  const colW = files.length || me ? 500 : 760, title = words(sec.title), sub = cut(words(sec.subtitle), 120), size = fit(title, "Syne", colW, 3, 78, 36, roomFor(sub, colW)), cx = 872, edge = 9, area = { x: 620, y: 48, w: 532, h: H - 96 };
   let prints: ReactNode = null;
   if (files.length && !me) {
     const shapes = await Promise.all(files.map(shape)), boxes = collage(shapes.map((x) => x.w / x.h), area.w, area.h, 20);
@@ -229,7 +235,7 @@ export async function drawSection(s: SiteSettings, host: string, sec: { title: s
     {me ? (me.cutout ? <img src={me.pic.src} width={me.pic.w} height={me.pic.h} style={{ position: "absolute", left: cx - me.pic.w / 2, top: H - me.pic.h }} /> : <Print p={me.pic} edge={12} x={cx - me.pic.w / 2 - 12} y={(H - me.pic.h) / 2 - 12} />) : null}
     {prints}
     {!files.length && !me ? <Sticker e={sec.nav_emoji || "✨"} x={850} y={190} s={250} turn={8} l={l} /> : null}
-    <Column w={colW} l={l} host={host} top={<Chip emoji={sec.nav_emoji} label={words(sec.nav_label)} l={l} />} title={title} font="Syne" size={size} sub={cut(words(sec.subtitle), 120)} />
+    <Column w={colW} l={l} host={host} top={<Chip emoji={sec.nav_emoji} label={words(sec.nav_label)} l={l} />} title={title} font="Syne" size={size} sub={sub} />
   </>);
 }
 
@@ -241,7 +247,7 @@ export async function drawItem(s: SiteSettings, host: string, sec: { nav_label: 
   const title = cut(words(it.title) || words(sec.nav_label), 140), chip = <Chip emoji={sec.nav_emoji} label={words(sec.nav_label)} l={l} />;
   if (b) {
     const f = await shape(b), edge = 12, k = Math.min((630 - edge * 2) / f.w, (534 - edge * 2) / f.h), p = await sized(b, f.w * k, f.h * k);
-    const x = W - 56 - p.w - edge * 2, colW = Math.min(620, x - 66 - 44), t = heading(title, 44, colW, 4, 66);
+    const x = W - 56 - p.w - edge * 2, colW = Math.min(620, x - 66 - 44), sub = cut(words(it.subtitle), title.length > 80 ? 60 : 96), t = heading(title, 44, colW, 4, 66, roomFor(sub, colW));
     // white words on the photo's own colours, darkened: the same on every theme
     const on: Look = { ...l, fg: "#ffffff", sub: "rgba(255,255,255,.86)" };
     return draw(l, <>
@@ -249,14 +255,14 @@ export async function drawItem(s: SiteSettings, host: string, sec: { nav_label: 
       <img src={await soft(b, 0.5)} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }} />
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, background: "linear-gradient(90deg, rgba(8,8,10,.74), rgba(8,8,10,.5) 45%, rgba(8,8,10,.16))" }} />
       <Print p={p} edge={edge} x={x} y={(H - p.h) / 2 - edge} />
-      <Column w={colW} l={on} host={host} top={chip} title={title} font={t.font} size={t.size} sub={cut(words(it.subtitle), title.length > 80 ? 60 : 96)} />
+      <Column w={colW} l={on} host={host} top={chip} title={title} font={t.font} size={t.size} sub={sub} />
     </>);
   }
-  const colW = 780, opts = it.options.map(words).filter(Boolean).slice(0, 4), sub = words(it.subtitle) || (opts.length ? "" : words(it.text)), t = heading(title, 60, colW, 4, 74);
+  const colW = 780, opts = it.options.map(words).filter(Boolean).slice(0, 4), sub = cut(words(it.subtitle) || (opts.length ? "" : words(it.text)), 170), t = heading(title, 60, colW, 4, 74, roomFor(sub, colW, opts.length ? 84 : 0));
   return draw(l, <>
     <Rings x={1010} y={315} l={l} />
     <Sticker e={sec.nav_emoji || "✨"} x={898} y={204} s={222} turn={8} l={l} />
-    <Column w={colW} l={l} host={host} top={chip} title={title} font={t.font} size={t.size} sub={cut(sub, 170)}>
+    <Column w={colW} l={l} host={host} top={chip} title={title} font={t.font} size={t.size} sub={sub}>
       {opts.length ? <div style={{ display: "flex", flexWrap: "wrap", marginTop: 24 }}>{opts.map((o, i) => <div key={i} style={{ display: "flex", border: `3px solid ${l.mint}`, borderRadius: 99, padding: "9px 24px", fontSize: 27, fontWeight: 700, color: l.fg, marginRight: 14, marginBottom: 12 }}>{cut(o, 34)}</div>)}</div> : null}
     </Column>
   </>);
