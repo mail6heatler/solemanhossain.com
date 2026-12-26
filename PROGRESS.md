@@ -12,6 +12,8 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 ## Decisions for the owner
 
 - On 2026-12-26 the owner said to keep everything changed until then, so nothing from before that day is waiting for a keep or undo.
+- **Not needed (2026-12-26):** the one-screen full view (the preview with four looks for an opened card). The owner removed it from the task board; don't bring it up again.
+- **For later (2026-12-26):** photos for Kaptai, Devotakhum, Cox's Bazar, train surfing, the local bus, the metro and Sajek in Adventures. The owner says when.
 - The Résumé button opens a PDF named `customer-wise-remaining-balance---24.1.2026.pdf`, which may not be meant for the public. Pointed out three times; it's the owner's to replace, and the old file's link keeps working until it's deleted.
 - G7 has four photo piles hidden until the owner's photos come (see the 2026-12-22 entry below). Their dates are empty on purpose: the owner fills them in from the dashboard.
 - The lighter version on slow devices (offered 2026-11-07, not answered, so not made): a refresh brings the full version back; the big G marks stay on slow devices, standing still; it waits about 6 seconds of slow scrolling instead of about 3; the dots stay unless the device is slow while they're on screen. See the log entry of that date.
@@ -29,7 +31,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - **Steps:** (1) the base on the real site, visible only to the owner, with an address per place, Back working and old entry links alive; (2) Growth with its dashboard page, first because a hall that gets longer tests adding and removing; (3) the others one at a time, keep or undo each; (4) one switch for everyone, today's site kept to switch back to.
 - **Suggested, not answered:** each place keeps its own colours and the theme only colours the menu, buttons and opened entries. Belts, giant letters and rows belong to the scrolling page and wouldn't show.
 - **Measured in the preview** (this PC, Chrome only): 43 to 59 fps in most moves, 60 at rest; the comic's move 33 the first time and 57 the second; one run of the sky fell to 2 and never repeated. Only the place you're in may run. Not tried on a real phone, Safari or Firefox.
-- **Wrong links seen on the live site while making it:** Connect's Email is still `you@example.com`, its GitHub goes to `https://github.com/`, and EyeHealth AI's link opens the Flappy Bird repository. The owner has been told; they're theirs to give or change.
+- **Wrong links seen on the live site while making it:** Connect's Email is still `you@example.com`, its GitHub goes to `https://github.com/`, EyeHealth AI's link opens the Flappy Bird repository, and ThinkBound's repository answers "not found" to visitors (private or renamed). The owner said they will send the right ones (2026-12-26).
 
 ## Life's stories get their words back (2026-12-26, live, kept 2026-12-26)
 
