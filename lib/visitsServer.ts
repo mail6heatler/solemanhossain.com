@@ -12,8 +12,8 @@ import { linkBrand } from "@/lib/connectLook";
 import { RESERVED_SLUGS, SLUG_RE } from "@/lib/ops";
 import { getSecret, ipOf, telegram, toBin } from "@/lib/opsServer";
 import {
-  NO_DEVICE, readDevice, shortId, sourceOf, srcSay, VLOG_MAX,
-  type VAlike, type VBox, type VCharts, type VChunk, type VDevice, type VFilter, type VFull, type VKind, type VLinks, type VList, type VPlay, type VRow, type VStep, type VVisit,
+  nearTown, NO_DEVICE, readDevice, shortId, sourceOf, srcSay, VLOG_MAX,
+  type VSure, type VAlike, type VBox, type VCharts, type VChunk, type VDevice, type VFilter, type VFull, type VKind, type VLinks, type VList, type VPlay, type VRow, type VStep, type VVisit,
 } from "@/lib/visits";
 
 const ID = /^[a-f0-9]{16,32}$/, VISIT = /^[a-f0-9]{16}$/, PL = /^[a-f0-9]{8}$/, SLUG = /^[\w-]{1,80}$/;
@@ -118,7 +118,7 @@ export async function recordVisit(req: Request): Promise<{ on: boolean; id?: str
        open = CASE WHEN EXCLUDED.open THEN TRUE WHEN visits.pl = EXCLUDED.pl THEN FALSE ELSE visits.open END
      RETURNING (xmax = 0) AS fresh`,
     [visit, vid, id, steps[0]?.at ?? new Date(now).toISOString(), src, at.ip, at.city, at.country, dev, hereIs, pl, open, own ? slug : ""]);
-  if (row?.fresh && cfg.alerts) after(() => tellOwner(vid, !was, cfg, { dev, place: [at.city, at.country].filter(Boolean).join(", "), src }));
+  if (row?.fresh && cfg.alerts) after(async () => { const p = townOf(await truths(), vid, at.ip, at.city); await tellOwner(vid, !was, cfg, { dev, place: [p.city, at.country].filter(Boolean).join(", ") + (p.city && p.sure === "guess" ? " (a guess)" : ""), src }); });
   if (steps.length) {
     const vals: unknown[] = [visit, pl];
     const rows = steps.map((s) => { const i = vals.length; vals.push(s.n, s.k, s.label, s.ref, s.at, s.secs); return `($1,$2,$${i + 1},$${i + 2},$${i + 3},$${i + 4},$${i + 5},$${i + 6})`; });
@@ -160,7 +160,7 @@ export async function savePlace(req: Request): Promise<{ ok: boolean; own?: bool
   const id = (await cookies()).get(VISITOR_COOKIE)?.value ?? "", v = ID.test(id) ? await queryOne("SELECT id, main, me FROM visitors WHERE id=$1", [id]) : null;
   if (!v) return { ok: false };
   if (v.me) return { ok: false, own: true };
-  const spot = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, acc: isFinite(acc) ? Math.min(100_000, Math.max(0, Math.round(acc))) : 0, at: new Date().toISOString() };
+  const spot = { ip: cfg.ip ? ipOf(h).slice(0, 60) : "", lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, acc: isFinite(acc) ? Math.min(100_000, Math.max(0, Math.round(acc))) : 0, at: new Date().toISOString() };
   await query("UPDATE visitors SET loc=$2 WHERE id=$1", [String(v.main || v.id), JSON.stringify(spot)]);
   await noteAct("g", "Shared their exact location");
   return { ok: true };
@@ -237,6 +237,33 @@ const WHERE: Record<VFilter, string> = {
   pc: `NOT me AND device LIKE '%"type":"pc"%'`, loc: "NOT me AND loc <> ''", me: "me",
 };
 
+/**
+ * Where people really are, from the exact spots they shared: the city an address suggests is often wrong in Bangladesh (a provider's lines are
+ * listed under another town; the owner's own, in Dhaka, said Jessore). A shared spot names its visitor's town for a month, or for as long as
+ * their address stays the same, and for that month the town of anyone else on that very address (addresses are handed on to other people).
+ */
+type Truth = { who: Map<string, { town: string; ip: string; at: number }>; ip: Map<string, string> };
+const SPOT_MS = 30 * 86400_000;
+async function truths(): Promise<Truth> {
+  const t: Truth = { who: new Map(), ip: new Map() }, cfg = (await getSettings()).ops.vlog;
+  if (!cfg.loc) return t;
+  const rows = (await query("SELECT id, ip, country, loc FROM visitors WHERE loc <> ''")).flatMap((r) => {
+    try {
+      const l = JSON.parse(String(r.loc)) as { lat: number; lng: number; at: string; ip?: string };
+      const town = !r.country || r.country === "Bangladesh" ? nearTown(l.lat, l.lng) : "";
+      return town ? [{ id: String(r.id), town, ip: String(l.ip ?? r.ip), at: new Date(l.at).getTime() }] : [];
+    } catch { return []; }
+  }).sort((a, b) => a.at - b.at);
+  for (const r of rows) { t.who.set(r.id, r); if (r.ip && Date.now() - r.at < SPOT_MS) t.ip.set(r.ip, r.town); }
+  return t;
+}
+function townOf(t: Truth, vid: string, ip: string, guess: string): { city: string; sure: VSure } {
+  const own = t.who.get(vid);
+  if (own && (own.ip === ip || Date.now() - own.at < SPOT_MS)) return { city: own.town, sure: "shared" };
+  const same = ip ? t.ip.get(ip) : undefined;
+  return same ? { city: same, sure: "likely" } : { city: guess, sure: "guess" };
+}
+
 type Places = Map<string, { label: string; icon: string }>;
 async function places(): Promise<Places> {
   const m: Places = new Map([["hero", { label: "Hero", icon: "home" }]]);
@@ -245,9 +272,9 @@ async function places(): Promise<Places> {
 }
 const hereOf = (s: string, m: Places) => (s.startsWith("s:") ? m.get(s.slice(2))?.label ?? s.slice(2) : s.startsWith("o:") ? `“${s.slice(2)}”` : "");
 const deviceOf = (s: unknown): VDevice => { try { return { ...NO_DEVICE, ...(JSON.parse(String(s || "{}")) as Partial<VDevice>) }; } catch { return NO_DEVICE; } };
-function toRow(r: Row, m: Places): VRow {
+function toRow(r: Row, m: Places, t: Truth): VRow {
   return {
-    id: String(r.id), name: String(r.name || r.auto_name || ""), star: !!r.star, me: !!r.me, device: deviceOf(r.device), city: String(r.city), country: String(r.country), ip: String(r.ip),
+    id: String(r.id), name: String(r.name || r.auto_name || ""), star: !!r.star, me: !!r.me, device: deviceOf(r.device), ...townOf(t, String(r.id), String(r.ip), String(r.city)), country: String(r.country), ip: String(r.ip),
     n: Number(r.n), secs: Number(r.secs), first: iso(r.first_at), last: iso(r.last_at), now: !!r.now, here: hereOf(String(r.here), m), src: String(r.src),
     r: Number(r.r), c: Number(r.c), d: Number(r.d), loc: !!r.loc, rep: !!r.rep,
   };
@@ -255,22 +282,26 @@ function toRow(r: Row, m: Places): VRow {
 
 /** the box on the Overview: who's here now and the latest five */
 export async function visitorBox(): Promise<VBox> {
-  const [m, rows, sum] = await Promise.all([
-    places(), query(`SELECT * FROM (${LIST}) t WHERE NOT me ORDER BY now DESC, last_at DESC LIMIT 5`),
+  const [t, m, rows, sum] = await Promise.all([
+    truths(), places(), query(`SELECT * FROM (${LIST}) t WHERE NOT me ORDER BY now DESC, last_at DESC LIMIT 5`),
     queryOne(`SELECT (SELECT COUNT(DISTINCT z.vid) FROM visits z JOIN visitors v ON v.id = z.vid WHERE NOT v.me AND z.open AND z.last_at > NOW() - INTERVAL '50 seconds')::int AS now, (SELECT COUNT(*) FROM visitors WHERE main = '' AND NOT me)::int AS total`),
   ]);
-  return { now: Number(sum?.now ?? 0), total: Number(sum?.total ?? 0), rows: rows.map((r) => toRow(r, m)) };
+  return { now: Number(sum?.now ?? 0), total: Number(sum?.total ?? 0), rows: rows.map((r) => toRow(r, m, t)) };
 }
 
 export async function listVisitors(opt: { q?: string; f?: VFilter; limit?: number }): Promise<VList> {
   const f = WHERE[opt.f ?? "all"] ? (opt.f ?? "all") : "all", limit = Math.min(5000, Math.max(10, Math.round(opt.limit ?? 50)));
-  const q = one(opt.q, 80).replace(/^#/, ""), args: unknown[] = [];
+  const q = one(opt.q, 80).replace(/^#/, ""), args: unknown[] = [], t = await truths();
   let find = "";
   if (q) {
     args.push(`%${q.replace(/[\\%_]/g, "\\$&")}%`, `${q.toLowerCase().replace(/[^a-f0-9]/g, "") === q.toLowerCase() ? q.toLowerCase() : "-"}%`);
     find = ` AND ((name || ' ' || auto_name || ' ' || note || ' ' || device || ' ' || ip || ' ' || city || ' ' || country) ILIKE $1 OR id LIKE $2
       OR EXISTS (SELECT 1 FROM visits z WHERE z.vid = t.id AND (z.src || ' ' || z.ip || ' ' || z.city || ' ' || z.country || ' ' || z.dev) ILIKE $1)
       OR EXISTS (SELECT 1 FROM visits z JOIN visit_steps s ON s.visit = z.id WHERE z.vid = t.id AND s.label ILIKE $1))`;
+    // the towns known better than the address says are found by their real name too
+    const has = (s: string) => s.toLowerCase().includes(q.toLowerCase()), ids = [...t.who].filter(([, w]) => has(w.town)).map(([id]) => id), ips = [...t.ip].filter(([, town]) => has(town)).map(([ip]) => ip);
+    const extra = [ids.length ? `id IN (${marks(ids.length, 2)})` : "", ips.length ? `ip IN (${marks(ips.length, 2 + ids.length)})` : ""].filter(Boolean);
+    if (extra.length) { args.push(...ids, ...ips); find = ` AND (${find.slice(5)} OR ${extra.join(" OR ")})`; }
   }
   const [m, rows, sum] = await Promise.all([
     places(),
@@ -278,7 +309,7 @@ export async function listVisitors(opt: { q?: string; f?: VFilter; limit?: numbe
     queryOne(`SELECT ${Object.entries(WHERE).map(([k, w]) => `COUNT(*) FILTER (WHERE ${w})::int AS "${k}"`).join(", ")}, COUNT(*) FILTER (WHERE ${WHERE[f]}${find})::int AS found FROM (${LIST}) t`, args),
   ]);
   const counts = Object.fromEntries(Object.keys(WHERE).map((k) => [k, Number(sum?.[k] ?? 0)])) as Record<VFilter, number>;
-  return { rows: rows.map((r) => toRow(r, m)), total: Number(sum?.found ?? 0), now: counts.now, counts };
+  return { rows: rows.map((r) => toRow(r, m, t)), total: Number(sum?.found ?? 0), now: counts.now, counts };
 }
 
 export async function oneVisitor(id: string, limit = 30): Promise<VFull | null> {
@@ -286,8 +317,8 @@ export async function oneVisitor(id: string, limit = 30): Promise<VFull | null> 
   const main = await queryOne("SELECT COALESCE(NULLIF(main, ''), id) AS id FROM visitors WHERE id=$1", [id]);
   if (!main) return null;
   const vid = String(main.id), take = Math.min(400, Math.max(5, Math.round(limit)));
-  const [m, r, visits, joined] = await Promise.all([
-    places(), queryOne(`SELECT * FROM (${LIST}) t WHERE id=$1`, [vid]),
+  const [t, m, r, visits, joined] = await Promise.all([
+    truths(), places(), queryOne(`SELECT * FROM (${LIST}) t WHERE id=$1`, [vid]),
     query(`SELECT z.*, (${HERE}) AS now, EXISTS (SELECT 1 FROM visit_replays p WHERE p.visit = z.id) AS rep FROM visits z WHERE vid=$1 ORDER BY started_at DESC LIMIT ${take}`, [vid]),
     query("SELECT id, device FROM visitors WHERE main=$1 ORDER BY first_at", [vid]),
   ]);
@@ -300,7 +331,7 @@ export async function oneVisitor(id: string, limit = 30): Promise<VFull | null> 
   const ICON: Record<string, string> = { o: "cards", r: "heart", c: "message", h: "share", d: "file-text", l: "link", g: "map-pin" };
   let spot: VFull["spot"] = null;
   try { const l = JSON.parse(String(r.loc || "null")) as VFull["spot"]; if (l && typeof l.lat === "number") spot = l; } catch { /* */ }
-  const base = toRow(r, m);
+  const base = toRow(r, m, t);
   return {
     ...base, note: String(r.note ?? ""), ownName: String(r.name ?? ""), typedName: String(r.auto_name ?? ""), spot,
     joined: joined.map((j) => { const d = deviceOf(j.device); return { id: String(j.id), label: [d.model, d.br].filter(Boolean).join(", ") || shortId(String(j.id)) }; }),
@@ -317,8 +348,10 @@ export async function oneVisitor(id: string, limit = 30): Promise<VFull | null> 
           label: kind === "s" ? at?.label ?? ref : kind === "o" ? `Opened “${s.label}”` : String(s.label), icon: kind === "s" ? at?.icon ?? "layout-list" : ICON[kind] ?? "point",
         });
       }
+      // a visit keeps what its own address suggests, unless a shared spot says better about that address
+      const own = t.who.get(vid), mine = !!own?.ip && own.ip === z.ip, real = mine ? own.town : t.ip.get(String(z.ip)), sure: VSure = !real ? "guess" : mine ? "shared" : "likely";
       return {
-        id: String(z.id), at: iso(z.started_at), secs: Number(z.secs), src: String(z.src), ip: String(z.ip), place: [z.city, z.country].filter(Boolean).join(", "), dev: String(z.dev), now: !!z.now, rep: !!z.rep,
+        id: String(z.id), at: iso(z.started_at), secs: Number(z.secs), src: String(z.src), ip: String(z.ip), place: [real ?? z.city, z.country].filter(Boolean).join(", "), sure, dev: String(z.dev), now: !!z.now, rep: !!z.rep,
         steps: out.map(({ ref: _ref, ...s }) => s),
       };
     }),
@@ -356,10 +389,10 @@ export async function visitCharts(days: number): Promise<VCharts> {
   // an opened entry counts for the section it belongs to
   const SEC = `SELECT s.visit, CASE WHEN s.kind = 's' THEN s.ref ELSE COALESCE(c.slug, '') END AS slug, s.secs, s.at, s.n, z.open AND z.last_at > NOW() - INTERVAL '50 seconds' AS here
     FROM visit_steps s JOIN visits z ON z.id = s.visit JOIN visitors v ON v.id = z.vid LEFT JOIN items i ON s.kind = 'o' AND i.id::text = s.ref LEFT JOIN sections c ON c.id = i.section_id WHERE s.kind IN ('s','o') AND NOT v.me${back}`;
-  const [m, sum, when, from, devices, places_, clicks, time, left] = await Promise.all([
-    places(), queryOne(`SELECT COUNT(*)::int AS n, COUNT(DISTINCT z.vid)::int AS p, COALESCE(AVG(z.secs), 0)::real AS stay ${FROM}`),
+  const [t, m, sum, when, from, devices, places_, clicks, time, left] = await Promise.all([
+    truths(), places(), queryOne(`SELECT COUNT(*)::int AS n, COUNT(DISTINCT z.vid)::int AS p, COALESCE(AVG(z.secs), 0)::real AS stay ${FROM}`),
     query(`SELECT EXTRACT(DOW FROM t)::int AS d, EXTRACT(HOUR FROM t)::int AS h, COUNT(*)::int AS n FROM (SELECT z.started_at AT TIME ZONE $1::text AS t ${FROM}) x GROUP BY 1, 2`, [zone]),
-    query(top("z.src")), query(top("SPLIT_PART(z.dev, ', ', 1)")), query(top("COALESCE(NULLIF(z.city, ''), z.country)")),
+    query(top("z.src")), query(top("SPLIT_PART(z.dev, ', ', 1)")), query(`SELECT COALESCE(NULLIF(z.city, ''), z.country) AS name, z.ip, COUNT(*)::int AS n ${FROM} GROUP BY 1, 2 ORDER BY n DESC LIMIT 3000`),
     query(`SELECT s.label AS name, COUNT(*)::int AS n FROM visit_steps s JOIN visits z ON z.id = s.visit JOIN visitors v ON v.id = z.vid WHERE s.kind IN ('d','l') AND NOT v.me${back} GROUP BY 1 ORDER BY n DESC, name LIMIT 9`),
     query(`SELECT slug, SUM(secs)::real AS secs, COUNT(DISTINCT visit)::int AS n FROM (${SEC}) x GROUP BY slug`),
     query(`SELECT slug, COUNT(*)::int AS n FROM (SELECT DISTINCT ON (visit) visit, slug, here FROM (${SEC}) x ORDER BY visit, at DESC, n DESC) y WHERE NOT here GROUP BY slug`),
@@ -368,11 +401,13 @@ export async function visitCharts(days: number): Promise<VCharts> {
   for (const r of when) { hours[Number(r.h)] += Number(r.n); week[Number(r.d)] += Number(r.n); }
   const bars = (rows: Row[]) => rows.map((r) => ({ name: String(r.name), n: Number(r.n) })).filter((r) => r.name).slice(0, 8);
   const gone = new Map(left.map((r) => [String(r.slug), Number(r.n)])), spent = new Map(time.map((r) => [String(r.slug), { secs: Number(r.secs), n: Number(r.n) }]));
+  const at = new Map<string, number>();
+  for (const r of places_) { const name = t.ip.get(String(r.ip)) ?? String(r.name); if (name) at.set(name, (at.get(name) ?? 0) + Number(r.n)); }
   return {
     visits: Number(sum?.n ?? 0), people: Number(sum?.p ?? 0), stay: Number(sum?.stay ?? 0), ended: [...gone.values()].reduce((a, b) => a + b, 0), hours, days: week,
     // in the order they come on the site
     sections: [...m].filter(([slug]) => spent.has(slug)).map(([slug, x]) => { const t = spent.get(slug)!; return { name: x.label, avg: t.secs / Math.max(1, t.n), n: t.n, left: gone.get(slug) ?? 0 }; }),
-    from: bars(from), devices: bars(devices), places: bars(places_), clicks: bars(clicks),
+    from: bars(from), devices: bars(devices), places: [...at].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n).slice(0, 8), clicks: bars(clicks),
   };
 }
 
@@ -426,14 +461,14 @@ const redate = (ids: string[]) => query(`UPDATE visitors v SET first_at = COALES
 export async function alikeVisitors(id: string, q: string): Promise<VAlike[]> {
   const v = ID.test(id) ? await queryOne("SELECT * FROM visitors WHERE id=$1", [id]) : null;
   if (!v) return [];
-  const cfg = (await getSettings()).ops.vlog, d = deviceOf(v.device), find = one(q, 60).replace(/^#/, "").replace(/[\\%_]/g, "\\$&");
+  const cfg = (await getSettings()).ops.vlog, t = await truths(), town = (r: Row) => townOf(t, String(r.id), String(r.ip), String(r.city)).city, d = deviceOf(v.device), find = one(q, 60).replace(/^#/, "").replace(/[\\%_]/g, "\\$&");
   const rows = await query(`SELECT * FROM visitors WHERE main = '' AND NOT me AND id <> $1 AND ($2 = '' OR (name || ' ' || auto_name || ' ' || device || ' ' || city || ' ' || country || ' ' || ip) ILIKE '%' || $2 || '%' OR id LIKE LOWER($2) || '%') ORDER BY last_at DESC LIMIT 400`, [id, find]);
   const score = (r: Row) => {
-    const o = deviceOf(r.device), net = cfg.ip && !!v.ip && r.ip === v.ip, model = cfg.device && !!d.model && (d.code ? o.code === d.code : o.model === d.model && o.scr === d.scr), city = cfg.ip && !!v.city && r.city === v.city;
+    const o = deviceOf(r.device), net = cfg.ip && !!v.ip && r.ip === v.ip, model = cfg.device && !!d.model && (d.code ? o.code === d.code : o.model === d.model && o.scr === d.scr), city = cfg.ip && !!town(v) && town(r) === town(v);
     return { n: (net ? 4 : 0) + (model ? 2 : 0) + (city ? 1 : 0), same: net && model ? "Same internet and device" : net ? "Same internet connection" : model ? `Same kind of ${d.type === "pc" ? "computer" : "phone"}` : city ? "Same city" : "" };
   };
   return rows.map((r) => ({ r, s: score(r) })).sort((a, b) => b.s.n - a.s.n).slice(0, 30)
-    .map(({ r, s }) => ({ id: String(r.id), name: String(r.name || r.auto_name || ""), device: deviceOf(r.device), city: String(r.city), country: String(r.country), last: iso(r.last_at), same: s.same }));
+    .map(({ r, s }) => ({ id: String(r.id), name: String(r.name || r.auto_name || ""), device: deviceOf(r.device), city: town(r), country: String(r.country), last: iso(r.last_at), same: s.same }));
 }
 /** `other` becomes part of `id`: its visits move over, and its name, star, note and location fill in what's missing. Its own row stays as it was, for Separate. */
 export async function joinVisitors(id: string, other: string): Promise<boolean> {

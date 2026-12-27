@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
-import type { VlogSettings, VRow } from "@/lib/visits";
-import { clockIn, dayIn, whoIs } from "@/lib/visits";
+import type { VlogSettings, VRow, VSure } from "@/lib/visits";
+import { clockIn, dayIn, placeOf, whoIs } from "@/lib/visits";
 
 // what every page of the visitor log's full view shares (VisitorLog.tsx)
 export type AskFor = { h: string; p: string; yes: string; run: () => void | Promise<void> };
@@ -16,6 +16,15 @@ export const Name = ({ v, cfg }: { v: { id: string; name: string; star?: boolean
 export const Day = ({ at, tz, mid }: { at: string; tz: string; mid?: boolean }) => <span suppressHydrationWarning>{mid ? dayIn(at, tz).replace(/^(T|Y)(?=oday|esterday)/, (c) => c.toLowerCase()) : dayIn(at, tz)}</span>;
 export const Clock = ({ at, tz }: { at: string; tz: string }) => <span suppressHydrationWarning>{clockIn(at, tz)}</span>;
 export const HereNow = ({ v }: { v: VRow }) => <><b className="vlg-now"><i className="vlg-dot" />Here now</b><small>{v.here ? `in ${v.here}` : " "}</small></>;
+const SURE: Record<VSure, [string, string]> = {
+  shared: ["exact", "From the exact spot they shared"], likely: ["likely", "Someone on the same internet connection shared their exact spot here"],
+  guess: ["a guess", "What the internet connection suggests. In Bangladesh it's often another town"],
+};
+/** the town, how well it's known, and the address */
+export const Town = ({ v }: { v: VRow }) => {
+  const at = placeOf(v);
+  return <><b title={at ? SURE[v.sure][1] : undefined}>{at && v.sure === "shared" && <I n="map-pin" />}{at || "Place unknown"}</b><small>{[at && SURE[v.sure][0], v.ip || "no IP kept"].filter(Boolean).join(" · ")}</small></>;
+};
 /** where a deleted thing goes, for the question asked first */
 export const binNote = (days: number) => (days ? ` You can undo it right after, and it waits in the Recycle bin for ${days} days.` : " The Recycle bin is off, so it can't be brought back.");
 

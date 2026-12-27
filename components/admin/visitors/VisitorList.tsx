@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { vlDelete, vlList, vlStar } from "@/app/visitorActions";
-import { clockIn, dayIn, dur, placeOf, shortId, srcCap, whoIs, type VFilter, type VList, type VlogSettings, type VRow } from "@/lib/visits";
-import { binNote, Clock, Day, HereNow, I, Name, useEvery, type Cx } from "./parts";
+import { clockIn, dayIn, dur, shortId, srcCap, whoIs, type VFilter, type VList, type VlogSettings, type VRow } from "@/lib/visits";
+import { binNote, Clock, Day, HereNow, I, Name, Town, useEvery, type Cx } from "./parts";
 
 type Col = "dev" | "ip" | "last" | "time" | "did" | "first" | "from";
 const COLS: [Col, string][] = [["dev", "Device"], ["ip", "Place and IP"], ["last", "Last visit"], ["time", "Time spent"], ["did", "What they did"], ["first", "First seen"], ["from", "Came from"]];
@@ -45,7 +45,7 @@ export default function VisitorList({ cx, on }: { cx: Cx; on: boolean }) {
   const shown = COLS.filter(([c]) => cols[c] && allowed(c, cfg)), rows = data?.rows ?? [];
   const cell: Record<Col, (v: VRow) => React.ReactNode> = {
     dev: (v) => <><b>{v.device.model || "Unknown device"}</b><small>{[v.device.os, v.device.br].filter(Boolean).join(", ")}</small></>,
-    ip: (v) => <><b>{placeOf(v) || "Place unknown"}</b><small>{v.ip || "no IP kept"}</small></>,
+    ip: (v) => <Town v={v} />,
     last: (v) => (v.now ? <HereNow v={v} /> : <><b><Day at={v.last} tz={tz} /></b><small><Clock at={v.last} tz={tz} /></small></>),
     time: (v) => <><b>{dur(v.secs)}</b><small>{v.n} visit{v.n === 1 ? "" : "s"}</small></>,
     did: (v) => <Did v={v} cfg={cfg} />,
@@ -71,7 +71,7 @@ export default function VisitorList({ cx, on }: { cx: Cx; on: boolean }) {
       const all = (await vlList({ q, f, limit: 5000 })).rows, cs = shown.filter(([c]) => c !== "did");
       const when = (t: string) => `${dayIn(t, tz)} ${clockIn(t, tz)}`;
       const val: Record<string, (v: VRow) => string> = {
-        dev: (v) => [v.device.model, v.device.code && `(${v.device.code})`, v.device.os, v.device.br].filter(Boolean).join(" "), ip: (v) => [v.city, v.country, v.ip].filter(Boolean).join(", "),
+        dev: (v) => [v.device.model, v.device.code && `(${v.device.code})`, v.device.os, v.device.br].filter(Boolean).join(" "), ip: (v) => [v.city && v.sure === "guess" ? `${v.city} (a guess)` : v.city, v.country, v.ip].filter(Boolean).join(", "),
         last: (v) => when(v.last), time: (v) => dur(v.secs), first: (v) => when(v.first), from: (v) => v.src,
       };
       const head = ["Visitor", "ID", ...cs.map((c) => c[1]), "Visits", "Reactions", "Comments and messages"];

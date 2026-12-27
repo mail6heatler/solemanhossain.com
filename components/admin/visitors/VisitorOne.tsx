@@ -53,7 +53,7 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
   const d = v.device;
   const facts: [string, React.ReactNode][] = [
     ...(cfg.device ? ([["Device", `${d.model || "Unknown"}${d.code ? ` (${d.code})` : ""}`], ["System", d.os || "Unknown"], ["Browser", d.br || "Unknown"], ["Screen", d.scr || "Unknown"], ["Language", d.lang || "Unknown"]] as [string, string][]) : []),
-    ...(cfg.ip ? ([["Place", [v.city, v.country].filter(Boolean).join(", ") || "Unknown"], ["IP address", v.ip || "Not kept"]] as [string, string][]) : []),
+    ...(cfg.ip ? ([["Place", v.city || v.country ? `${[v.city, v.country].filter(Boolean).join(", ")} ${v.sure === "shared" ? "(exact, they shared it)" : v.sure === "likely" ? "(likely, from someone on the same internet)" : "(a guess from their internet)"}` : "Unknown"], ["IP address", v.ip || "Not kept"]] as [string, string][]) : []),
     ["First seen", <><Day at={v.first} tz={tz} />, <Clock at={v.first} tz={tz} /></>], ["Visits", v.n], ["Time in total", dur(v.secs)], ["Full ID", v.id],
   ];
   const text = note ?? v.note;
@@ -103,7 +103,7 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
         <div key={z.id} className="c vlg-visit">
           <div className="vlg-vh">
             <div><h4><span><Day at={z.at} tz={tz} />, <Clock at={z.at} tz={tz} /></span>{z.now && <span className="vlg-pill on"><i className="vlg-dot" />Now</span>}</h4>
-              <small>stayed {dur(z.secs)} · came from {srcSay(z.src)}{cfg.device && z.dev && z.dev !== [d.model, d.br].filter(Boolean).join(", ") ? ` · on ${z.dev}` : ""}{cfg.ip && z.ip && z.ip !== v.ip ? ` · ${[z.place, z.ip].filter(Boolean).join(", ")}` : ""}</small></div>
+              <small>stayed {dur(z.secs)} · came from {srcSay(z.src)}{cfg.device && z.dev && z.dev !== [d.model, d.br].filter(Boolean).join(", ") ? ` · on ${z.dev}` : ""}{cfg.ip && z.ip && z.ip !== v.ip ? ` · ${[z.place && z.sure === "guess" ? `${z.place} (a guess)` : z.place, z.ip].filter(Boolean).join(", ")}` : ""}</small></div>
             {cfg.replay && z.rep && <button type="button" className="b-mint b-sm" onClick={() => setFilm(z.id)}><I n="player-play" />Watch</button>}
             <button type="button" className="b-danger b-sm" aria-label="Delete this visit" title="Delete this visit" onClick={() => remove(z)}><I n="trash" /></button>
           </div>

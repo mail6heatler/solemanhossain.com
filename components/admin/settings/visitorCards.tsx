@@ -6,7 +6,7 @@ import { Card, Sw, Txt, useOps } from "./kit";
 type Flag = { [K in keyof VlogSettings]: VlogSettings[K] extends boolean ? K : never }[keyof VlogSettings];
 /** one box per feature (the owner's rule), each with its own switch: what it is, and what stays when it's off */
 const BOXES: { k: Flag; icon: string; title: string; text: string; off?: string }[] = [
-  { k: "ip", icon: "world", title: "IP and place", text: "The full IP address, and the rough city it comes from. The city is a guess from the internet connection, so it can be a nearby one." },
+  { k: "ip", icon: "world", title: "IP and place", text: "The full IP address, and the rough city it comes from. The city is a guess from the internet connection, and in Bangladesh it's often another town. When someone shares their exact spot, their real town takes its place." },
   { k: "device", icon: "device-mobile", title: "Device details", text: "Phone model, system, browser, screen size and language. Android phones tell their model in Chrome. iPhones only say “iPhone”, except inside Facebook and Messenger." },
   { k: "replay", icon: "player-play", title: "Light replay", text: "Watch a visit again: the pointer, scrolling and taps, played over your real site. It never records anything they type." },
   { k: "names", icon: "star", title: "Names, stars and notes", text: "Label any visitor. A name they type while reacting, commenting or chatting fills in by itself." },

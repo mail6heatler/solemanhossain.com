@@ -34,9 +34,11 @@ export const NO_DEVICE: VDevice = { type: "", model: "", code: "", os: "", br: "
 /** s a section, o an entry opened, r a reaction or vote, c something written, h shared, d the résumé, l a link, g the exact location */
 export type VKind = "s" | "o" | "r" | "c" | "h" | "d" | "l" | "g";
 export type VStep = { kind: VKind; label: string; icon: string; at: string; secs: number; /** its section, for the time per section */ sec: string };
-export type VVisit = { id: string; at: string; secs: number; src: string; ip: string; place: string; dev: string; now: boolean; rep: boolean; steps: VStep[] };
+export type VVisit = { id: string; at: string; secs: number; src: string; ip: string; place: string; sure: VSure; dev: string; now: boolean; rep: boolean; steps: VStep[] };
+/** how the place is known: they shared their exact spot, someone on the same internet connection did, or it's only what the connection suggests */
+export type VSure = "shared" | "likely" | "guess";
 export type VRow = {
-  id: string; name: string; star: boolean; me: boolean; device: VDevice; city: string; country: string; ip: string;
+  id: string; name: string; star: boolean; me: boolean; device: VDevice; city: string; country: string; ip: string; sure: VSure;
   n: number; secs: number; first: string; last: string; now: boolean; here: string; src: string;
   r: number; c: number; d: number; loc: boolean; rep: boolean;
 };
@@ -184,6 +186,32 @@ export function browserOf(ua: string) {
   if (/Chrome\/|CriOS/.test(ua)) return "Chrome";
   if (/Safari\//.test(ua)) return "Safari";
   return "Another browser";
+}
+
+// ---------- which town a shared location is in ----------
+/** Bangladesh's towns, each with a point or a few (a big city has its edges too): the nearest one names a shared location, with nobody else asked */
+const TOWNS: [string, ...number[]][] = [
+  ["Dhaka", 23.75, 90.39, 23.865, 90.4, 23.71, 90.43, 23.81, 90.36], ["Savar", 23.858, 90.267], ["Gazipur", 23.999, 90.42, 23.905, 90.405], ["Narayanganj", 23.62, 90.5],
+  ["Narsingdi", 23.92, 90.72], ["Munshiganj", 23.545, 90.53], ["Manikganj", 23.865, 90.005], ["Tangail", 24.25, 89.92], ["Kishoreganj", 24.445, 90.78], ["Faridpur", 23.605, 89.84],
+  ["Rajbari", 23.757, 89.645], ["Gopalganj", 23.005, 89.83], ["Madaripur", 23.165, 90.19], ["Shariatpur", 23.21, 90.35], ["Mymensingh", 24.755, 90.405], ["Jamalpur", 24.92, 89.945],
+  ["Sherpur", 25.02, 90.015], ["Netrokona", 24.88, 90.73], ["Chattogram", 22.345, 91.82, 22.24, 91.8], ["Cox's Bazar", 21.44, 91.98], ["Teknaf", 20.865, 92.3], ["Cumilla", 23.46, 91.185],
+  ["Feni", 23.015, 91.397], ["Noakhali", 22.83, 91.1], ["Lakshmipur", 22.945, 90.83], ["Chandpur", 23.23, 90.655], ["Brahmanbaria", 23.96, 91.11], ["Rangamati", 22.65, 92.175],
+  ["Kaptai", 22.5, 92.22], ["Bandarban", 22.195, 92.22], ["Khagrachhari", 23.11, 91.985], ["Sajek", 23.38, 92.29], ["Sylhet", 24.895, 91.87], ["Moulvibazar", 24.48, 91.775],
+  ["Sreemangal", 24.31, 91.73], ["Habiganj", 24.375, 91.415], ["Sunamganj", 25.065, 91.395], ["Rajshahi", 24.37, 88.6], ["Natore", 24.42, 88.985], ["Naogaon", 24.805, 88.94],
+  ["Chapainawabganj", 24.595, 88.275], ["Pabna", 24.005, 89.245], ["Sirajganj", 24.455, 89.705], ["Bogura", 24.85, 89.37], ["Joypurhat", 25.1, 89.025], ["Rangpur", 25.745, 89.25],
+  ["Dinajpur", 25.63, 88.635], ["Thakurgaon", 26.03, 88.465], ["Panchagarh", 26.335, 88.555], ["Nilphamari", 25.93, 88.855], ["Lalmonirhat", 25.915, 89.45], ["Kurigram", 25.805, 89.635],
+  ["Gaibandha", 25.33, 89.54], ["Khulna", 22.815, 89.565], ["Jessore", 23.165, 89.21], ["Satkhira", 22.715, 89.07], ["Bagerhat", 22.655, 89.785], ["Narail", 23.165, 89.5],
+  ["Magura", 23.485, 89.42], ["Jhenaidah", 23.545, 89.175], ["Kushtia", 23.9, 89.12], ["Chuadanga", 23.64, 88.85], ["Meherpur", 23.765, 88.635], ["Barishal", 22.7, 90.37],
+  ["Patuakhali", 22.355, 90.33], ["Kuakata", 21.82, 90.12], ["Bhola", 22.685, 90.645], ["Pirojpur", 22.58, 89.975], ["Jhalokathi", 22.64, 90.2], ["Barguna", 22.155, 90.12],
+];
+/** the nearest town within 45 km, or "" (at sea, or abroad) */
+export function nearTown(lat: number, lng: number) {
+  let best = 45, name = "";
+  for (const [n, ...p] of TOWNS) for (let i = 0; i < p.length; i += 2) {
+    const km = Math.hypot((lat - p[i]) * 111, (lng - p[i + 1]) * 111 * Math.cos((lat * Math.PI) / 180));
+    if (km < best) { best = km; name = n; }
+  }
+  return name;
 }
 
 // ---------- where they came from ----------

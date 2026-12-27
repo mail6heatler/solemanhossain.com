@@ -33,14 +33,15 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - **Measured in the preview** (this PC, Chrome only): 43 to 59 fps in most moves, 60 at rest; the comic's move 33 the first time and 57 the second; one run of the sky fell to 2 and never repeated. Only the place you're in may run. Not tried on a real phone, Safari or Firefox.
 - **Links (2026-12-26):** the owner sent them. Live through the one-time steps 'owner-links' (Connect's Email and GitHub, so the footer and the receipt too) and 'eyehealth-link' (EyeHealth AI's own repository), each only replacing the old wrong address. ThinkBound's repository was private; the owner made it public the same day, so its link works. **Résumé:** see Decisions for the owner.
 
-## Visitor log (2026-12-27, live in three steps)
+## Visitor log (2026-12-27, live in three steps, kept 2026-12-27)
 
 - The owner: "can we add another system that can record which visitor of website spent how much time with the time stamp and thier ip/phone model like their unique id to track". They chose from a clickable preview (https://claude.ai/artifact/BHkJe3r929i6RTLCJxd3Jo), as a box on the Overview that opens to the whole screen, not a section in the menu, with a settings box and switch per feature. No opt-out for visitors, a note in the footer, and only they can delete.
 - **Step 1:** the box, the list (search, filters, columns, spreadsheet), a page per visitor with every visit step by step, names, stars, notes, This is me, deleting with Undo, the settings boxes, the footer note.
 - **Step 2:** charts (time per section and where people leave, hours, days, devices, places, sources, pressed links), personal links, Telegram alerts, merging the same person's two devices.
 - **Step 3:** watching a visit again over the real site, and the footer's button for sharing an exact location. How it works: "The visitor log" in `CLAUDE.md`.
 - **Checked** on a local build with pretend visitors (a phone and a computer): recording, seconds, sources, link presses, merging and separating, delete and Undo, the replay, the location button, phone size. Not tried: a real phone, Safari, Firefox, and a real Telegram message.
-- **Known limits, told to the owner:** the city comes from the internet connection, so it can be a nearby one. iPhones only say "iPhone". Someone in a private window or who clears their browser is a new visitor. Many people on one mobile network can share an IP address.
+- **Kept, with one fix:** "the place column is not right its showing jessore while i am at dhaka", though the shared map point was right. The host's list of internet addresses has their line under Jessore. The town now comes from the shared spot when there is one, and every place says exact, likely or a guess. A free second list (DB-IP City Lite, CC BY 4.0, needs a credit) said Dhaka for the same connection: one sample, offered to the owner, not built.
+- **Known limits, told to the owner:** without a shared spot, the city comes from the internet connection, so it can be the wrong one. iPhones only say "iPhone". Someone in a private window or who clears their browser is a new visitor. Many people on one mobile network can share an IP address.
 - Undo: git tag `before-visitor-log`, or any one step by reverting its commit.
 
 ## The hanging banner falls by itself again (2026-12-26, live, kept 2026-12-26)
