@@ -63,7 +63,7 @@ export default function VisitorList({ cx, on }: { cx: Cx; on: boolean }) {
     const n = what === "all" ? 0 : what.ids.length;
     ask({
       h: what === "all" ? "Delete the whole visitor log?" : `Delete ${n} visitor${n === 1 ? "" : "s"}?`,
-      p: (what === "all" ? "Every visitor, visit, note, location and replay. Recording carries on from now." : "All their visits, notes and replays go with them.") + binNote(cx.bin),
+      p: (what === "all" ? "Every visitor, visit, note, location and replay. Recording carries on from now." : "All their visits, notes and replays go with them.") + (rows.some((v) => v.ag) ? " Whoever comes back goes through the Terms box again." : "") + binNote(cx.bin),
       yes: what === "all" ? "Yes, delete everything" : "Yes, delete",
       tick: rows.some((v) => v.ag && (what === "all" || what.ids.includes(v.id))) ? "Also delete the agreements they gave. Without them you have no proof they agreed." : undefined,
       run: async (papers) => { const r = await vlDelete(what, papers).catch(() => ({ ok: false as const, error: "That didn't work. Check your connection and try again." })); if (r.ok) { setSel([]); say(what === "all" ? "The log is empty" : "Deleted", r.bin); bump(); } else say(r.error); },

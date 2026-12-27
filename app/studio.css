@@ -747,6 +747,7 @@ label .ops-sv { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(
 .tst-kind { flex: none; min-width: 52px; min-height: 30px; padding: 0 9px; border: 1px solid var(--card-border); border-radius: 99px; background: var(--card-bg); color: var(--text-muted); font: 600 12.5px "Space Grotesk", sans-serif; cursor: pointer; } .tst-kind.on { border-color: var(--mint); background: var(--mint); color: #14201a; }
 .tst-i { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-soft); font-size: 16px; cursor: pointer; } .tst-i:hover:enabled { background: var(--chip-bg); color: var(--text-strong); } .tst-i:disabled { opacity: .35; cursor: default; }
 .tst-in { display: grid; gap: 7px; padding: 2px 8px 9px 10px; }
+.tst-e { margin-right: 7px; font-size: 16px; } .tst-fun { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; } .tst-fun label { display: grid; gap: 3px; color: var(--text-muted); font-size: 12.5px; }
 .tst-again { color: var(--text-strong) !important; font-weight: 600; }
 .tst-fixed { list-style: none; display: grid; gap: 6px; margin: 0; padding: 11px 13px; border-radius: 11px; background: var(--chip-bg); color: var(--text-strong); font-size: 13.5px; } .tst-fixed li { display: flex; gap: 8px; } .tst-fixed .ti { font-size: 17px; color: var(--icon); }
 .tst-av { flex: none; width: 38px; height: 38px; overflow: hidden; border: 2px solid #1a1a1a; border-radius: 26%; } .tst-av svg { display: block; width: 100%; height: 100%; }

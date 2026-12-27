@@ -100,8 +100,10 @@ export function startVisitLog(link = "", replay = false, fresh = false) {
     const { out, clips, text } = body(false), reel = film, was = out.map((s) => s.secs);
     try {
       const r = await fetch("/api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: text, keepalive: true });
-      const v = (await r.json()) as { on?: boolean; id?: string; need?: boolean };
-      if (v.on === false) { stop(); return; }
+      const v = (await r.json()) as { on?: boolean; id?: string; need?: boolean; again?: boolean };
+      // the owner deleted them since: nothing more is sent, and the Terms box comes back (TermsBox.tsx). Not for someone who agreed on this very
+      // page: a browser that keeps nothing at all would be asked over and over
+      if (v.on === false) { stop(); if (v.again && !fresh) dispatchEvent(new Event("lc-terms-again")); return; }
       if (v.id && v.id !== id) { id = v.id; put("lc_vid", id); }
       if (r.ok) { out.forEach((s, i) => { if (s.secs === was[i]) s.dirty = false; }); told = !v.need; reel?.got(clips); steps = steps.filter((s) => s.dirty || s === cur); }
     } catch { /* offline: it goes with the next one */ }

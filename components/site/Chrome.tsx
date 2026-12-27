@@ -90,7 +90,7 @@ export function SiteShell({ settings, sections, onHome, children }:
           showed it for a moment (the owner saw the flick, 2026-11-28). launch.css also covers the page from the first frame until it takes over. */}
       <LaunchScreen cfg={settings.launch} names={{ nick: settings.nickname || settings.fullName, name: settings.fullName, rocket: settings.mascot.fun.rocketName || "SHOUROBH ONE" }} />
       {/* the Terms box after it (lib/terms.ts): covered from the first frame for a visitor who hasn't agreed yet, and near the top for the same reason */}
-      <TermsBox />
+      <TermsBox ver={settings.terms.on ? settings.terms.ver : 0} size={settings.terms.size} blur={settings.terms.blur} />
       <Effects
         cursor={fx.cursor} track totop={fx.totop && !settings.mascot.show /* the bottom-right corner is the mascot's while he's on; the footer keeps Back to top */}
         fx={{ autolite: fx.autolite, smooth: fx.smooth, countup: fx.countup, timeline: fx.timeline, sparkles: fx.sparkles, explorer: fx.explorer && onHome, party: fx.party }}

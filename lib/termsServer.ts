@@ -10,7 +10,7 @@ import { cleanAv } from "@/lib/avatars";
 import { query, queryOne, type Row } from "@/lib/db";
 import { cleanName } from "@/lib/names";
 import { getSecret, ipOf, toBin } from "@/lib/opsServer";
-import { browserOf, flooding, fromHere, isBot, VISITOR_COOKIE, YEAR, type Hints } from "@/lib/visitsServer";
+import { agreementGone, browserOf, flooding, fromHere, isBot, mustAgree, VISITOR_COOKIE, YEAR, type Hints } from "@/lib/visitsServer";
 import { shortId } from "@/lib/visits";
 import { funnyName, isBoss, isFunny, lineSay, PASS_NAME, termsLines, type Agreement, type AgreementData, type AgreementLoc, type AgreementRow, type TermsData } from "@/lib/terms";
 
@@ -39,11 +39,23 @@ export async function termsFor(): Promise<TermsData | null> {
   const s = await getSettings();
   if (!s.terms.on && !(await isAdmin().catch(() => false))) return null;
   const id = await mine();
-  const [names, had] = await Promise.all([freeNames(12), id ? queryOne("SELECT name, funny, av FROM agreements WHERE vid=$1 ORDER BY id DESC LIMIT 1", [id]) : null]);
+  // someone the owner deleted starts over, so they aren't handed their old pass
+  const [names, had] = await Promise.all([freeNames(12), id ? queryOne("SELECT name, funny, av FROM agreements a WHERE vid=$1 AND NOT EXISTS (SELECT 1 FROM terms_again t WHERE t.vid=a.vid) ORDER BY id DESC LIMIT 1", [id]) : null]);
   return {
     t: s.terms, lines: termsLines(s.terms, s.ops.vlog), names, m: s.mascot, nick: s.nickname || s.fullName,
     mine: had?.funny ? { name: String(had.name), funny: String(had.funny), av: String(had.av) } : null,
   };
+}
+
+/**
+ * Whether a browser that agreed before may just come in (`/api/terms?ok=<its id>`, once per visit): no when the owner has since deleted it or its
+ * agreement. `sent` is the id it kept itself, for a browser that refuses cookies.
+ */
+export async function stillGood(sent: string): Promise<boolean> {
+  const s = await getSettings(), id = (await mine()) || (ID.test(sent) ? sent : "");
+  if (!s.terms.on || (await isAdmin().catch(() => false))) return true;
+  if (!id) return false;
+  return !(await mustAgree(id)) || !!(await queryOne("SELECT 1 AS x FROM visitors WHERE id=$1 AND me", [id]));
 }
 
 type Say = { ok: false; say: string };
@@ -55,7 +67,9 @@ export async function agree(req: Request, b: { funny?: unknown; typed?: unknown;
   let funny = String(b.funny ?? "").slice(0, 60);
   // the owner looking at their own site, and robots: they come in, and nothing is kept
   if (!t.on || !fromHere(req) || isBot(h) || flooding(ipOf(h)) || (await isAdmin().catch(() => false))) return { ok: true, name: typed || funny, ver: t.ver, own: true };
-  const who = await browserOf(req, b, s.ops.vlog), had = await queryOne("SELECT funny FROM agreements WHERE vid=$1 ORDER BY id DESC LIMIT 1", [who.id]);
+  // deleted by the owner since: a new visitor from here on, with a new name
+  const old = (await mine()) || (ID.test(String(b.id)) ? String(b.id) : ""), gone = !!old && !!(await queryOne("SELECT 1 AS x FROM terms_again WHERE vid=$1 AND gone", [old]));
+  const who = await browserOf(req, b, s.ops.vlog, "", gone), had = await queryOne("SELECT funny FROM agreements WHERE vid=$1 ORDER BY id DESC LIMIT 1", [who.id]);
   if (who.was?.me) return { ok: true, name: typed || funny, ver: t.ver, own: true, id: who.id };
 
   // the funny name: the one they had before, else theirs from now on, else (someone else just took it) another
@@ -84,6 +98,7 @@ export async function agree(req: Request, b: { funny?: unknown; typed?: unknown;
   };
   const text = JSON.stringify(data);
   await query("INSERT INTO agreements (vid, at, name, funny, av, ver, full_read, secs, data, hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)", [who.id, data.at, name, funny, av, t.ver, read, secs, text, print(text, "")]);
+  await query("DELETE FROM terms_again WHERE vid=$1", [who.id]);
   (await cookies()).set(OK_COOKIE, String(t.ver), { sameSite: "lax", path: "/", maxAge: YEAR, secure: process.env.NODE_ENV === "production" });
   return { ok: true, name, ver: t.ver, id: who.id };
 }
@@ -135,5 +150,6 @@ export async function dropAgreement(id: number): Promise<number | null> {
   if (!rows.length) return null;
   const bin = await toBin("visitor", `Agreement of ${rows[0].name}`, { agreements: rows });
   await query("DELETE FROM agreements WHERE id=$1", [id]);
+  await agreementGone(String(rows[0].vid));
   return bin;
 }

@@ -35,7 +35,7 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
   const act = async (fn: () => Promise<{ ok: boolean; error?: string }>, done: string) => { const r = await fn().catch(() => ({ ok: false, error: "That didn't work. Check your connection and try again." })); say(r.ok ? done : r.error ?? "That didn't work."); if (r.ok) bump(); return r.ok; };
   const remove = (visit?: VVisit) => ask({
     h: visit ? "Delete this visit?" : `Delete ${who}?`, yes: "Yes, delete",
-    p: (visit ? (v.n === 1 ? "It's their only visit, so the visitor goes too." : "Only this one visit goes. The visitor stays.") : "All their visits, your note and their replays go with them.") + binNote(cx.bin),
+    p: (visit ? (v.n === 1 ? "It's their only visit, so the visitor goes too." : "Only this one visit goes. The visitor stays.") : "All their visits, your note and their replays go with them.") + (v.ag && (!visit || v.n === 1) ? " If they come back, they go through the Terms box again." : "") + binNote(cx.bin),
     tick: v.ag && (!visit || v.n === 1) ? "Also delete their agreement. Without it you have no proof they agreed." : undefined,
     run: async (papers) => {
       const r = await vlDelete(visit ? { visit: visit.id } : { ids: [v.id] }, papers).catch(() => ({ ok: false as const, error: "That didn't work. Check your connection and try again." }));

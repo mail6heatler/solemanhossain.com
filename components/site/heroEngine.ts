@@ -226,10 +226,12 @@ export function createHeroScene(canvas: HTMLCanvasElement, opts: { count: number
 
   const frame = (t: number) => {
     raf = requestAnimationFrame(frame);
-    if (last && t - last < 30 && document.documentElement.classList.contains("scrolling")) return; // half the frames while the page moves
+    // half the frames while the page moves, and hardly any behind the Terms box, where it's only a blur
+    const hc = document.documentElement.classList, veiled = hc.contains("terms-wait");
+    if (last && t - last < (veiled ? 400 : 30) && (veiled || hc.contains("scrolling"))) return;
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
     last = t;
-    watch(dt);
+    if (!veiled) watch(dt);
     time += dt;
     sinceMorph += dt;
     if (introWait > 0) introWait -= dt;

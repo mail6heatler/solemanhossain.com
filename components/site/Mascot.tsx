@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import type { MascotSettings, MascotView } from "@/lib/mascot";
 import type { MascotCtl } from "./mascotEngine";
-import { whenSettled } from "./fx";
+import { onceWithout, whenSettled } from "./fx";
 import { awayCard, awayNow, clearAway, markAway } from "./mascotAway";
 
 type Peek = typeof import("./mascotPeek");
@@ -74,7 +74,9 @@ export default function Mascot({ view, phoneMenu = "bottom" }: { view: MascotVie
     // him away gets only the light peek
     const begin = () => { if (!studio && awayNow(v.m.bye.on)) { inCard = awayCard(); void away(); } else void start(); };
     const t = studio ? window.setTimeout(() => void start(), 50) : 0;
-    const cancel = studio ? () => {} : whenSettled(begin, 3);
+    // while the Terms box is up he's the one peeking over it, so he comes to his corner after it
+    let unwait = () => {};
+    const off = studio ? () => {} : whenSettled(() => { unwait = onceWithout(["terms-wait"], () => { if (!dead) begin(); }); }, 3), cancel = () => { off(); unwait(); };
     return () => { dead = true; clearTimeout(t); cancel(); removeEventListener("message", on); ctl?.stop(); unAway?.(); };
   }, [key]);
   return <div ref={ref} className={`mz-layer ph-${phoneMenu}`} />;

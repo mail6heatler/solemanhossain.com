@@ -7,9 +7,17 @@
 // (termsLines) say what agreeing does. They aren't on the dashboard's page to edit, because the PDF record leans on them.
 import type { MascotSettings } from "./mascot";
 
-export type TermsRule = { id: string; /** part of the agreement; the others are jokes */ real: boolean; title: string; text: string };
+/** what a rule's emoji does as the rule scrolls in (the `m-` keyframes in app/terms.css), and its name on the dashboard */
+export const RULE_MOVES = {
+  pop: "Pops up", flip: "Flips over", spin: "Turns around", jump: "Jumps", shake: "Shakes", wave: "Waves", drop: "Drops in", drive: "Drives in", stuck: "Drives in, gets stuck",
+  steam: "Steams", flash: "Flashes", sparkle: "Sparkles", vanish: "Leaves again",
+} as const;
+export type RuleMove = keyof typeof RULE_MOVES;
+export type TermsRule = { id: string; /** part of the agreement; the others are jokes */ real: boolean; title: string; text: string; /** beside it, or "" for only its number */ emoji: string; move: RuleMove };
 export type TermsSettings = {
   on: boolean;
+  /** the box: its size in percent, how blurred the site behind it is, and the fun: rule emojis, Mini Shourobh peeking over it, the rickshaw */
+  size: number; blur: number; emojis: boolean; peek: boolean; ride: boolean;
   /** goes up when a real rule changes (saveTerms), and everyone is asked again */ ver: number;
   /** ask the browser for the exact location after Agree */ loc: boolean;
   title: string; /** what the box says as they scroll, one per line, spread over the way down */ cheers: string;
@@ -54,11 +62,20 @@ const RULES: [number, string, string][] = [
   [0, "You read all of it", "We're as surprised as you are. There is no prize, only respect, and a small note to the owner."],
 ];
 
+/** each starting rule's emoji and move, by its number. Only emojis Windows 10 can draw too */
+const FUN: [string, RuleMove][] = [
+  ["🏠", "pop"], ["🥿", "flip"], ["📝", "shake"], ["🐐", "jump"], ["🎬", "flip"], ["🍵", "steam"], ["📍", "drop"], ["🏃", "drive"], ["📛", "spin"], ["🥔", "jump"],
+  ["📣", "shake"], ["🌴", "vanish"], ["💌", "drive"], ["📶", "flash"], ["👋", "wave"], ["⏰", "shake"], ["🤝", "shake"], ["🤥", "flip"], ["🧐", "spin"], ["📸", "flash"],
+  ["🛺", "stuck"], ["🍪", "spin"], ["👵", "wave"], ["⏳", "flip"], ["📦", "drop"], ["😎", "sparkle"], ["🔄", "spin"], ["🍟", "drop"], ["🏁", "wave"], ["🏆", "vanish"],
+];
+const funOf = (id: string) => (/^r\d+$/.test(id) ? FUN[Number(id.slice(1)) - 1] : undefined);
+
+export const TERMS_LIMITS = { size: [80, 120], blur: [0, 24] } as const;
 export const DEFAULT_TERMS: TermsSettings = {
-  on: true, ver: 1, loc: true,
+  on: true, ver: 1, loc: true, size: 100, blur: 12, emojis: true, peek: true, ride: true,
   title: "The very serious rules",
   cheers: "Scroll, if you dare.\nYou're actually reading?\nStill here. Impressive.\nYour thumb is strong.\nNobody gets this far.\nYou made it.",
-  rules: RULES.map(([real, title, text], i) => ({ id: `r${i + 1}`, real: real === 1, title, text })),
+  rules: RULES.map(([real, title, text], i) => ({ id: `r${i + 1}`, real: real === 1, title, text, emoji: FUN[i][0], move: FUN[i][1] })),
   pass: "Visitor pass", stamp: "Let in", skip: "Skip to the end", end: "So, are you coming in?", yes: "Agree and enter", no: "Reject",
   wordsA: "Pink Motor Jugger Kacchi Rickshaw Sleepy Tea Mango Turbo Disco Salty Golden Lazy Jolly Spicy Cosmic Foggy Bouncy Sneaky Dizzy Electric Fuchka Monsoon Metro Grumpy Velvet Thunder Banana Pixel Jhal Deshi Wobbly Chill Biryani Lungi",
   wordsB: "Bunny Moon Jack King Rocket Ilish Tiger Minister Samosa Pirate Wizard Penguin Toaster Noodle Cricket Boss Panda Drummer Falcon Goat Biscuit Comet Robot Detective Mishti Turtle Hero Cactus Ninja Captain Duck Sultan Pickle Dragon",
@@ -80,10 +97,14 @@ export const PASS_NAME = 24;
 const line = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").slice(0, max);
 const words = (v: unknown, max: number) => [...new Set(line(v, max).split(/[\s,]+/).map((w) => w.replace(/[^\p{L}\p{M}]/gu, "").slice(0, 14)).filter(Boolean))].map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 
+/** one emoji (or whatever single sign they pasted), never a word */
+const emojiOf = (v: unknown) => { const s = line(v, 40).trim(); return s ? (typeof Intl.Segmenter === "function" ? [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(s)][0]?.segment ?? "" : [...s][0]).slice(0, 24) : ""; };
+
 export function cleanTerms(raw: unknown): TermsSettings {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>, d = DEFAULT_TERMS, out: TermsSettings = { ...d };
   if (typeof o.on === "boolean") out.on = o.on;
-  if (typeof o.loc === "boolean") out.loc = o.loc;
+  for (const k of ["loc", "emojis", "peek", "ride"] as const) if (typeof o[k] === "boolean") out[k] = o[k] as boolean;
+  for (const k of ["size", "blur"] as const) if (Number.isFinite(o[k])) out[k] = Math.round(Math.min(TERMS_LIMITS[k][1], Math.max(TERMS_LIMITS[k][0], Number(o[k]))));
   if (Number.isInteger(o.ver) && Number(o.ver) > 0) out.ver = Math.min(99_999, Number(o.ver));
   for (const k of Object.keys(TERMS_MAX) as (keyof typeof TERMS_MAX)[]) {
     if (typeof o[k] !== "string") continue;
@@ -98,7 +119,9 @@ export function cleanTerms(raw: unknown): TermsSettings {
       if (!title && !text) continue;
       let id = /^[a-z0-9]{1,14}$/.test(String(x.id)) ? String(x.id) : `r${list.length + 1}`;
       while (seen.has(id)) id = `${id.slice(0, 10)}${list.length}`;
-      seen.add(id); list.push({ id, real: x.real === true, title, text });
+      // rules saved before they had emojis get the starting ones
+      const f = funOf(id), move = Object.hasOwn(RULE_MOVES, String(x.move)) ? (x.move as RuleMove) : f?.[1] ?? "pop";
+      seen.add(id); list.push({ id, real: x.real === true, title, text, emoji: typeof x.emoji === "string" ? emojiOf(x.emoji) : f?.[0] ?? (x.real ? "📌" : "😄"), move });
     }
     if (list.length) out.rules = list;
   }

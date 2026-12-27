@@ -1,8 +1,8 @@
-import { agree, moreNames, myAgreement, notShared, reject, termsFor } from "@/lib/termsServer";
+import { agree, moreNames, myAgreement, notShared, reject, stillGood, termsFor } from "@/lib/termsServer";
 
 /**
  * The Terms box (components/site/TermsBox.tsx): what it shows and a few names nobody has (GET), more names for Roll (`?names`), this browser's own
- * copy of its agreement (`?copy`), and Agree, Reject or a location that wasn't shared (POST). What's kept, and when, is in lib/termsServer.ts.
+ * copy of its agreement (`?copy`), whether it may just come in (`?ok`), and Agree, Reject or a location that wasn't shared (POST). What's kept, and when, is in lib/termsServer.ts.
  */
 export const dynamic = "force-dynamic";
 const out = (x: unknown) => Response.json(x, { headers: { "Cache-Control": "no-store" } });
@@ -10,6 +10,7 @@ const out = (x: unknown) => Response.json(x, { headers: { "Cache-Control": "no-s
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   if (q.has("names")) return out({ names: await moreNames() });
+  if (q.has("ok")) return out({ ok: await stillGood(q.get("ok") ?? "").catch(() => true) });
   if (q.has("copy")) return out({ copy: await myAgreement() });
   return out({ data: await termsFor() });
 }

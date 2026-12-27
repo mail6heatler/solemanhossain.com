@@ -5,7 +5,7 @@ import { saveTerms } from "@/app/actions";
 import { agDrop, agList, agOne, agSome } from "@/app/termsActions";
 import { vlUndo } from "@/app/visitorActions";
 import { avSvg } from "@/lib/avatars";
-import { DEFAULT_TERMS, RULE_MAX, TERMS_MAX, termsLines, termsSig, type Agreement, type AgreementRow, type TermsRule, type TermsSettings } from "@/lib/terms";
+import { DEFAULT_TERMS, RULE_MAX, RULE_MOVES, TERMS_LIMITS, TERMS_MAX, termsLines, termsSig, type Agreement, type AgreementRow, type RuleMove, type TermsRule, type TermsSettings } from "@/lib/terms";
 import { clockIn, dayIn } from "@/lib/visits";
 import type { TermsStudioMsg } from "@/components/site/TermsBox";
 import { SaveBar, SiteScreens } from "./ChromeStudio";
@@ -28,13 +28,14 @@ function Rule({ r, i, n, open, onOpen, put, move, drop }: { r: TermsRule; i: num
     <li className={`tst-rule${r.real ? " real" : ""}`}>
       <div className="tst-line">
         <b>{i + 1}</b>
-        <button type="button" className="tst-t" aria-expanded={open} onClick={onOpen}>{r.title || r.text || "New rule"}</button>
+        <button type="button" className="tst-t" aria-expanded={open} onClick={onOpen}>{r.emoji && <span className="tst-e">{r.emoji}</span>}{r.title || r.text || "New rule"}</button>
         <button type="button" className={`tst-kind${r.real ? " on" : ""}`} title={r.real ? "Part of the agreement. Press to make it a joke" : "A joke, not part of the agreement. Press to make it real"} onClick={() => put({ real: !r.real })}>{r.real ? "Real" : "Joke"}</button>
         <button type="button" className="tst-i" aria-label={`Move rule ${i + 1} up`} disabled={i === 0} onClick={() => move(-1)}><i className="ti ti-arrow-up" /></button>
         <button type="button" className="tst-i" aria-label={`Move rule ${i + 1} down`} disabled={i === n - 1} onClick={() => move(1)}><i className="ti ti-arrow-down" /></button>
         <button type="button" className="tst-i" aria-label={`Remove rule ${i + 1}`} disabled={n === 1} onClick={drop}><i className="ti ti-trash" /></button>
       </div>
-      {open && <div className="tst-in"><input className="inp" aria-label="Title" placeholder="Title" maxLength={RULE_MAX.title} value={r.title} onChange={(e) => put({ title: e.target.value })} /><textarea className="inp" aria-label="The rule" placeholder="The rule itself" rows={3} maxLength={RULE_MAX.text} value={r.text} onChange={(e) => put({ text: e.target.value })} /></div>}
+      {open && <div className="tst-in"><input className="inp" aria-label="Title" placeholder="Title" maxLength={RULE_MAX.title} value={r.title} onChange={(e) => put({ title: e.target.value })} /><textarea className="inp" aria-label="The rule" placeholder="The rule itself" rows={3} maxLength={RULE_MAX.text} value={r.text} onChange={(e) => put({ text: e.target.value })} />
+        <div className="tst-fun"><label>Emoji<input className="inp" maxLength={24} value={r.emoji} placeholder="None" onChange={(e) => put({ emoji: e.target.value })} /></label><label>As it scrolls in<select className="inp" value={r.move} onChange={(e) => put({ move: e.target.value as RuleMove })}>{Object.entries(RULE_MOVES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label></div></div>}
     </li>
   );
 }
@@ -67,7 +68,7 @@ function Kept({ first, tz, bin, say }: { first: { rows: AgreementRow[]; total: n
           <span className="tst-av" dangerouslySetInnerHTML={{ __html: avSvg(a.av) }} />
           <span className="grow"><b>{a.name}</b><small suppressHydrationWarning>{a.name !== a.funny ? `was ${a.funny} · ` : ""}{dayIn(a.at, tz)}, {clockIn(a.at, tz)} · {a.read ? "read it all" : "skipped"} · {a.loc === "shared" ? "shared location" : a.loc === "no" ? "didn't share location" : a.loc === "off" ? "location not found" : "no location"}</small></span>
           <button type="button" className="b-out b-sm" disabled={!!busy} onClick={() => pdf(a.id)}><i className="ti ti-file-download" />{busy === String(a.id) ? "Making…" : "PDF"}</button>
-          <button type="button" className="b-danger b-sm" aria-label={`Delete ${a.name}'s agreement`} onClick={() => setAsk({ h: `Delete ${a.name}'s agreement?`, p: `This is your proof that they agreed.${binNote(bin)}`, yes: "Yes, delete", run: async () => { const r = await agDrop(a.id).catch(() => null); say(r ? "Agreement deleted" : "That didn't work. Try again.", !r, r?.bin); void load(); } })}><i className="ti ti-trash" /></button>
+          <button type="button" className="b-danger b-sm" aria-label={`Delete ${a.name}'s agreement`} onClick={() => setAsk({ h: `Delete ${a.name}'s agreement?`, p: `This is your proof that they agreed. They go through the rules again on their next visit.${binNote(bin)}`, yes: "Yes, delete", run: async () => { const r = await agDrop(a.id).catch(() => null); say(r ? "Agreement deleted" : "That didn't work. Try again.", !r, r?.bin); void load(); } })}><i className="ti ti-trash" /></button>
         </li>
       ))}</ul>
     ) : <div className="hint">No agreements yet. The first visitor who presses Agree shows up here.</div>}
@@ -93,7 +94,7 @@ export default function TermsStudio({ first, nick, log, kept, tz, bin }: { first
   const set = (p: Partial<TermsSettings>) => setD((x) => ({ ...x, ...p }));
   const rules = (fn: (l: TermsRule[]) => TermsRule[]) => setD((x) => ({ ...x, rules: fn(x.rules) }));
   const show = (w: TermsStudioMsg["at"]) => { setAt(w); setPlay((n) => n + 1); };
-  const add = () => { const id = `n${Date.now().toString(36)}`; rules((l) => [...l, { id, real: false, title: "", text: "" }]); setOpen(id); };
+  const add = () => { const id = `n${Date.now().toString(36)}`; rules((l) => [...l, { id, real: false, title: "", text: "", emoji: "😄", move: "pop" }]); setOpen(id); };
   const lines = termsLines(d, log), draft: TermsStudioMsg = { type: "lc-terms-draft", t: d, lines, nick, play, at };
   const save = async () => {
     if (!dirty || saving) return;
@@ -140,6 +141,15 @@ export default function TermsStudio({ first, nick, log, kept, tz, bin }: { first
               <div className="btns"><button type="button" className="b-out b-sm" disabled={d.rules.length >= RULE_MAX.n} onClick={add}><i className="ti ti-plus" />Add a rule</button></div>
               {asks && saved.on && <div className="hint tst-again"><i className="ti ti-refresh" /> When you save, everyone is asked again.</div>}
               <Sw checked={again} onChange={setAgain}>Ask everyone again, even without a changed rule</Sw>
+            </Box>
+
+            <Box title="Look and fun">
+              <div className="fl"><label htmlFor="tm-size">Size of the box <b>{d.size}%</b></label><input id="tm-size" type="range" min={TERMS_LIMITS.size[0]} max={TERMS_LIMITS.size[1]} step={5} value={d.size} onChange={(e) => set({ size: Number(e.target.value) })} /><div className="hint">It fits every screen by itself. This makes it bigger or smaller on all of them, never past the edges.</div></div>
+              <div className="fl"><label htmlFor="tm-blur">Blur over your site behind it <b>{d.blur === 0 ? "none" : d.blur}</b></label><input id="tm-blur" type="range" min={TERMS_LIMITS.blur[0]} max={TERMS_LIMITS.blur[1]} value={d.blur} onChange={(e) => set({ blur: Number(e.target.value) })} /><div className="hint">A phone too slow for blur gets a dark cover instead.</div></div>
+              <Sw checked={d.emojis} onChange={(emojis) => set({ emojis })}>Moving emojis beside the rules</Sw>
+              <Sw checked={d.peek} onChange={(peek) => set({ peek })}>Mini Shourobh peeks over the box, and claps for whoever reads it all</Sw>
+              <Sw checked={d.ride} onChange={(ride) => set({ ride })}>A rickshaw drives along as they read</Sw>
+              <div className="hint">Agree and Reject stay still and plain on purpose. A button that runs away would make the agreements worth nothing. None of this asks anyone again.</div>
             </Box>
 
             <Box title="Agreements kept" id="kept"><Kept first={kept} tz={tz} bin={bin} say={(t, bad, b) => setNote({ t, bad, bin: b })} /></Box>

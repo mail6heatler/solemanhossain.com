@@ -50,11 +50,12 @@ export type Hints = { id?: unknown; dev?: { model?: unknown; plat?: unknown; pla
 type Seen = SiteSettings["ops"]["vlog"];
 /**
  * Which browser this is (its cookie, else the id it sent, else `spare`), and what it says about itself, with whatever is switched off left out.
- * `keep` writes that into its row. Shared by the recorder and the Terms box, so both know it by the same id.
+ * `keep` writes that into its row. Shared by the recorder and the Terms box, so both know it by the same id. `anew`: someone the owner deleted, who
+ * starts over as a new visitor, whatever their browser says it was called.
  */
-export async function browserOf(req: Request, b: Hints, cfg: Seen, spare = "") {
+export async function browserOf(req: Request, b: Hints, cfg: Seen, spare = "", anew = false) {
   const h = req.headers, jar = await cookies(), kept = jar.get(VISITOR_COOKIE)?.value ?? "";
-  const id = ID.test(kept) ? kept : ID.test(String(b.id)) ? String(b.id) : spare || Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, "0")).join("");
+  const id = !anew && ID.test(kept) ? kept : !anew && ID.test(String(b.id)) ? String(b.id) : spare || Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, "0")).join("");
   if (kept !== id) jar.set(VISITOR_COOKIE, id, { httpOnly: true, sameSite: "lax", path: "/", maxAge: YEAR, secure: process.env.NODE_ENV === "production" });
   const was = await queryOne("SELECT id, main, me, device FROM visitors WHERE id=$1", [id]);
   const cc = cfg.ip ? (h.get("x-vercel-ip-country") ?? "").toUpperCase().slice(0, 2) : "";
@@ -83,8 +84,27 @@ type Beat = Hints & {
   /** the light replay: which page, how long ago it began, and what was noted since */ page?: unknown; age?: unknown; rep?: unknown;
 };
 
-/** One check-in from a page. Answers `on: false` when this browser isn't to be recorded, so it stops asking. */
-export async function recordVisit(req: Request): Promise<{ on: boolean; id?: string; need?: boolean }> {
+/**
+ * Whether this browser has to go through the Terms box before anything about it is kept: the owner deleted it or its agreement (terms_again), or it
+ * has no agreement at all. Deleting never ends in quietly writing the same visitor down again.
+ */
+export async function mustAgree(id: string) {
+  const r = await queryOne("SELECT EXISTS (SELECT 1 FROM terms_again WHERE vid=$1) AS again, EXISTS (SELECT 1 FROM agreements WHERE vid=$1) AS has", [id]);
+  return !!r?.again || !r?.has;
+}
+/** they're asked again from now on: `gone` for a visitor who was deleted, who then starts over with a new name */
+async function askAgain(vids: string[], gone: boolean) {
+  const all = [...new Set(vids)].filter((v) => ID.test(v));
+  for (let i = 0; i < all.length; i += 400) {
+    const part = all.slice(i, i + 400);
+    await query(`INSERT INTO terms_again (vid, gone) VALUES ${part.map((_, n) => `($${n + 1}, ${gone})`).join(",")} ON CONFLICT (vid) DO ${gone ? "UPDATE SET gone=true" : "NOTHING"}`, part);
+  }
+}
+/** the owner deleted someone's agreement: without another one, they're asked again */
+export async function agreementGone(vid: string) { if (!(await queryOne("SELECT 1 AS x FROM agreements WHERE vid=$1 LIMIT 1", [vid]))) await askAgain([vid], false); }
+
+/** One check-in from a page. Answers `on: false` when this browser isn't to be recorded, so it stops asking; `again` when it has to agree first. */
+export async function recordVisit(req: Request): Promise<{ on: boolean; id?: string; need?: boolean; again?: boolean }> {
   const settings = await getSettings(), cfg = settings.ops.vlog, h = req.headers;
   const ua = (h.get("user-agent") ?? "").slice(0, 600);
   if (!cfg.on || BOT.test(ua)) return { on: false };
@@ -98,10 +118,12 @@ export async function recordVisit(req: Request): Promise<{ on: boolean; id?: str
   if (!VISIT.test(visit) || !PL.test(pl)) return { on: true };
   const ip = ipOf(h);
   if (flooding(ip)) return { on: true };
-  if (!settings.ops.countMe && (await isAdmin().catch(() => false))) return { on: false };
+  const boss = await isAdmin().catch(() => false);
+  if (boss && !settings.ops.countMe) return { on: false };
 
   const { id, was, at, device, keep } = await browserOf(req, b, cfg, visit + pl);
   if (was?.me) return { on: false };
+  if (settings.terms.on && !boss && (await mustAgree(id))) return { on: false, again: true };
   const vid = String(was?.main || id);
   const need = cfg.device && !device && (!was || !String(was.device ?? "").includes("model"));
   await keep();
@@ -562,6 +584,7 @@ export async function deleteVisitors(what: { ids: string[] } | { visit: string }
     }
     if (people.length) { const p = people.map((x) => String(x.id)); await query(`DELETE FROM visitors WHERE id IN (${marks(p.length)})`, p); }
   }
+  await askAgain(people.map((p) => String(p.id)), true);
   return { bin, n: people.filter((p) => !p.main).length };
 }
 /** "This is me": a browser of the owner's own that isn't signed in is left out from then on */

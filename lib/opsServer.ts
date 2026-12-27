@@ -158,6 +158,9 @@ export async function restoreBin(id: number): Promise<string | null> {
     if (!sec) return "Its section was deleted too. Restore the section first.";
   }
   for (const k of [...TABLES, ...VISIT_TABLES]) if (t[k]?.length) await insertRows(k, t[k]);
+  // visitors put back aren't asked to agree again
+  const back = [...new Set([...(t.visitors ?? []).map((v) => String(v.id)), ...(t.agreements ?? []).map((a) => String(a.vid))])];
+  for (let i = 0; i < back.length; i += 400) { const part = back.slice(i, i + 400); await query(`DELETE FROM terms_again WHERE vid IN (${part.map((_, n) => `$${n + 1}`).join(",")})`, part); }
   await fixCounters();
   await query("DELETE FROM bin WHERE id=$1", [id]);
   return null;

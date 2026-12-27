@@ -202,6 +202,8 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS pass_names (name TEXT PRIMARY KEY)`,
   `CREATE TABLE IF NOT EXISTS agreements (id SERIAL PRIMARY KEY, vid TEXT NOT NULL DEFAULT '', at TIMESTAMPTZ NOT NULL DEFAULT NOW(), name TEXT NOT NULL DEFAULT '', funny TEXT NOT NULL DEFAULT '', av TEXT NOT NULL DEFAULT '', ver INT NOT NULL DEFAULT 1, full_read BOOLEAN NOT NULL DEFAULT false, secs INT NOT NULL DEFAULT 0, loc TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '', hash TEXT NOT NULL DEFAULT '')`,
   `CREATE INDEX IF NOT EXISTS agreements_vid ON agreements (vid, id DESC)`,
+  // browsers the owner deleted (gone), or whose agreement was: they go through the Terms box again before they're recorded (lib/termsServer.ts)
+  `CREATE TABLE IF NOT EXISTS terms_again (vid TEXT PRIMARY KEY, gone BOOLEAN NOT NULL DEFAULT false, at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
   `ALTER TABLE messages ADD COLUMN IF NOT EXISTS ip_hash TEXT NOT NULL DEFAULT ''`,
   // G2's new look, agreed with the owner on 2026-11-07. The old cards stay a choice under Section settings.
   `WITH first AS (INSERT INTO done_once (key) VALUES ('made-windows') ON CONFLICT DO NOTHING RETURNING key)
