@@ -153,6 +153,10 @@
 .ft2-pill:hover, .ft-top:hover { border-color: var(--mint); }
 .ft2-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 5vw 16px; color: var(--muted); font-size: 12px; }
 .site.has-bbar footer.ft2 .ft2-legal { padding-bottom: 20px; }
+/* the visitor log's line (lib/visits.ts): under the footer's look, or by itself at the end of the page when the footer is hidden */
+.vl-note { margin: 0; padding: 12px 5vw 0; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.5; text-wrap: balance; }
+.vl-solo { padding-bottom: 16px; background: var(--bg); }
+.site.has-bbar .vl-solo { padding-bottom: 84px; }
 .site footer.ft2 .theme-credit { padding: 0 5vw 12px; }
 .egg { cursor: default; }
 /* the giant name, as before */

@@ -2,6 +2,8 @@ import { randomBytes } from "crypto";
 import { cookies } from "next/headers";
 import { query, queryOne } from "@/lib/db";
 import { getPollCounts } from "@/lib/data";
+import { after } from "next/server";
+import { noteAct } from "@/lib/visitsServer";
 
 async function poll(id: number) {
   const it = await queryOne("SELECT poll_options FROM items WHERE id=$1 AND type='poll' AND visible", [id]);
@@ -33,5 +35,6 @@ export async function POST(req: Request) {
   await query(
     `INSERT INTO votes (item_id, voter, option) VALUES ($1,$2,$3)
      ON CONFLICT (item_id, voter) DO UPDATE SET option = EXCLUDED.option`, [Number(id), voter, option]);
+  after(async () => { const it = await queryOne("SELECT title FROM items WHERE id=$1", [Number(id)]); await noteAct("r", `Voted in “${it?.title ?? "a poll"}”`, String(id)); });
   return Response.json({ counts: await getPollCounts(Number(id), n), mine: option });
 }

@@ -95,6 +95,8 @@ export function Footer({ settings, sections = [], onHome = true, preview = false
         {ex.surprise && settings.effects.surprise && <a href={preview ? undefined : "/surprise"} className="ft2-pill dice-btn-text">🎲 Surprise me</a>}
         {ex.top && <TopButton />}
       </div>
+      {/* the visitor log's line: it shows whenever the log is on (Settings → Visitors) */}
+      {settings.ops.vlog.on && <p className="vl-note">{settings.ops.vlog.note}</p>}
       <div className="ft2-legal"><span>{settings.footerLeft.replace("{year}", year)}</span><span>{settings.footerRight}</span></div>
       {Array.from(new Set([...FAN_THEMES, ...Object.keys(THEME_CREDITS)])).map((k) => {
         const c = THEME_CREDITS[k];

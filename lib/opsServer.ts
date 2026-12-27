@@ -24,6 +24,8 @@ export const ipHint = (ip: string) => (ip.includes(".") ? ip.split(".").slice(0,
 
 // ---------- backups ----------
 const TABLES = ["sections", "items", "messages", "comments", "reactions", "votes"] as const;
+/** the visitor log (lib/visitsServer.ts): in the recycle bin when the owner deletes some of it, never in a backup or a download */
+const VISIT_TABLES = ["visitors", "visits", "visit_steps", "visit_replays", "vlinks"] as const;
 type Snapshot = { version: 1; createdAt: string; settings: unknown; tables: Record<string, Row[]> };
 
 async function snapshot(): Promise<Snapshot> {
@@ -76,6 +78,15 @@ async function columnsOf(t: string) {
 }
 async function insertRows(t: string, rows: Row[]) {
   const cols = await columnsOf(t);
+  // a visitor log has thousands of small rows, all with the same columns: they go back 100 at a time
+  if ((VISIT_TABLES as readonly string[]).includes(t)) {
+    const keys = Object.keys(rows[0] ?? {}).filter((k) => cols.has(k));
+    for (let i = 0; keys.length && i < rows.length; i += 100) {
+      const part = rows.slice(i, i + 100);
+      await query(`INSERT INTO ${t} (${keys.join(",")}) VALUES ${part.map((_, r) => `(${keys.map((_, c) => `$${r * keys.length + c + 1}`).join(",")})`).join(",")} ON CONFLICT DO NOTHING`, part.flatMap((row) => keys.map((k) => row[k] ?? null)));
+    }
+    return;
+  }
   for (const row of rows) {
     const keys = Object.keys(row).filter((k) => cols.has(k));
     if (!keys.length) continue;
@@ -105,12 +116,13 @@ export async function restoreSnapshot(snap: Snapshot, withSettings: boolean) {
 }
 
 // ---------- recycle bin ----------
-/** keeps what's about to be deleted for a while (settings.ops.bin). Call it just before the DELETE. */
-export async function toBin(kind: "entry" | "section" | "chat" | "message" | "comment", label: string, tables: Record<string, Row[]>) {
+/** keeps what's about to be deleted for a while (settings.ops.bin). Call it just before the DELETE. Answers with its number in the bin, if it's there. */
+export async function toBin(kind: "entry" | "section" | "chat" | "message" | "comment" | "visitor", label: string, tables: Record<string, Row[]>): Promise<number | null> {
   const s = await getSettings();
-  if (!s.ops.bin.on) return;
-  if (!Object.values(tables).some((r) => r.length)) return;
-  await query("INSERT INTO bin (kind, label, data) VALUES ($1,$2,$3)", [kind, label.slice(0, 160), JSON.stringify(tables)]);
+  if (!s.ops.bin.on) return null;
+  if (!Object.values(tables).some((r) => r.length)) return null;
+  const r = await queryOne("INSERT INTO bin (kind, label, data) VALUES ($1,$2,$3) RETURNING id", [kind, label.slice(0, 160), JSON.stringify(tables)]);
+  return r ? Number(r.id) : null;
 }
 export async function binItems(ids: number[]) {
   for (const id of ids) {
@@ -145,7 +157,7 @@ export async function restoreBin(id: number): Promise<string | null> {
     const sec = await queryOne("SELECT id FROM sections WHERE id=$1", [t.items[0].section_id]);
     if (!sec) return "Its section was deleted too. Restore the section first.";
   }
-  for (const k of TABLES) if (t[k]?.length) await insertRows(k, t[k]);
+  for (const k of [...TABLES, ...VISIT_TABLES]) if (t[k]?.length) await insertRows(k, t[k]);
   await fixCounters();
   await query("DELETE FROM bin WHERE id=$1", [id]);
   return null;

@@ -6,7 +6,10 @@ import { layoutIcon } from "@/lib/settings";
 import { requireAdmin } from "@/lib/auth";
 import CountUp from "@/components/admin/CountUp";
 import LiveCards from "@/components/admin/LiveCards";
+import VisitorBox from "@/components/admin/visitors/VisitorBox";
 import { overviewLive } from "@/lib/opsServer";
+import { visitorBox } from "@/lib/visitsServer";
+import { siteHost } from "@/lib/preview";
 
 // the live cards' buttons (picture check, speed test) can take up to a minute
 export const maxDuration = 60;
@@ -29,9 +32,9 @@ function ago(iso: string) {
 export default async function Overview() {
   await requireAdmin();
   const liveData = await overviewLive(); // pages render in parallel with the layout, so each page must check too
-  const [settings, stats, sections, counts, recent, msgs, unread, live, reactions, recentReactions] = await Promise.all([
+  const [settings, stats, sections, counts, recent, msgs, unread, live, reactions, recentReactions, visitors] = await Promise.all([
     getSettings(), getStats(), getSections(), getItemCounts(), getRecentItems(5), getMessages(), countUnread(), getLiveCount(),
-    getReactionTotals(), getRecentReactions(5),
+    getReactionTotals(), getRecentReactions(5), visitorBox().catch((e) => { console.error("visitorBox", e); return { now: 0, total: 0, rows: [] }; }),
   ]);
   const tz = settings.timezone || "Asia/Dhaka", now = new Date();
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(now)) % 24;
@@ -98,6 +101,8 @@ export default async function Overview() {
         <Stat icon="chart-pie" k="active polls" v={stats.activePolls} />
       </div>
 
+      {/* who visited: a box that opens to the whole screen (Settings → Visitors has its switches) */}
+      <VisitorBox first={visitors} cfg={settings.ops.vlog} tz={tz} host={siteHost()} bin={settings.ops.bin.on ? settings.ops.bin.days : 0} />
       <LiveCards first={liveData} />
       <div className="ov-two">
         <div className="c ov-chart">

@@ -1,0 +1,23 @@
+"use client";
+import { useEffect } from "react";
+
+/**
+ * The visitor log's recorder (Settings → Visitors → Visitor log, `settings.ops.vlog`): wakes visitLogEngine.ts shortly after the page starts, so
+ * even a short visit counts. Never for the owner (unless they count their own visits), in the dashboard's frames and previews, behind
+ * maintenance or private mode, or in an automated browser.
+ */
+export default function VisitLog({ on }: { on: boolean }) {
+  useEffect(() => {
+    if (!on || window.self !== window.top || navigator.webdriver) return;
+    const qs = new URLSearchParams(location.search), h = document.documentElement.classList;
+    if (["demo", "theme", "mz", "bar", "launch", "pop", "power"].some((k) => qs.has(k)) || h.contains("no-count")) return;
+    if ((h.contains("gate-m") || h.contains("gate-p")) && !h.contains("gate-own")) return;
+    let stop: (() => void) | null = null, dead = false, timer = 0;
+    const go = () => { timer = window.setTimeout(() => { void import("./visitLogEngine").then((m) => { if (!dead) stop = m.startVisitLog(); }).catch(() => {}); }, 500); };
+    // a page the browser prepares ahead (a link being pressed) isn't a visit until it's shown
+    const doc = document as Document & { prerendering?: boolean };
+    if (doc.prerendering) document.addEventListener("prerenderingchange", go, { once: true }); else go();
+    return () => { dead = true; clearTimeout(timer); document.removeEventListener("prerenderingchange", go); stop?.(); };
+  }, [on]);
+  return null;
+}

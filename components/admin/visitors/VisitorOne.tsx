@@ -1,0 +1,116 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { vlDelete, vlMine, vlName, vlNote, vlOne, vlStar } from "@/app/visitorActions";
+import { dur, shortId, VLOG_MAX, whoIs, type VFull, type VVisit } from "@/lib/visits";
+import { Bars, binNote, Clock, Day, I, useEvery, type Cx } from "./parts";
+
+/** a visit as a list of steps: when, where or what, and how long */
+function Steps({ v, cx }: { v: VVisit; cx: Cx }) {
+  const list = v.steps.filter((s) => (cx.cfg.clicks || (s.kind !== "d" && s.kind !== "l")) && (cx.cfg.loc || s.kind !== "g"));
+  const max = Math.max(1, ...list.map((s) => s.secs));
+  if (!list.length) return <p className="vlg-none">They left before anything could be noted.</p>;
+  return (
+    <ol className="vlg-steps">{list.map((s, i) => {
+      const place = s.kind === "s" || s.kind === "o";
+      return <li key={i}><time dateTime={s.at}><Clock at={s.at} tz={cx.tz} /></time><I n={s.icon} /><span>{s.label}</span><div>{place && <i style={{ width: `${Math.max(1, (s.secs / max) * 100)}%` }} />}</div><b>{place ? dur(s.secs) : ""}</b></li>;
+    })}</ol>
+  );
+}
+
+export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
+  const { cfg, tz, go, ask, say, rev, bump } = cx;
+  const [v, setV] = useState<VFull | null | undefined>(undefined), [bad, setBad] = useState(false), [limit, setLimit] = useState(30);
+  const [note, setNote] = useState<string | null>(null), [naming, setNaming] = useState(false);
+  const load = useCallback(() => { vlOne(id, limit).then((x) => { setV(x); setBad(false); }).catch(() => setBad(true)); }, [id, limit]);
+  useEffect(load, [load, rev]);
+  useEvery(v?.now ? 8000 : 25_000, true, load);
+  const Back = <button type="button" className="b-out b-sm vlg-back" onClick={() => go("list")}><I n="arrow-left" />All visitors</button>;
+  if (v === undefined) return <>{Back}<p className="vlg-none">{bad ? "This couldn't be loaded. It tries again by itself." : "Loading…"}</p></>;
+  if (v === null) return <>{Back}<p className="vlg-none">This visitor isn&apos;t in the log any more.</p></>;
+
+  const who = whoIs({ id: v.id, name: cfg.names ? v.name : "" });
+  const act = async (fn: () => Promise<{ ok: boolean; error?: string }>, done: string) => { const r = await fn().catch(() => ({ ok: false, error: "That didn't work. Check your connection and try again." })); say(r.ok ? done : r.error ?? "That didn't work."); if (r.ok) bump(); return r.ok; };
+  const remove = (visit?: VVisit) => ask({
+    h: visit ? "Delete this visit?" : `Delete ${who}?`, yes: "Yes, delete",
+    p: (visit ? (v.n === 1 ? "It's their only visit, so the visitor goes too." : "Only this one visit goes. The visitor stays.") : "All their visits, your note and their replays go with them.") + binNote(cx.bin),
+    run: async () => {
+      const r = await vlDelete(visit ? { visit: visit.id } : { ids: [v.id] }).catch(() => ({ ok: false as const, error: "That didn't work. Check your connection and try again." }));
+      if (!r.ok) return say(r.error);
+      say(visit ? "Visit deleted" : "Deleted", r.bin); bump();
+      if (!visit || r.gone) go("list", true);
+    },
+  });
+  const mine = () => (v.me ? act(() => vlMine(v.id, false), "They're a visitor again") : ask({
+    h: "Is this one of your own browsers?", p: "It's left out of the log and its numbers from now on. You find it again under You, in the list's filters, and can take it back.", yes: "Yes, it's me",
+    run: async () => { await act(() => vlMine(v.id, true), "Left out from now on"); },
+  }));
+
+  const per = new Map<string, number>();
+  for (const z of v.visits) for (const s of z.steps) if (s.sec) per.set(s.sec, (per.get(s.sec) ?? 0) + s.secs);
+  const times = [...per].map(([name, n]) => ({ name, n })).filter((x) => x.n >= 1).sort((a, b) => b.n - a.n);
+  const d = v.device;
+  const facts: [string, React.ReactNode][] = [
+    ...(cfg.device ? ([["Device", `${d.model || "Unknown"}${d.code ? ` (${d.code})` : ""}`], ["System", d.os || "Unknown"], ["Browser", d.br || "Unknown"], ["Screen", d.scr || "Unknown"], ["Language", d.lang || "Unknown"]] as [string, string][]) : []),
+    ...(cfg.ip ? ([["Place", [v.city, v.country].filter(Boolean).join(", ") || "Unknown"], ["IP address", v.ip || "Not kept"]] as [string, string][]) : []),
+    ["First seen", <><Day at={v.first} tz={tz} />, <Clock at={v.first} tz={tz} /></>], ["Visits", v.n], ["Time in total", dur(v.secs)], ["Full ID", v.id],
+  ];
+  const text = note ?? v.note;
+  return (
+    <div>
+      {Back}
+      <div className="vlg-head">
+        <div>
+          <h2>{who}{cfg.names && v.star && <span className="vlg-star" title="Starred"><I n="star-filled" /></span>}</h2>
+          <p>{v.now ? <><i className="vlg-dot" />Here now{v.here && `, in ${v.here}`}</> : <>Last here <Day at={v.last} tz={tz} /> at <Clock at={v.last} tz={tz} /></>}{cfg.names && v.name ? ` · ${shortId(v.id)}` : ""}{v.me ? " · this is you, left out of the log" : ""}</p>
+        </div>
+        <div className="vlg-row">
+          {cfg.names && <button type="button" className="b-out b-sm" onClick={() => act(() => vlStar([v.id], !v.star), v.star ? "Star removed" : "Starred")}><I n={v.star ? "star-filled" : "star"} />{v.star ? "Starred" : "Star"}</button>}
+          {cfg.names && <button type="button" className="b-out b-sm" onClick={() => setNaming(true)}><I n="pencil" />{v.name ? "Rename" : "Give a name"}</button>}
+          <button type="button" className="b-out b-sm" onClick={mine}><I n="user-check" />{v.me ? "Not me" : "This is me"}</button>
+          <button type="button" className="b-danger b-sm" onClick={() => remove()}><I n="trash" />Delete</button>
+        </div>
+      </div>
+      <div className="c"><dl className="vlg-facts">{facts.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl></div>
+      {(cfg.names || (cfg.time && times.length > 0)) && (
+        <div className="vlg-two">
+          {cfg.time && times.length > 0 && <div className="c"><h3>They spent longest in {times[0].name}</h3><Bars rows={times} say={dur} /></div>}
+          {cfg.names && (
+            <div className="c vlg-notebox">
+              <label htmlFor="vlg-note">Your note</label>
+              <textarea id="vlg-note" className="inp" rows={4} maxLength={VLOG_MAX.text} placeholder="Only you see this" value={text} onChange={(e) => setNote(e.target.value)} />
+              {text !== v.note && <div className="vlg-row"><span>Not saved yet</span><button type="button" className="b-out b-sm" onClick={() => setNote(null)}>Undo</button><button type="button" className="b-mint b-sm" onClick={async () => { if (await act(() => vlNote(v.id, text), "Note saved")) { setV({ ...v, note: text }); setNote(null); } }}><I n="device-floppy" />Save note</button></div>}
+            </div>
+          )}
+        </div>
+      )}
+      <h3 className="vlg-sub">Every visit</h3>
+      {v.visits.map((z) => (
+        <div key={z.id} className="c vlg-visit">
+          <div className="vlg-vh">
+            <div><h4><span><Day at={z.at} tz={tz} />, <Clock at={z.at} tz={tz} /></span>{z.now && <span className="vlg-pill on"><i className="vlg-dot" />Now</span>}</h4>
+              <small>stayed {dur(z.secs)} · came from {z.src || "somewhere unknown"}{cfg.device && z.dev && z.dev !== [d.model, d.br].filter(Boolean).join(", ") ? ` · on ${z.dev}` : ""}{cfg.ip && z.ip && z.ip !== v.ip ? ` · ${[z.place, z.ip].filter(Boolean).join(", ")}` : ""}</small></div>
+            <button type="button" className="b-danger b-sm" aria-label="Delete this visit" title="Delete this visit" onClick={() => remove(z)}><I n="trash" /></button>
+          </div>
+          <Steps v={z} cx={cx} />
+        </div>
+      ))}
+      {!v.visits.length && <p className="vlg-none">No visits kept for them.</p>}
+      {v.more > 0 && <div className="vlg-more"><button type="button" className="b-out" onClick={() => setLimit((n) => n + 30)}><I n="chevron-down" />Older visits ({v.more})</button></div>}
+      {naming && <NameBox now={v.ownName || v.typedName} typed={v.typedName} done={() => setNaming(false)} save={(n) => act(() => vlName(v.id, n), n ? "Saved" : "Name removed")} />}
+    </div>
+  );
+}
+
+function NameBox({ now, typed, done, save }: { now: string; typed: string; done: () => void; save: (n: string) => Promise<boolean> }) {
+  const box = useRef<HTMLDialogElement>(null), [n, setN] = useState(now);
+  useEffect(() => { box.current?.showModal(); }, []);
+  return (
+    <dialog ref={box} className="info-dlg confirm-dlg" aria-label="Name this visitor" onClose={done} onClick={(e) => { if (e.target === box.current) box.current?.close(); }}>
+      <form className="confirm-in" onSubmit={async (e) => { e.preventDefault(); if (await save(n.trim())) box.current?.close(); }}>
+        <b>Name this visitor</b><p>Only you see it.{typed && ` They called themselves “${typed}”.`}</p>
+        <input className="inp" autoFocus maxLength={VLOG_MAX.name} aria-label="Name" value={n} onChange={(e) => setN(e.target.value)} />
+        <div className="confirm-btns"><button type="button" className="b-out" onClick={() => box.current?.close()}>Cancel</button><button type="submit" className="b-mint"><i className="ti ti-check" />Save</button></div>
+      </form>
+    </dialog>
+  );
+}

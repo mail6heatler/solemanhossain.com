@@ -2,6 +2,8 @@
 // Only switches and words live here, because pages can show the settings document; anything private (Telegram, two-step login,
 // the private-mode password, spam words, blocked visitors) is in the `secrets` table (lib/opsServer.ts).
 
+import { cleanVlog, DEFAULT_VLOG, type VlogSettings } from "./visits";
+
 export type OpsSettings = {
   backups: { on: boolean; every: "day" | "week"; keep: number };
   bin: { on: boolean; days: number };
@@ -22,6 +24,8 @@ export type OpsSettings = {
   /** live cursors (2026-11-30): visitors and the owner see each other's pointers (and lights in load shedding) with their city;
    *  `owner` shows the owner's own pointer, `phones` shows phone visitors as a dot where they're reading */
   cursors: { on: boolean; owner: boolean; phones: boolean };
+  /** the visitor log (2026-12-27, lib/visits.ts): a switch per feature and the footer's words; who visited is never here */
+  vlog: VlogSettings;
   /** short links: yoursite/<slug> opens <url> (app/[short]/page.tsx) */
   links: { slug: string; url: string }[];
 };
@@ -47,6 +51,7 @@ export const DEFAULT_OPS: OpsSettings = {
   spam: { on: true, perHour: 12 },
   cleanup: { on: false, months: 12 },
   cursors: { on: true, owner: true, phones: true },
+  vlog: DEFAULT_VLOG,
   links: [],
 };
 
@@ -78,6 +83,7 @@ export function cleanOps(raw: unknown): OpsSettings {
     spam: { on: flag(sp.on, d.spam.on), perHour: num(sp.perHour, d.spam.perHour, OPS_LIMITS.perHour) },
     cleanup: { on: flag(cl.on, d.cleanup.on), months: num(cl.months, d.cleanup.months, OPS_LIMITS.months) },
     cursors: { on: flag(cu.on, d.cursors.on), owner: flag(cu.owner, d.cursors.owner), phones: flag(cu.phones, d.cursors.phones) },
+    vlog: cleanVlog(o.vlog),
     links: cleanLinks(o.links),
   };
 }
