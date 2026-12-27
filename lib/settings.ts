@@ -6,6 +6,7 @@ import { cleanFooter, cleanMenu, DEFAULT_FOOTER, DEFAULT_MENU, type FooterDesign
 import { cleanStyle, type ContentStyle } from "./contentStyle";
 import { cleanMascot, DEFAULT_MASCOT, type MascotSettings } from "./mascot";
 import { cleanLaunch, DEFAULT_LAUNCH, LAUNCH_KEYS, type LaunchSettings } from "./launch";
+import { cleanTerms, DEFAULT_TERMS, type TermsSettings } from "./terms";
 import { cleanPopnews, DEFAULT_POPNEWS, type PopnewsSettings } from "./popnews";
 import { cleanOps, DEFAULT_OPS, type OpsSettings } from "./ops";
 import { cleanCardBar, DEFAULT_CARD_BAR, type CardBarSettings } from "./cardBar";
@@ -274,6 +275,8 @@ export type SiteSettings = {
   mascot: MascotSettings;
   /** The launch screen that plays while the site loads (lib/launch.ts; dashboard page /admin/launch). */
   launch: LaunchSettings;
+  /** The Terms box between the launch screen and the site (lib/terms.ts; dashboard page /admin/terms). */
+  terms: TermsSettings;
   /** The news pop-up after the launch screen (lib/popnews.ts; dashboard page /admin/popnews). */
   popnews: PopnewsSettings;
   /** The dashboard's left menu in the owner's order: page addresses and "|" for a divider; empty is the usual order (components/admin/SideNav.tsx). */
@@ -340,6 +343,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   banner: DEFAULT_BANNER,
   mascot: DEFAULT_MASCOT,
   launch: DEFAULT_LAUNCH,
+  terms: DEFAULT_TERMS,
   popnews: DEFAULT_POPNEWS,
   adminNav: [],
   adminNavLook: {},
@@ -393,6 +397,7 @@ export function mergeSettings(raw: unknown): SiteSettings {
     footer: cleanFooter(obj.footer),
     mascot: cleanMascot(obj.mascot),
     launch: cleanLaunch(obj.launch),
+    terms: cleanTerms(obj.terms),
     popnews: cleanPopnews(obj.popnews),
     adminNav: cleanAdminNav(obj.adminNav),
     adminNavLook: cleanNavLooks(obj.adminNavLook),
@@ -464,9 +469,9 @@ export const MOODS: Record<string, { label: string; emoji: string; color: string
 };
 
 /** Inline script for <head>: picks the theme before the first paint, so there is no flash. */
-export function skinScript(s: Pick<SiteSettings, "defaultTheme" | "themeSwitch" | "timezone" | "effects" | "launch" | "ops">, unlockHash = "") {
+export function skinScript(s: Pick<SiteSettings, "defaultTheme" | "themeSwitch" | "timezone" | "effects" | "launch" | "terms" | "ops">, unlockHash = "") {
   const ln = s.launch;
-  const cfg = JSON.stringify({ gate: { m: s.ops.maintenance.on, p: s.ops.private.on, ph: unlockHash, nc: s.ops.countMe }, ln: { on: ln.on, d: ln.design, pool: ln.pool, f: ln.freq, w: ln.where, ph: ln.phones, max: ln.maxSec, ks: LAUNCH_KEYS }, d: s.defaultTheme, sw: s.themeSwitch, tz: s.timezone || "UTC", all: SELECTABLE, pv: SKINS, t: LIVE_THEMES, vt: s.effects.morph || s.effects.pagefx, gl: s.effects.pagefx, f: THEME_FONTS }).replace(/</g, "\\u003c");
+  const cfg = JSON.stringify({ tm: s.terms.on ? s.terms.ver : 0, gate: { m: s.ops.maintenance.on, p: s.ops.private.on, ph: unlockHash, nc: s.ops.countMe }, ln: { on: ln.on, d: ln.design, pool: ln.pool, f: ln.freq, w: ln.where, ph: ln.phones, max: ln.maxSec, ks: LAUNCH_KEYS }, d: s.defaultTheme, sw: s.themeSwitch, tz: s.timezone || "UTC", all: SELECTABLE, pv: SKINS, t: LIVE_THEMES, vt: s.effects.morph || s.effects.pagefx, gl: s.effects.pagefx, f: THEME_FONTS }).replace(/</g, "\\u003c");
   // order: ?theme= preview link (not saved) > the visitor's own choice > the site default; then resolve auto/random.
   // A visitor's own choice only counts while the site's default is the one it was made against (lc_skin_d): when the owner
   // saves a new default on the dashboard, everyone sees it, the owner included (2026-11-26: their own old pick hid every change).
@@ -516,6 +521,12 @@ export function skinScript(s: Pick<SiteSettings, "defaultTheme" | "themeSwitch" 
     `if(lk==="particles"&&window.Worker&&window.OffscreenCanvas)try{window.__lcW=new Worker("/launchdots.js");setTimeout(function(){try{if(window.__lcW){window.__lcW.terminate();window.__lcW=null}}catch(e){}},10000)}catch(e){}` +
     `if(!force)try{sessionStorage.setItem("lc_launch","1");localStorage.setItem("lc_launch_d",new Date().toDateString())}catch(e){}` +
     `setTimeout(function(){if(!h.classList.contains("launch-run")){h.classList.remove("launching");h.removeAttribute("data-launch")}},(L.max+6)*1000)}}}catch(e){}` +
+    // the Terms box (lib/terms.ts, components/site/TermsBox.tsx): terms-no is a visitor who hasn't agreed to the rules as they are now (nothing about
+    // them is recorded: onceAgreed in fx.ts), terms-wait covers the page from its first frame until they're in. Never for the owner, robots, frames
+    // and preview links; ?terms=show shows it to anyone. If the page's scripts never take it over, it lifts, still unagreed, so nobody is trapped.
+    `try{var tq=new URLSearchParams(location.search),tf=tq.get("terms")==="show",tn=false;if(window.self===window.top&&(c.tm||tf)&&!h.classList.contains("gate-m")){var tl=0;try{tl=+localStorage.getItem("lc_terms")||0}catch(e){}var tk=/(?:^|; )lc_ok=(\\d+)/.exec(document.cookie);tl=Math.max(tl,tk?+tk[1]:0);` +
+    `tn=c.tm>0&&!own&&tl<c.tm&&!navigator.webdriver&&!/bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit/i.test(navigator.userAgent)&&!["demo","theme","mz","bar","launch","pop","power"].some(function(k){return tq.has(k)});` +
+    `if(tn)h.classList.add("terms-no");if(tn||tf){h.classList.add("terms-wait");setTimeout(function(){if(!window.__lcTerms)h.classList.remove("terms-wait")},(L?L.max:0)*1000+20000)}}}catch(e){}` +
     // the opening curtain plays once per session, and never over a preview link or a jump to a section
     `try{var u=new URLSearchParams(location.search),dm=u.get("demo");if(sessionStorage.getItem("lc_intro")||location.hash||u.get("theme")||(dm&&dm!=="intro"))h.classList.add("intro-skip");else if(location.pathname==="/")sessionStorage.setItem("lc_intro","1")}catch(e){h.classList.add("intro-skip")}` +
     `})();`;

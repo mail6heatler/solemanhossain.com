@@ -35,7 +35,7 @@ export default function PowerCut({ onHome }: { onHome: boolean }) {
   const cfgNow = () => st.current.draft ?? st.current.view?.cfg ?? null;
   const send = useCallback(async (extra: Record<string, unknown> = {}) => {
     const s = st.current;
-    const body = { id: s.id, dark: s.dark, light: s.light, phone: matchMedia("(max-width: 760px)").matches, count: !s.framed && !document.documentElement.classList.contains("no-count"), ...extra };
+    const body = { id: s.id, dark: s.dark, light: s.light, phone: matchMedia("(max-width: 760px)").matches, count: !s.framed && !/no-count|terms-no/.test(document.documentElement.className), ...extra };
     try {
       const r = await fetch("/api/power", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: !!extra.own });
       const v = (await r.json()) as PowerView;

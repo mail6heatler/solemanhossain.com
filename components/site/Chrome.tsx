@@ -1,5 +1,6 @@
 import SiteGate from "./SiteGate";
 import LaunchScreen from "./LaunchScreen";
+import TermsBox from "./TermsBox";
 import { CardBarProvider } from "./BarCtx";
 import type { Section } from "@/lib/data";
 import { bannerView, MOODS, type SiteSettings } from "@/lib/settings";
@@ -88,6 +89,8 @@ export function SiteShell({ settings, sections, onHome, children }:
           the first piece the browser reads: further down (it was after the footer, halfway through the page) a slow load drew the site first and
           showed it for a moment (the owner saw the flick, 2026-11-28). launch.css also covers the page from the first frame until it takes over. */}
       <LaunchScreen cfg={settings.launch} names={{ nick: settings.nickname || settings.fullName, name: settings.fullName, rocket: settings.mascot.fun.rocketName || "SHOUROBH ONE" }} />
+      {/* the Terms box after it (lib/terms.ts): covered from the first frame for a visitor who hasn't agreed yet, and near the top for the same reason */}
+      <TermsBox />
       <Effects
         cursor={fx.cursor} track totop={fx.totop && !settings.mascot.show /* the bottom-right corner is the mascot's while he's on; the footer keeps Back to top */}
         fx={{ autolite: fx.autolite, smooth: fx.smooth, countup: fx.countup, timeline: fx.timeline, sparkles: fx.sparkles, explorer: fx.explorer && onHome, party: fx.party }}
@@ -115,7 +118,7 @@ export function SiteShell({ settings, sections, onHome, children }:
       <LiveCursors on={settings.ops.cursors.on} nick={settings.nickname || settings.fullName || "Owner"} />
       {/* the visitor log (Settings → Visitors, lib/visits.ts) and, with the footer hidden, the line that says so */}
       <VisitLog on={settings.ops.vlog.on} replay={settings.ops.vlog.replay} />
-      {!settings.footer.show && settings.ops.vlog.on && <div className="vl-solo"><VisitNote v={settings.ops.vlog} /></div>}
+      {!settings.footer.show && (settings.ops.vlog.on || settings.terms.on) && <div className="vl-solo"><VisitNote s={settings} /></div>}
       {bbar && <BottomBar sections={sections.filter((s) => !settings.menu.hidden.includes(s.slug))} onHome={onHome} />}
       {(phone === "orb" || phone === "sheet") && <PhoneMenu kind={phone} links={[{ href: onHome ? "#hero" : "/", label: "Home", emoji: "🏠" }, ...menuLinks]} />}
       {(settings.ops.maintenance.on || settings.ops.private.on) && <SiteGate ops={settings.ops} name={settings.nickname || settings.fullName} />}

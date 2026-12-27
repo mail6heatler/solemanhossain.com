@@ -16,7 +16,8 @@ const hex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)),
 const get = (k: string) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
 const put = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode: this page only */ } };
 
-export function startVisitLog(link = "", replay = false) {
+/** `fresh`: they agreed to be recorded just now (the Terms box), so nothing from before this moment counts */
+export function startVisitLog(link = "", replay = false, fresh = false) {
   let id = get("lc_vid"), visit = "", pl = hex(4), dead = false;
   if (!/^[a-f0-9]{16,32}$/.test(id)) { id = hex(12); put("lc_vid", id); }
   const touch = () => put("lc_vs", JSON.stringify({ id: visit, t: Date.now() }));
@@ -30,7 +31,7 @@ export function startVisitLog(link = "", replay = false) {
   let steps: Step[] = [], cur: Step | null = null, count = 0;
   const entry = /^\/s\/([\w-]+)\/(\d+)\/?$/.exec(location.pathname), list = /^\/s\/([\w-]+)\/?$/.exec(location.pathname);
   if (!entry && !list && location.pathname !== "/") return () => {};
-  let began = Math.max(Date.now() - performance.now(), Date.now() - 8000); // this page's own start, unless it was prepared long ago
+  let began = fresh ? Date.now() : Math.max(Date.now() - performance.now(), Date.now() - 8000); // this page's own start, unless it was prepared long ago
   let film = replay ? startReplay(began) : null;
   const step = (k: Step["k"], ref: string, at = Date.now()) => {
     if (cur && cur.k === k && cur.ref === ref) return;

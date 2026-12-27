@@ -10,6 +10,7 @@ import "./admin.css";
 import "./fonts.css";
 import "./icons.css";
 import "./launch.css";
+import "./terms.css";
 import "./gate.css";
 import "./stickerbar.css";
 import "./popnews.css";

@@ -31,10 +31,10 @@ export async function vlAlike(id: string, q: string) { await requireAdmin(); ret
 export async function vlMerge(id: string, other: string): Promise<R> { await requireAdmin(); return (await joinVisitors(String(id), String(other))) ? { ok: true } : no("One of them isn't in the log any more."); }
 export async function vlSplit(other: string): Promise<R> { await requireAdmin(); return (await splitVisitor(String(other))) ? { ok: true } : no("They're already separate."); }
 
-/** deletes for good, unless Undo is pressed: `bin` is its place in the recycle bin (null when the bin is off) */
-export async function vlDelete(what: { ids: string[] } | { visit: string } | "all"): Promise<{ ok: true; bin: number | null; gone: number } | { ok: false; error: string }> {
+/** deletes for good, unless Undo is pressed; `papers`: their agreements too. `bin` is its place in the recycle bin (null when the bin is off) */
+export async function vlDelete(what: { ids: string[] } | { visit: string } | "all", papers = false): Promise<{ ok: true; bin: number | null; gone: number } | { ok: false; error: string }> {
   await requireAdmin();
-  try { const r = await deleteVisitors(what); return { ok: true, bin: r.bin, gone: r.n }; }
+  try { const r = await deleteVisitors(what, papers === true); return { ok: true, bin: r.bin, gone: r.n }; }
   catch (e) { console.error("vlDelete", e); return { ok: false, error: "That didn't work, so nothing was deleted. Try again." }; }
 }
 export async function vlUndo(bin: number): Promise<R> {

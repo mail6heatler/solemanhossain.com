@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { vlDelete, vlForget, vlMerge, vlMine, vlName, vlNote, vlOne, vlSplit, vlStar } from "@/app/visitorActions";
 import { dur, shortId, srcSay, VLOG_MAX, whoIs, type VFull, type VVisit } from "@/lib/visits";
+import { agDrop, agOne } from "@/app/termsActions";
 import MergeBox from "./MergeBox";
 import ReplayBox from "./ReplayBox";
-import { Bars, binNote, Clock, Day, I, useEvery, type Cx } from "./parts";
+import { Avatar, Bars, binNote, Clock, Day, I, useEvery, type Cx } from "./parts";
 
 /** a visit as a list of steps: when, where or what, and how long */
 function Steps({ v, cx }: { v: VVisit; cx: Cx }) {
@@ -22,7 +23,7 @@ function Steps({ v, cx }: { v: VVisit; cx: Cx }) {
 export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
   const { cfg, tz, go, ask, say, rev, bump } = cx;
   const [v, setV] = useState<VFull | null | undefined>(undefined), [bad, setBad] = useState(false), [limit, setLimit] = useState(30);
-  const [note, setNote] = useState<string | null>(null), [naming, setNaming] = useState(false), [merging, setMerging] = useState(false), [film, setFilm] = useState("");
+  const [note, setNote] = useState<string | null>(null), [naming, setNaming] = useState(false), [merging, setMerging] = useState(false), [film, setFilm] = useState(""), [making, setMaking] = useState(false);
   const load = useCallback(() => { vlOne(id, limit).then((x) => { setV(x); setBad(false); }).catch(() => setBad(true)); }, [id, limit]);
   useEffect(load, [load, rev]);
   useEvery(v?.now ? 8000 : 25_000, true, load);
@@ -35,8 +36,9 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
   const remove = (visit?: VVisit) => ask({
     h: visit ? "Delete this visit?" : `Delete ${who}?`, yes: "Yes, delete",
     p: (visit ? (v.n === 1 ? "It's their only visit, so the visitor goes too." : "Only this one visit goes. The visitor stays.") : "All their visits, your note and their replays go with them.") + binNote(cx.bin),
-    run: async () => {
-      const r = await vlDelete(visit ? { visit: visit.id } : { ids: [v.id] }).catch(() => ({ ok: false as const, error: "That didn't work. Check your connection and try again." }));
+    tick: v.ag && (!visit || v.n === 1) ? "Also delete their agreement. Without it you have no proof they agreed." : undefined,
+    run: async (papers) => {
+      const r = await vlDelete(visit ? { visit: visit.id } : { ids: [v.id] }, papers).catch(() => ({ ok: false as const, error: "That didn't work. Check your connection and try again." }));
       if (!r.ok) return say(r.error);
       say(visit ? "Visit deleted" : "Deleted", r.bin); bump();
       if (!visit || r.gone) go("list", true);
@@ -47,6 +49,13 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
     run: async () => { await act(() => vlMine(v.id, true), "Left out from now on"); },
   }));
 
+  const paper = async () => {
+    setMaking(true);
+    try { const a = v.ag && await agOne(v.ag.id); if (a) await (await import("../../agreementPdf")).agreementPdf([a]); else say("That agreement isn't kept any more"); } catch { say("The PDF couldn't be made. Try again."); }
+    setMaking(false);
+  };
+  const dropPaper = () => ask({ h: `Delete ${who}'s agreement?`, p: `This is your proof that they agreed. Their visits stay.${binNote(cx.bin)}`, yes: "Yes, delete", run: async () => { const r = v.ag && await agDrop(v.ag.id).catch(() => null); say(r ? "Agreement deleted" : "That didn't work. Try again.", r ? r.bin : null); bump(); } });
+
   const per = new Map<string, number>();
   for (const z of v.visits) for (const s of z.steps) if (s.sec) per.set(s.sec, (per.get(s.sec) ?? 0) + s.secs);
   const times = [...per].map(([name, n]) => ({ name, n })).filter((x) => x.n >= 1).sort((a, b) => b.n - a.n);
@@ -54,13 +63,14 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
   const facts: [string, React.ReactNode][] = [
     ...(cfg.device ? ([["Device", `${d.model || "Unknown"}${d.code ? ` (${d.code})` : ""}`], ["System", d.os || "Unknown"], ["Browser", d.br || "Unknown"], ["Screen", d.scr || "Unknown"], ["Language", d.lang || "Unknown"]] as [string, string][]) : []),
     ...(cfg.ip ? ([["Place", v.city || v.country ? `${[v.city, v.country].filter(Boolean).join(", ")} ${v.sure === "shared" ? "(exact, they shared it)" : v.sure === "likely" ? "(likely, from someone on the same internet)" : "(a guess from their internet)"}` : "Unknown"], ["IP address", v.ip || "Not kept"]] as [string, string][]) : []),
-    ["First seen", <><Day at={v.first} tz={tz} />, <Clock at={v.first} tz={tz} /></>], ["Visits", v.n], ["Time in total", dur(v.secs)], ["Full ID", v.id],
+    ["First seen", <><Day at={v.first} tz={tz} />, <Clock at={v.first} tz={tz} /></>], ["Visits", v.n], ["Time in total", dur(v.secs)], ...(cfg.names && v.funny ? ([["Name we gave them", v.funny]] as [string, string][]) : []), ["Full ID", v.id],
   ];
   const text = note ?? v.note;
   return (
     <div>
       {Back}
       <div className="vlg-head">
+        {cfg.names && <Avatar v={v} />}
         <div>
           <h2>{who}{cfg.names && v.star && <span className="vlg-star" title="Starred"><I n="star-filled" /></span>}</h2>
           <p>{v.now ? <><i className="vlg-dot" />Here now{v.here && `, in ${v.here}`}</> : <>Last here <Day mid at={v.last} tz={tz} /> at <Clock at={v.last} tz={tz} /></>}{cfg.names && v.name ? ` · ${shortId(v.id)}` : ""}{v.me ? " · this is you, left out of the log" : ""}</p>
@@ -74,6 +84,13 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
         </div>
       </div>
       <div className="c"><dl className="vlg-facts">{facts.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl></div>
+      {v.ag && (
+        <div className="c vlg-spot">
+          <div><h3>Their agreement</h3><p>Agreed <Day mid at={v.ag.at} tz={tz} /> at <Clock at={v.ag.at} tz={tz} />. {v.ag.read ? "Scrolled through all the rules" : "Skipped to the end"}, {dur(v.ag.secs)}.</p><small>{v.ag.loc === "shared" ? "They allowed their location." : v.ag.loc === "no" ? "They didn't share their location." : v.ag.loc === "off" ? "Their device couldn't find their location." : "Their location wasn't answered."}</small></div>
+          <div className="vlg-row"><button type="button" className="b-mint b-sm" disabled={making} onClick={paper}><I n="file-download" />{making ? "Making the PDF…" : "Download PDF"}</button>
+            <button type="button" className="b-danger b-sm" aria-label="Delete this agreement" title="Delete this agreement" onClick={dropPaper}><I n="trash" /></button></div>
+        </div>
+      )}
       {cfg.loc && v.spot && (
         <div className="c vlg-spot">
           <div><h3>Their exact location</h3><p><b>{v.spot.lat}, {v.spot.lng}</b>, within about {v.spot.acc >= 1000 ? `${Math.round(v.spot.acc / 100) / 10} km` : `${Math.max(1, v.spot.acc)} m`}</p><small>They shared it <Day mid at={v.spot.at} tz={tz} /> at <Clock at={v.spot.at} tz={tz} />. Only you see it.</small></div>

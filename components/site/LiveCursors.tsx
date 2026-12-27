@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { whenSettled } from "./fx";
+import { onceAgreed, whenSettled } from "./fx";
 
 /**
  * Live cursors (Settings → Visitors → Live cursors, `settings.ops.cursors`): wakes cursorsEngine.ts once the page has settled. Never in the
@@ -19,8 +19,10 @@ export default function LiveCursors({ on, nick }: { on: boolean; nick: string })
       if (!/^[a-f0-9]{16,32}$/.test(id)) { id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("lc_vid", id); }
     } catch { return; }
     let stop: (() => void) | null = null, dead = false;
-    const cancel = whenSettled(() => { void import("./cursorsEngine").then((m) => { if (!dead) stop = m.startCursors({ id, nick }); }).catch(() => {}); }, 6);
-    return () => { dead = true; cancel(); stop?.(); };
+    let settle = () => {};
+    // nobody's pointer is shown to others before they've agreed (the Terms box)
+    const agreed = onceAgreed(() => { settle = whenSettled(() => { void import("./cursorsEngine").then((m) => { if (!dead) stop = m.startCursors({ id, nick }); }).catch(() => {}); }, 6); });
+    return () => { dead = true; agreed(); settle(); stop?.(); };
   }, [on, nick]);
   return null;
 }

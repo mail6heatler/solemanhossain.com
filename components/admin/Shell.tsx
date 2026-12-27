@@ -98,6 +98,7 @@ export default function Shell({ sections, unread, notifs, owner, navOrder, navLo
     { href: "/admin/banner", label: "Hanging banner", icon: "speakerphone", site: "/" },
     { href: "/admin/mascot", label: "Mascot", icon: "mood-happy", site: "/" },
     { href: "/admin/launch", label: "Launch screen", icon: "rocket", site: "/?launch=random" },
+    { href: "/admin/terms", label: "Terms box", icon: "file-certificate", site: "/?terms=show" },
     { href: "/admin/popnews", label: "Pop-up news", icon: "news", site: "/?pop=show" },
     { href: "/admin/power", label: "Power Station", icon: "bolt" },
     { href: "/admin/cardbar", label: "Card buttons", icon: "cards" },

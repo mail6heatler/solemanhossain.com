@@ -1,5 +1,10 @@
-import type { VlogSettings } from "@/lib/visits";
+import type { SiteSettings } from "@/lib/settings";
+import MyAgreement from "./MyAgreement";
 import ShareLocation from "./ShareLocation";
 
-/** the visitor log's line at the end of the page, and the button for sharing an exact location (Settings → Visitors) */
-export const VisitNote = ({ v }: { v: VlogSettings }) => <div className="vl-note"><span>{v.note}</span>{v.loc && <ShareLocation label={v.locBtn} />}</div>;
+/** The end of the page: the visitor log's line, the button for sharing an exact location (Settings → Visitors), and a visitor's own copy of their agreement (Terms box) */
+export function VisitNote({ s }: { s: Pick<SiteSettings, "ops" | "terms"> }) {
+  const v = s.ops.vlog;
+  if (!v.on && !s.terms.on) return null;
+  return <div className="vl-note">{v.on && <span>{v.note}</span>}{v.on && v.loc && <ShareLocation label={v.locBtn} />}{s.terms.on && <MyAgreement />}</div>;
+}

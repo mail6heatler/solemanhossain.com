@@ -5,6 +5,7 @@ import { alertOwner, binItems, binSection, binWhere, historyPush, ipHash, ipOf, 
 import { noteAct } from "@/lib/visitsServer";
 import { deviceName } from "@/lib/ops";
 import { cleanLaunch } from "@/lib/launch";
+import { cleanTerms, termsSig } from "@/lib/terms";
 import { cleanPopnews } from "@/lib/popnews";
 import { BAR_BOXES, cleanCardBar, cleanSectionBar } from "@/lib/cardBar";
 import { cleanStudy } from "@/lib/studyItem";
@@ -315,6 +316,18 @@ export async function saveLaunch(raw: unknown): Promise<{ ok: true } | { ok: fal
     refresh();
     return { ok: true };
   } catch (e) { console.error("saveLaunch", e); return { ok: false, error: "That didn't save. Nothing was lost here: try Save again." }; }
+}
+
+/** The Terms box (lib/terms.ts): the dashboard's page saves it in one go. When a real rule changed (or the owner asks for it), everyone is asked again. */
+export async function saveTerms(raw: unknown, again: boolean): Promise<{ ok: true; ver: number } | { ok: false; error: string }> {
+  await requireAdmin();
+  try {
+    const was = (await getSettings()).terms, t = cleanTerms(raw);
+    t.ver = was.ver + (again === true || termsSig(t) !== termsSig(was) ? 1 : 0);
+    await saveSettingsData({ terms: t });
+    refresh();
+    return { ok: true, ver: t.ver };
+  } catch (e) { console.error("saveTerms", e); return { ok: false, error: "That didn't save. Nothing was lost here: try Save again." }; }
 }
 
 /** The news pop-up after the launch screen (lib/popnews.ts): the dashboard's Pop-up news page saves it in one go. */

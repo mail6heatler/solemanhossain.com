@@ -210,6 +210,7 @@
 .ti-devices-x:before { content: "\f8f8"; }
 .ti-diamond:before { content: "\eb65"; }
 .ti-dice:before { content: "\eb66"; }
+.ti-dice-5:before { content: "\f08f"; }
 .ti-direction:before { content: "\ebfb"; }
 .ti-directions:before { content: "\ea8e"; }
 .ti-disabled:before { content: "\ea8f"; }
@@ -235,7 +236,9 @@
 .ti-feather:before { content: "\ee8b"; }
 .ti-ferry:before { content: "\10074"; }
 .ti-file:before { content: "\eaa4"; }
+.ti-file-certificate:before { content: "\ed4d"; }
 .ti-file-cv:before { content: "\fa5a"; }
+.ti-file-download:before { content: "\ea9d"; }
 .ti-file-spreadsheet:before { content: "\f03e"; }
 .ti-file-text:before { content: "\eaa2"; }
 .ti-file-type-pdf:before { content: "\fb10"; }
@@ -243,6 +246,7 @@
 .ti-files:before { content: "\edef"; }
 .ti-filter:before { content: "\eaa5"; }
 .ti-filters:before { content: "\f793"; }
+.ti-fingerprint:before { content: "\ebd1"; }
 .ti-fish:before { content: "\ef2b"; }
 .ti-flag:before { content: "\eaa6"; }
 .ti-flame:before { content: "\ec2c"; }
@@ -344,6 +348,7 @@
 .ti-map:before { content: "\eae9"; }
 .ti-map-2:before { content: "\eae7"; }
 .ti-map-pin:before { content: "\eae8"; }
+.ti-map-pin-off:before { content: "\ecf3"; }
 .ti-markdown:before { content: "\ec41"; }
 .ti-marquee:before { content: "\ec77"; }
 .ti-mask:before { content: "\eeb0"; }
@@ -403,6 +408,7 @@
 .ti-pill:before { content: "\ec44"; }
 .ti-pills:before { content: "\ef66"; }
 .ti-pin:before { content: "\ec9c"; }
+.ti-pin-filled:before { content: "\f68d"; }
 .ti-pinned:before { content: "\ed60"; }
 .ti-pinned-off:before { content: "\ed5f"; }
 .ti-pizza:before { content: "\edbb"; }

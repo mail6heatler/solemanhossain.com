@@ -97,7 +97,7 @@ export function Footer({ settings, sections = [], onHome = true, preview = false
         {ex.top && <TopButton />}
       </div>
       {/* the visitor log's line: it shows whenever the log is on (Settings → Visitors) */}
-      {settings.ops.vlog.on && <VisitNote v={settings.ops.vlog} />}
+      <VisitNote s={settings} />
       <div className="ft2-legal"><span>{settings.footerLeft.replace("{year}", year)}</span><span>{settings.footerRight}</span></div>
       {Array.from(new Set([...FAN_THEMES, ...Object.keys(THEME_CREDITS)])).map((k) => {
         const c = THEME_CREDITS[k];

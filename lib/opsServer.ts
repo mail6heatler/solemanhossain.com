@@ -25,7 +25,7 @@ export const ipHint = (ip: string) => (ip.includes(".") ? ip.split(".").slice(0,
 // ---------- backups ----------
 const TABLES = ["sections", "items", "messages", "comments", "reactions", "votes"] as const;
 /** the visitor log (lib/visitsServer.ts): in the recycle bin when the owner deletes some of it, never in a backup or a download */
-const VISIT_TABLES = ["visitors", "visits", "visit_steps", "visit_replays", "vlinks"] as const;
+const VISIT_TABLES = ["visitors", "visits", "visit_steps", "visit_replays", "vlinks", "agreements"] as const;
 type Snapshot = { version: 1; createdAt: string; settings: unknown; tables: Record<string, Row[]> };
 
 async function snapshot(): Promise<Snapshot> {

@@ -162,14 +162,19 @@ export function toast(msg: string, ms = 3000) {
 }
 
 /**
- * Runs `fn` once the launch screen is gone, or right away without one. It watches the launch screen itself rather than waiting to be told:
+ * Runs `fn` once the launch screen is gone and the Terms box too, or right away without them. It watches the launch screen itself rather than waiting to be told:
  * where its scripts are too slow to take over, it lifts itself without `lc-launch-done`, and whatever waited for that never came
  * (the hanging banner on a slow computer, 2026-12-26). Returns a cancel.
  */
-export function onceLaunched(fn: () => void) {
-  const h = document.documentElement;
-  if (!h.classList.contains("launching")) { fn(); return () => {}; }
-  const seen = new MutationObserver(() => { if (!h.classList.contains("launching")) { seen.disconnect(); fn(); } });
+export const onceLaunched = (fn: () => void) => onceWithout(["launching", "terms-wait"], fn);
+/** Runs `fn` once this visitor has agreed in the Terms box (lib/terms.ts), or right away when there's nothing to agree to. Whatever counts, records or shows
+    a visitor to others starts in here, so nothing is kept about someone who hasn't agreed. Returns a cancel. */
+export const onceAgreed = (fn: () => void) => onceWithout(["terms-no"], fn);
+/** runs `fn` once <html> has none of these classes */
+export function onceWithout(names: string[], fn: () => void) {
+  const h = document.documentElement, clear = () => !names.some((n) => h.classList.contains(n));
+  if (clear()) { fn(); return () => {}; }
+  const seen = new MutationObserver(() => { if (clear()) { seen.disconnect(); fn(); } });
   seen.observe(h, { attributes: true, attributeFilter: ["class"] });
   return () => seen.disconnect();
 }

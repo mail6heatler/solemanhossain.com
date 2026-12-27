@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { accent, burst, confettiCannons, confettiFrom, docTop, pageY, prefersReducedMotion, rain, toast } from "./fx";
+import { onceAgreed, accent, burst, confettiCannons, confettiFrom, docTop, pageY, prefersReducedMotion, rain, toast } from "./fx";
 import { startScrollBoxes } from "./scrollBoxes";
 
 type Fx = { autolite: boolean; smooth: boolean; countup: boolean; timeline: boolean; sparkles: boolean; explorer: boolean; party: boolean };
@@ -550,6 +550,7 @@ function send(body: object) {
   try {
     if (window.self !== window.top) return; // a preview inside the dashboard (the Mascot page's screens) isn't a visit
     if (document.documentElement.classList.contains("no-count")) return; // the owner, who chose not to count their own visits (Settings)
+    if (document.documentElement.classList.contains("terms-no")) { onceAgreed(() => send(body)); return; } // not counted before they've agreed (the Terms box)
     fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true });
   } catch {}
 }

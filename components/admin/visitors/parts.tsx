@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { avSvg } from "@/lib/avatars";
 import type { VlogSettings, VRow, VSure } from "@/lib/visits";
 import { clockIn, dayIn, placeOf, whoIs } from "@/lib/visits";
 
 // what every page of the visitor log's full view shares (VisitorLog.tsx)
-export type AskFor = { h: string; p: string; yes: string; run: () => void | Promise<void> };
+/** `tick`: something else that can go with it, off until it's ticked, and handed to `run` */
+export type AskFor = { h: string; p: string; yes: string; tick?: string; run: (ticked: boolean) => void | Promise<void> };
 export type Cx = {
   cfg: VlogSettings; tz: string; host: string; /** days a deleted visitor waits in the recycle bin, 0 when the bin is off */ bin: number;
   go: (view: string, replace?: boolean) => void; say: (text: string, bin?: number | null) => void; ask: (a: AskFor) => void;
@@ -12,6 +14,8 @@ export type Cx = {
 };
 export const I = ({ n }: { n: string }) => <i className={`ti ti-${n}`} aria-hidden="true" />;
 export const Name = ({ v, cfg }: { v: { id: string; name: string; star?: boolean }; cfg: VlogSettings }) => <>{whoIs({ id: v.id, name: cfg.names ? v.name : "" })}</>;
+/** the avatar they picked in the Terms box, or their code's first letter from before it */
+export const Avatar = ({ v }: { v: { id: string; av: string } }) => (v.av ? <span className="vlg-av" dangerouslySetInnerHTML={{ __html: avSvg(v.av) }} /> : <span className="vlg-av none" aria-hidden="true"><I n="user" /></span>);
 /** `mid`: inside a sentence, so “today” instead of “Today” */
 export const Day = ({ at, tz, mid }: { at: string; tz: string; mid?: boolean }) => <span suppressHydrationWarning>{mid ? dayIn(at, tz).replace(/^(T|Y)(?=oday|esterday)/, (c) => c.toLowerCase()) : dayIn(at, tz)}</span>;
 export const Clock = ({ at, tz }: { at: string; tz: string }) => <span suppressHydrationWarning>{clockIn(at, tz)}</span>;
@@ -22,24 +26,25 @@ const SURE: Record<VSure, [string, string]> = {
 };
 /** the town, how well it's known, and the address */
 export const Town = ({ v }: { v: VRow }) => {
-  const at = placeOf(v);
-  return <><b title={at ? SURE[v.sure][1] : undefined}>{at && v.sure === "shared" && <I n="map-pin" />}{at || "Place unknown"}</b><small>{[at && SURE[v.sure][0], v.ip || "no IP kept"].filter(Boolean).join(" · ")}</small></>;
+  const at = placeOf(v), no = v.ag?.loc === "no" || v.ag?.loc === "off";
+  return <><b title={at ? SURE[v.sure][1] : undefined}>{at && v.sure === "shared" && <I n="map-pin" />}{at || "Place unknown"}</b><small>{[at && SURE[v.sure][0], v.ip || "no IP kept"].filter(Boolean).join(" · ")}</small>{no && v.sure !== "shared" && <small className="vlg-no"><I n="map-pin-off" />{v.ag?.loc === "off" ? "Location not found" : "Didn't share location"}</small>}</>;
 };
 /** where a deleted thing goes, for the question asked first */
 export const binNote = (days: number) => (days ? ` You can undo it right after, and it waits in the Recycle bin for ${days} days.` : " The Recycle bin is off, so it can't be brought back.");
 
 /** asks before anything that can't simply be pressed again: Cancel has the focus, Esc and a press outside cancel */
 export function Ask({ a, done }: { a: AskFor; done: () => void }) {
-  const box = useRef<HTMLDialogElement>(null), cancel = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDialogElement>(null), cancel = useRef<HTMLButtonElement>(null), [tick, setTick] = useState(false);
   useEffect(() => { box.current?.showModal(); cancel.current?.focus(); }, []);
   return (
     <dialog ref={box} className="info-dlg confirm-dlg" aria-label={a.h} onClose={done} onClick={(e) => { if (e.target === box.current) box.current?.close(); }}>
       <div className="confirm-in">
         <span className="confirm-ico" aria-hidden="true"><i className="ti ti-alert-triangle" /></span>
         <b>{a.h}</b><p>{a.p}</p>
+        {a.tick && <label className="vlg-tick"><input type="checkbox" checked={tick} onChange={(e) => setTick(e.target.checked)} />{a.tick}</label>}
         <div className="confirm-btns">
           <button ref={cancel} type="button" className="b-out" onClick={() => box.current?.close()}>Cancel</button>
-          <button type="button" className="b-yes" onClick={() => { box.current?.close(); void a.run(); }}><i className="ti ti-check" />{a.yes}</button>
+          <button type="button" className="b-yes" onClick={() => { box.current?.close(); void a.run(tick); }}><i className="ti ti-check" />{a.yes}</button>
         </div>
       </div>
     </dialog>

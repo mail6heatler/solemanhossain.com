@@ -38,7 +38,9 @@ export type VVisit = { id: string; at: string; secs: number; src: string; ip: st
 /** how the place is known: they shared their exact spot, someone on the same internet connection did, or it's only what the connection suggests */
 export type VSure = "shared" | "likely" | "guess";
 export type VRow = {
-  id: string; name: string; star: boolean; me: boolean; device: VDevice; city: string; country: string; ip: string; sure: VSure;
+  id: string; name: string; /** the funny name the Terms box gave them, and their avatar (lib/avatars.ts); empty for visitors from before it */ funny: string; av: string;
+  /** their agreement: when, whether they scrolled through the rules or skipped, and how the question about their location ended */ ag: { id: number; at: string; read: boolean; secs: number; loc: "shared" | "no" | "off" | "" } | null;
+  star: boolean; me: boolean; device: VDevice; city: string; country: string; ip: string; sure: VSure;
   n: number; secs: number; first: string; last: string; now: boolean; here: string; src: string;
   r: number; c: number; d: number; loc: boolean; rep: boolean;
 };
@@ -47,8 +49,8 @@ export type VFull = VRow & {
   /** other browsers joined into this one */ joined: { id: string; label: string }[];
 };
 export type VBox = { now: number; total: number; rows: VRow[] };
-export type VFilter = "all" | "now" | "star" | "new" | "back" | "phone" | "pc" | "loc" | "me";
-export type VList = { rows: VRow[]; total: number; now: number; counts: Record<VFilter, number> };
+export type VFilter = "all" | "now" | "star" | "new" | "back" | "phone" | "pc" | "loc" | "noloc" | "read" | "me";
+export type VList = { rows: VRow[]; total: number; now: number; counts: Record<VFilter, number>; /** how many pressed Reject in the Terms box */ no: number };
 
 /** a stretch of a light replay, as the recorder sends it (components/site/visitReplay.ts): the screen's size, the keys its samples point at, and the samples */
 export type VChunk = { n: number; w: number; h: number; k: string[]; e: number[][] };

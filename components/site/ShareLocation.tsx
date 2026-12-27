@@ -7,7 +7,12 @@ import { useEffect, useState } from "react";
  */
 export default function ShareLocation({ label }: { label: string }) {
   const [st, setSt] = useState<"" | "ask" | "yes" | "no" | "off" | "bad" | "own">("");
-  useEffect(() => { try { if (sessionStorage.getItem("lc_place")) setSt("yes"); } catch { /* */ } }, []);
+  useEffect(() => {
+    const look = () => { try { if (sessionStorage.getItem("lc_place")) setSt("yes"); } catch { /* */ } };
+    look();
+    addEventListener("lc-place", look); // shared from the Terms box
+    return () => removeEventListener("lc-place", look);
+  }, []);
   const ask = () => {
     if (!("geolocation" in navigator)) { setSt("off"); return; }
     setSt("ask");

@@ -1,0 +1,124 @@
+/* The Terms box (2026-12-27, components/site/TermsBox.tsx and TermsView.tsx): the visitor's pass, the rules, and the shop that closes on Reject.
+   Its colours are its own materials, the same in every theme, like the launch screen's. Everything starts with tmx-. The layer is a size
+   container, so it lays itself out by the screen (cqw, cqh) and looks the same in the dashboard's small screens.
+   html.terms-wait (set before the first paint by skinScript) covers the page from its first frame, under the launch screen. */
+html.terms-wait { overflow: hidden; }
+.tmx { display: none; position: fixed; inset: 0; z-index: 9000; container: tmx / size; pointer-events: none; color: #1a1a1a; font: 400 16px/1.5 "Space Grotesk", system-ui, sans-serif; letter-spacing: normal; text-align: left;
+  --ink: #1a1a1a; --cream: #f5f2ee; --tm: #7ee8a2; --deep: #23683f; --pink: #f2a5c0; --sky: #9fd8e6; --td: "Syne", system-ui, sans-serif; }
+.tmx.on { display: block; }
+html.terms-wait .tmx { display: block; pointer-events: auto; background: rgba(26, 26, 26, .72); }
+.tmx *, .tmx *::before { box-sizing: border-box; min-width: 0; }
+.tmx [hidden] { display: none !important; }
+.tmx-in { position: absolute; inset: 0; overflow: hidden; }
+.tmx-in :is(h2, h3, p, ul, ol) { margin: 0; padding: 0; color: inherit; letter-spacing: normal; }
+.tmx-in :is(ul, ol) { list-style: none; }
+.tmx-in :is(button, input) { margin: 0; color: inherit; font: inherit; letter-spacing: normal; }
+.tmx-in button { cursor: pointer; } .tmx-in button:disabled { cursor: default; opacity: .7; }
+.tmx-in :focus-visible { outline: 3px solid #2b6cff; outline-offset: 2px; } .tmx-box:focus-visible { outline: none; }
+
+/* an avatar (lib/avatars.ts), here and in the dashboard */
+.tmx-av { display: block; flex: none; overflow: hidden; border: 2px solid #1a1a1a; border-radius: 26%; background: #fff; } .tmx-av svg { display: block; width: 100%; height: 100%; }
+
+/* ---------- the box ---------- */
+.tmx-dim { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); pointer-events: auto; }
+html:not(.terms-wait) .tmx-dim { background: rgba(26, 26, 26, .72); }
+.tmx-bw { position: relative; width: min(960px, 100%); height: min(690px, 100%); }
+.tmx-box { position: relative; display: grid; grid-template-columns: 290px minmax(0, 1fr); width: 100%; height: 100%; overflow: hidden; border: 3px solid var(--ink); border-radius: 22px; background: var(--cream); box-shadow: 8px 10px 0 var(--ink); }
+.tmx-pass { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 22px; border-right: 3px solid var(--ink); background: var(--tm); text-align: center; }
+.tmx-pass::before { content: ""; flex: none; width: 74px; height: 13px; border-radius: 9px; background: var(--ink); }
+.tmx-in .tmx-pass h3 { font: 800 23px/1 var(--td); }
+.tmx-pass .tmx-av { width: min(178px, 27cqh); aspect-ratio: 1; border-width: 3px; box-shadow: 4px 5px 0 var(--ink); }
+.tmx-pass label { margin-top: 6px; font-size: 14.5px; font-weight: 600; }
+.tmx-in .tmx-pass input { width: 100%; min-height: 48px; padding: 0 10px; border: 2.5px solid var(--ink); border-radius: 12px; background: #fff; font-size: 18px; font-weight: 700; text-align: center; }
+.tmx-two { display: flex; gap: 8px; width: 100%; }
+.tmx-in .tmx-two button { flex: 1; min-height: 46px; padding: 0 6px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; box-shadow: 2px 3px 0 var(--ink); font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+.tmx-in .tmx-two button:active { translate: 1px 2px; box-shadow: 1px 1px 0 var(--ink); }
+.tmx-two .ti { margin-right: 4px; font-size: 18px; vertical-align: -3px; }
+.tmx-in .tmx-msg { min-height: 2.7em; font-size: 14px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.tmx-in .tmx-valid { width: 100%; margin-top: auto; font-size: 13.5px; font-weight: 500; }
+.tmx-valid::before { content: ""; display: block; height: 40px; margin-bottom: 6px; background: repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 5px, var(--ink) 5px 6px, transparent 6px 11px, var(--ink) 11px 15px, transparent 15px 18px); }
+.tmx-stamp { position: absolute; left: 146px; top: 36%; z-index: 4; pointer-events: none; translate: -50% -50%; rotate: -14deg; padding: 10px 16px; border: 5px solid #c22d2d; border-radius: 12px; background: rgba(255, 255, 255, .92); color: #c22d2d; font: 800 34px/1 var(--td); white-space: nowrap; visibility: hidden; }
+.tmx-right { position: relative; display: flex; flex-direction: column; min-height: 0; }
+.tmx-rh { position: relative; padding: 18px 22px 10px; border-bottom: 3px solid var(--ink); background: #fff; }
+.tmx-in .tmx-rh h2 { font: 800 clamp(25px, 3.6cqw, 36px)/1.05 var(--td); }
+.tmx-in .tmx-rh p { margin-top: 4px; color: #4a4742; font-size: 15px; } .tmx-rh p .ti { color: #c22d2d; vertical-align: -2px; }
+.tmx-prog { position: absolute; left: 0; bottom: -3px; width: 100%; height: 6px; background: var(--pink); transform-origin: 0 50%; scale: 0 1; }
+.tmx-rules { position: relative; flex: 1; overflow: auto; padding: 16px 22px 20px; overscroll-behavior: contain; }
+.tmx-rules ol li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 2px 10px; margin-bottom: 8px; padding: 12px 14px 13px 8px; border-radius: 14px; }
+.tmx-rules li > i:not(.ti) { grid-row: span 2; padding-right: 4px; color: #6d6860; font: normal 700 19px/1.25 "Space Grotesk", sans-serif; text-align: right; }
+.tmx-in .tmx-rules li h3 { font: 700 17.5px/1.3 "Space Grotesk", sans-serif; overflow-wrap: anywhere; }
+.tmx-in .tmx-rules li p { color: #4a4742; font-size: 15.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.tmx-rules li.real { border: 2px solid var(--ink); background: #fff; } .tmx-rules li.real > i { color: var(--ink); } .tmx-in .tmx-rules li.real p { color: #33302c; }
+.tmx-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 7px; border-radius: 6px; background: #ffe0e0; color: #a11f1f; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.tmx-in .tmx-skip { position: absolute; right: 22px; bottom: 18px; z-index: 3; min-height: 48px; padding: 0 20px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--sky); box-shadow: 3px 4px 0 var(--ink); font-weight: 700; }
+.tmx-skip .ti { font-size: 19px; vertical-align: -3px; }
+.tmx-end { margin-top: 12px; padding: 18px; border: 3px solid var(--ink); border-radius: 18px; background: #fff; }
+.tmx-in .tmx-end h3 { margin-bottom: 10px; font: 800 23px/1.1 var(--td); }
+.tmx-in .tmx-end ul { display: grid; gap: 7px; margin-bottom: 16px; font-size: 15.5px; } .tmx-end li { display: flex; align-items: flex-start; gap: 9px; } .tmx-end li .ti { flex: none; width: 22px; color: var(--deep); font-size: 20px; line-height: 1.2; text-align: center; }
+.tmx-yn { display: flex; flex-wrap: wrap; gap: 10px; }
+.tmx-in :is(.tmx-yes, .tmx-no) { min-height: 54px; padding: 0 22px; border: 2.5px solid var(--ink); border-radius: 14px; box-shadow: 3px 4px 0 var(--ink); font-size: 17px; font-weight: 700; }
+.tmx-in .tmx-yes { flex: 2 1 200px; background: var(--tm); } .tmx-in .tmx-no { flex: 1 1 110px; background: #fff; }
+.tmx-in :is(.tmx-yes, .tmx-no):active { translate: 2px 3px; box-shadow: 1px 1px 0 var(--ink); }
+
+/* picking a face */
+.tmx-pick { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border: 3px solid var(--ink); border-radius: 22px; background: var(--cream); }
+.tmx-pick header { display: flex; align-items: center; gap: 10px; } .tmx-in .tmx-pick h2 { margin-right: auto; font: 800 25px/1 var(--td); }
+.tmx-in .tmx-pick header button { min-height: 46px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-weight: 700; } .tmx-in .tmx-pick header .done { background: var(--tm); }
+.tmx-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); align-content: start; gap: 10px; overflow: auto; padding: 4px; overscroll-behavior: contain; }
+.tmx-grid button { padding: 0; border: 0; border-radius: 24%; background: none; } .tmx-grid .tmx-av { width: 100%; aspect-ratio: 1; transition: rotate .15s, scale .15s; } .tmx-grid button:hover .tmx-av { rotate: -4deg; scale: 1.05; }
+.tmx-grid [aria-pressed="true"] .tmx-av { outline: 4px solid #2b6cff; outline-offset: 1px; }
+.tmx-cols { display: flex; flex-wrap: wrap; gap: 8px; } .tmx-cols button { width: 44px; height: 44px; border: 2.5px solid var(--ink); border-radius: 50%; } .tmx-cols [aria-pressed="true"] { outline: 4px solid #2b6cff; outline-offset: 1px; }
+
+/* while their browser asks about the location: it's below the middle, because browsers put their own question at the top */
+.tmx-ask { position: absolute; z-index: 5; left: 0; right: 0; bottom: 6%; width: min(430px, calc(100% - 28px)); margin: auto; padding: 18px 20px; border: 3px solid var(--ink); border-radius: 18px; background: #fff; box-shadow: 6px 8px 0 var(--ink); text-align: center; }
+.tmx-ask > .ti { color: #c22d2d; font-size: 30px; } .tmx-ask > b { display: block; font: 800 20px/1.2 var(--td); } .tmx-in .tmx-ask p { margin: 5px 0 14px; color: #4a4742; font-size: 15px; }
+.tmx-ask > div { display: flex; flex-wrap: wrap; gap: 10px; } .tmx-in .tmx-ask :is(.tmx-yes, .tmx-no) { flex: 1 1 150px; min-height: 48px; font-size: 15.5px; }
+
+.tmx-toast { position: absolute; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; width: fit-content; max-width: calc(100% - 24px); margin: auto; padding: 10px 18px 10px 10px; pointer-events: auto; border-radius: 16px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 500; line-height: 1.35; }
+.tmx-toast .tmx-av { width: 50px; height: 50px; border-color: #fff; } .tmx-toast > span:not(.tmx-av) { overflow-wrap: anywhere; }
+.tmx-in .tmx-toast button { flex: none; min-height: 40px; padding: 0 13px; border: 2px solid #fff; border-radius: 11px; background: none; font-size: 14px; font-weight: 700; }
+.site.has-bbar .tmx-toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+@media (min-width: 761px) { .site.has-bbar .tmx-toast { bottom: 22px; } }
+.tmx-bits { position: absolute; inset: 0; z-index: 7; pointer-events: none; } .tmx-bit { position: absolute; width: 12px; height: 12px; border: 1.5px solid var(--ink); }
+
+/* ---------- Reject: the shop closes ---------- */
+.tmx-rej { position: absolute; inset: 0; z-index: 8; display: grid; grid-template-rows: 1fr auto; justify-items: center; overflow: hidden; background: #4a5296; pointer-events: auto; }
+.tmx-wire { position: absolute; left: 0; top: 0; width: 100%; height: 18cqh; }
+.tmx-bulbs i { position: absolute; width: 20px; height: 26px; margin-left: -10px; border: 3px solid var(--ink); border-radius: 46% 46% 50% 50%; background: #ffd98a; }
+.tmx-shop { position: relative; align-self: end; width: min(560px, 92cqw, 82cqh); margin-top: 10cqh; }
+.tmx-sign { position: relative; z-index: 3; margin: 0 7%; padding: 14px 8px; border: 4px solid var(--ink); border-radius: 14px; background: var(--pink); font: 800 clamp(20px, 5.4cqw, 33px)/1 var(--td); text-align: center; overflow-wrap: anywhere; }
+.tmx-awn { position: relative; z-index: 3; display: flex; height: 9cqh; max-height: 74px; margin-top: -4px; }
+.tmx-awn i { flex: 1; margin-left: -4px; border: 4px solid var(--ink); border-radius: 0 0 50% 50% / 0 0 34px 34px; background: var(--tm); } .tmx-awn i:nth-child(odd) { background: var(--cream); } .tmx-awn i:first-child { margin-left: 0; }
+.tmx-win { position: relative; isolation: isolate; height: 46cqh; max-height: 410px; margin: -26px 5% 0; overflow: hidden; border: 4px solid var(--ink); background: #ffd98a; }
+.tmx-night { position: absolute; inset: 0; z-index: 2; background: #14152b; opacity: 0; }
+.tmx-who { position: absolute; left: 50%; bottom: -3px; z-index: 1; height: 88%; translate: -50% 0; } .tmx-who .mz-svg { width: auto; height: 100%; }
+.tmx-tea { position: absolute; right: 7%; bottom: 0; z-index: 1; width: 15%; } .tmx-tea svg { display: block; width: 100%; }
+.tmx-tear { position: absolute; left: calc(50% - 26px); top: 53%; z-index: 2; width: 12px; height: 17px; border: 2px solid var(--ink); border-radius: 60% 60% 60% 60% / 80% 80% 45% 45%; background: #58b8ee; opacity: 0; }
+.tmx-shut { position: absolute; inset: -4px; z-index: 4; display: grid; place-items: center; border-bottom: 9px solid #4c5561; background: repeating-linear-gradient(#b9c0c9 0 15px, #98a1ad 15px 19px, #6c7683 19px 21px); transform: translateY(-102%); }
+.tmx-note { position: relative; max-width: 84%; padding: 14px 18px; border: 3px solid var(--ink); border-radius: 10px; background: var(--cream); font: 800 clamp(19px, 4.4cqw, 27px)/1.15 var(--td); text-align: center; transform-origin: 50% -34px; }
+.tmx-note::before { content: ""; position: absolute; left: 50%; bottom: 100%; height: 30px; border-left: 3px solid var(--ink); } .tmx-note small { display: block; margin-top: 6px; font: 500 15px/1.35 "Space Grotesk", sans-serif; }
+.tmx-sill { position: relative; z-index: 5; height: 26px; margin: -4px 2% 0; border: 4px solid var(--ink); background: #c99a6b; }
+.tmx-wall { height: 7cqh; margin: -4px 5% 0; border: 4px solid var(--ink); border-bottom: 0; background: #d9826b; }
+.tmx-bubs { position: absolute; left: -20cqw; right: -20cqw; bottom: calc(100% + 12px); z-index: 6; display: grid; justify-items: center; }
+.tmx-bub { width: max-content; max-width: 86cqw; padding: 10px 16px; border: 3px solid var(--ink); border-radius: 18px; background: #fff; font-size: 17px; font-weight: 700; line-height: 1.3; text-align: center; }
+.tmx-street { position: relative; z-index: 7; display: grid; place-items: center; width: 100%; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-top: 4px solid var(--ink); background: #3a3d52; }
+.tmx-in .tmx-street button { min-height: 54px; padding: 0 24px; border: 3px solid var(--ink); border-radius: 14px; background: var(--tm); box-shadow: 4px 5px 0 var(--ink); font-size: 17px; font-weight: 700; }
+
+@container tmx (max-height: 560px) { .tmx-in .tmx-valid { display: none; } }
+/* a phone: the pass is a strip on top, and the whole box scrolls */
+@container tmx (max-width: 700px) {
+  .tmx-dim { padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
+  .tmx-bw { height: 100%; }
+  .tmx-box { display: block; overflow: auto; overscroll-behavior: contain; border-radius: 20px; box-shadow: none; } .tmx-pick { border-radius: 20px; padding: 14px; }
+  .tmx-right { display: block; } .tmx-rules { overflow: visible; padding: 12px 12px 16px; } .tmx-in .tmx-valid, .tmx-pass::before, .tmx-in .tmx-pass h3 { display: none; }
+  .tmx-pass { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; justify-items: stretch; gap: 4px 14px; padding: 12px 14px; border-right: 0; border-bottom: 3px solid var(--ink); text-align: left; }
+  .tmx-pass .tmx-av { grid-row: 1 / 4; width: 96px; box-shadow: 3px 4px 0 var(--ink); } .tmx-pass label { margin: 0; }
+  .tmx-in .tmx-pass input { min-height: 44px; font-size: 17px; text-align: left; } .tmx-in .tmx-msg { grid-column: 1 / -1; min-height: 1.4em; font-size: 13.5px; }
+  /* wherever they are in the box, the stamp lands in the middle of what they see */
+  .tmx-stamp { left: 50%; top: 42%; font-size: 38px; }
+  .tmx-rh { padding: 12px 14px 10px; } .tmx-in .tmx-rh p { font-size: 14.5px; }
+  .tmx-rules ol li { grid-template-columns: 34px minmax(0, 1fr); padding-right: 10px; } .tmx-rules li > i:not(.ti) { font-size: 17px; }
+  .tmx-in .tmx-skip { position: sticky; display: block; right: auto; bottom: 12px; margin: 0 12px 12px auto; } .tmx-end { padding: 16px 14px; } .tmx-in .tmx-end h3 { font-size: 21px; }
+  .tmx-grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); } .tmx-in .tmx-pick h2 { font-size: 18px; } .tmx-in .tmx-pick header button { padding: 0 11px; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .tmx-grid .tmx-av { transition: none; } }

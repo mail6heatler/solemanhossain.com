@@ -195,6 +195,13 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS visit_steps (visit TEXT NOT NULL, pl TEXT NOT NULL, n INT NOT NULL, kind TEXT NOT NULL, label TEXT NOT NULL DEFAULT '', ref TEXT NOT NULL DEFAULT '', at TIMESTAMPTZ NOT NULL DEFAULT NOW(), secs REAL NOT NULL DEFAULT 0, PRIMARY KEY (visit, pl, n))`,
   `CREATE TABLE IF NOT EXISTS visit_replays (visit TEXT NOT NULL, pl TEXT NOT NULL, n INT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT NOW(), page TEXT NOT NULL DEFAULT '/', w INT NOT NULL DEFAULT 0, h INT NOT NULL DEFAULT 0, data TEXT NOT NULL DEFAULT '', PRIMARY KEY (visit, pl, n))`,
   `CREATE TABLE IF NOT EXISTS vlinks (slug TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', dest TEXT NOT NULL DEFAULT '/', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
+  // the Terms box (2026-12-27, lib/terms.ts): the name and avatar a visitor came in with, every funny name ever given (so none is given twice), and
+  // the records of agreement: `data` is the record as it was at that moment, `loc` how the location question ended, `hash` a fingerprint of both
+  `ALTER TABLE visitors ADD COLUMN IF NOT EXISTS funny TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE visitors ADD COLUMN IF NOT EXISTS av TEXT NOT NULL DEFAULT ''`,
+  `CREATE TABLE IF NOT EXISTS pass_names (name TEXT PRIMARY KEY)`,
+  `CREATE TABLE IF NOT EXISTS agreements (id SERIAL PRIMARY KEY, vid TEXT NOT NULL DEFAULT '', at TIMESTAMPTZ NOT NULL DEFAULT NOW(), name TEXT NOT NULL DEFAULT '', funny TEXT NOT NULL DEFAULT '', av TEXT NOT NULL DEFAULT '', ver INT NOT NULL DEFAULT 1, full_read BOOLEAN NOT NULL DEFAULT false, secs INT NOT NULL DEFAULT 0, loc TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '', hash TEXT NOT NULL DEFAULT '')`,
+  `CREATE INDEX IF NOT EXISTS agreements_vid ON agreements (vid, id DESC)`,
   `ALTER TABLE messages ADD COLUMN IF NOT EXISTS ip_hash TEXT NOT NULL DEFAULT ''`,
   // G2's new look, agreed with the owner on 2026-11-07. The old cards stay a choice under Section settings.
   `WITH first AS (INSERT INTO done_once (key) VALUES ('made-windows') ON CONFLICT DO NOTHING RETURNING key)

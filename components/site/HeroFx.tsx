@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { confettiFrom, pageY, prefersReducedMotion } from "./fx";
+import { confettiFrom, onceAgreed, pageY, prefersReducedMotion } from "./fx";
 import { isSplittable } from "./Split";
 
 const GLYPHS = "!<>-_\\/[]{}=+*^?#01ABCDEFXYZ%$";
@@ -177,18 +177,18 @@ export function LivePill() {
     }
     let stop = false;
     const ping = async () => {
-      if (document.hidden || window.self !== window.top || document.documentElement.classList.contains("no-count")) return; // the dashboard's previews and the owner (unless they count themselves) aren't people here
+      if (document.hidden || window.self !== window.top || /no-count|terms-no/.test(document.documentElement.className)) return; // the dashboard's previews and the owner (unless they count themselves) aren't people here
       try {
         const r = await fetch("/api/presence", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
         const d = await r.json();
         if (!stop && typeof d.n === "number" && !d.off) setN(Math.max(1, d.n));
       } catch {}
     };
-    ping();
+    const cancel = onceAgreed(ping);
     const t = setInterval(ping, 30000);
     const vis = () => { if (!document.hidden) ping(); };
     document.addEventListener("visibilitychange", vis);
-    return () => { stop = true; clearInterval(t); document.removeEventListener("visibilitychange", vis); };
+    return () => { stop = true; cancel(); clearInterval(t); document.removeEventListener("visibilitychange", vis); };
   }, []);
   if (n === null) return null;
   return <span className="live-pill"><i aria-hidden />{n <= 1 ? "Just you here right now 👀" : `${n} people here right now 👀`}</span>;

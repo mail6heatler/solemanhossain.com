@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { vlBox } from "@/app/visitorActions";
 import { dur, shortId, type VBox, type VlogSettings } from "@/lib/visits";
 import VisitorLog from "./VisitorLog";
-import { Clock, Day, HereNow, I, Name, Town, useEvery } from "./parts";
+import { Avatar, Clock, Day, HereNow, I, Name, Town, useEvery } from "./parts";
 
 /**
  * The visitor log's box on the Overview (2026-12-27; the owner: "a box that opens in a full view", not a page in the menu): who is here now and
@@ -89,7 +89,7 @@ export default function VisitorBox({ first, cfg, tz, host, bin }: { first: VBox;
         {box.rows.length ? (
           <ul className="vlg-mini">{box.rows.map((v) => (
             <li key={v.id}>
-              <div><button type="button" onClick={() => go(v.id)}><Name v={v} cfg={cfg} /></button>{cfg.names && v.star && <span className="vlg-star" title="Starred"><I n="star-filled" /></span>}<small>{cfg.names && v.name ? shortId(v.id) : `${v.n} visit${v.n === 1 ? "" : "s"}`}</small></div>
+              <div className="m-who">{cfg.names && <Avatar v={v} />}<div><button type="button" onClick={() => go(v.id)}><Name v={v} cfg={cfg} /></button>{cfg.names && v.star && <span className="vlg-star" title="Starred"><I n="star-filled" /></span>}<small>{cfg.names && v.name ? shortId(v.id) : `${v.n} visit${v.n === 1 ? "" : "s"}`}</small></div></div>
               <div className="m-dev">{cfg.device ? <><b>{v.device.model || "Unknown device"}</b><small>{v.device.br}</small></> : null}</div>
               <div className="m-ip">{cfg.ip ? <Town v={v} /> : null}</div>
               <div>{v.now ? <HereNow v={v} /> : <><b><Day at={v.last} tz={tz} /></b><small><Clock at={v.last} tz={tz} /></small></>}</div>
