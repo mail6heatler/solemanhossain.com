@@ -94,6 +94,30 @@ html[data-adm="aurora"] .vlg { background: radial-gradient(60vmax 40vmax at 12% 
 .vlg-steps li { display: grid; grid-template-columns: 74px 20px minmax(0, 1.4fr) minmax(0, 1fr) 66px; align-items: center; gap: 10px; padding: 5px 0; font-size: 13.5px; }
 .vlg-steps time { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; } .vlg-steps li > i { color: var(--icon); font-size: 16px; } .vlg-steps li > span { overflow-wrap: anywhere; } .vlg-steps li > b { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
 
+.vlg-joined .vlg-row { justify-content: space-between; padding-top: 8px; }
+
+/* its pages, the charts and the personal links */
+.vlg-tabs { display: flex; gap: 6px; margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; }
+.vlg-tabs button { display: inline-flex; align-items: center; gap: 7px; flex: none; min-height: 40px; padding: 8px 15px; border: 1px solid var(--card-border); border-radius: 99px; background: var(--card-bg); color: var(--text-soft); font: 600 13.5px "Space Grotesk", sans-serif; cursor: pointer; }
+.vlg-tabs button:hover { border-color: var(--mint); } .vlg-tabs button.on { border-color: var(--mint); background: var(--mint); color: #14201a; } .vlg-tabs i { font-size: 16px; }
+.vlg-charts .vlg-hbr { grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 34px; } .vlg-charts .vlg-hbr > span { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+.vlg-sec { margin-top: 12px; font-size: 13px; }
+.vlg-sec > div { display: grid; grid-template-columns: 110px minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 14px; padding: 5px 0; } .vlg-sec > .h { color: var(--text-muted); font-size: 12.5px; font-weight: 600; }
+.vlg-sec .p { display: grid; grid-template-columns: minmax(0, 1fr) 58px; align-items: center; gap: 8px; } .vlg-sec .p i { display: block; height: 10px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--vb); } .vlg-sec .p i.dim { background: color-mix(in srgb, var(--vb) 55%, transparent); } .vlg-sec .p b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.vlg-cols { display: flex; align-items: flex-end; gap: 2px; height: 150px; margin-top: 30px; border-bottom: 1px solid var(--card-border); }
+.vlg-cols button { position: relative; display: flex; flex: 1; align-items: flex-end; height: 100%; padding: 0; border: 0; background: none; cursor: default; } .vlg-cols button:hover { background: color-mix(in srgb, var(--vb) 10%, transparent); }
+.vlg-cols i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--vb); } .vlg-cols i.dim { background: color-mix(in srgb, var(--vb) 55%, transparent); }
+.vlg-cols button::after { content: attr(data-tip); position: absolute; z-index: 2; bottom: 100%; left: 50%; translate: -50% 0; padding: 3px 9px; border-radius: 7px; background: var(--text-strong); color: var(--page-bg); font: 600 12.5px "Space Grotesk", sans-serif; white-space: nowrap; opacity: 0; pointer-events: none; }
+.vlg-cols button:is(:hover, :focus-visible)::after { opacity: 1; } .vlg-cols button:nth-child(-n+4)::after { left: 0; translate: 0 0; } .vlg-cols button:nth-last-child(-n+4)::after { left: auto; right: 0; translate: 0 0; }
+.vlg-ax { display: flex; justify-content: space-between; margin-top: 5px; color: var(--text-muted); font-size: 12.5px; }
+.vlg-make { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: end; gap: 12px; } .vlg-make label { display: block; margin-bottom: 5px; font-weight: 600; } .vlg .vlg-make .inp { width: 100%; height: 40px; font-size: 14px; } .vlg-make .b-mint { min-height: 40px; } .vlg-make .err { grid-column: 1 / -1; }
+.vlg-link { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; } .vlg-link > div:first-child { flex: 1 1 260px; min-width: 0; } .vlg-link small { overflow-wrap: anywhere; } .vlg-link p { margin-top: 4px; font-size: 13px; color: var(--text-muted); }
+.vlg-link p button { padding: 0; border: 0; background: none; color: var(--text-strong); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.vlg-merge .confirm-in > .inp { margin-top: 12px; }
+.vlg-pick { display: grid; gap: 7px; max-height: 44vh; margin: 12px 0; overflow-y: auto; overscroll-behavior: contain; text-align: left; }
+.vlg-pick button { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 12px; background: var(--input-bg); color: var(--text-strong); font: 500 13.5px "Space Grotesk", sans-serif; text-align: left; cursor: pointer; } .vlg-pick button:hover { border-color: var(--mint); }
+.vlg-pick button > span { flex: 1 1 180px; min-width: 0; } .vlg-pick b, .vlg-pick small { display: block; } .vlg-pick em { padding: 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--mint) 26%, transparent); font-size: 12px; font-style: normal; font-weight: 600; }
+
 .vlg-toast { position: fixed; z-index: 3; left: 50%; bottom: 24px; translate: -50% 0; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 28px); padding: 10px 18px; border-radius: 99px; background: var(--text-strong); color: var(--page-bg); font-weight: 600; box-shadow: 0 14px 36px rgba(0, 0, 0, .35); animation: vlg-up .22s ease-out; }
 .vlg-toast button { padding: 5px 13px; border: 0; border-radius: 99px; background: var(--mint); color: #14201a; font: 700 13px "Space Grotesk", sans-serif; cursor: pointer; }
 @keyframes vlg-up { from { opacity: 0; transform: translateY(10px); } }
@@ -107,7 +131,9 @@ html[data-adm="aurora"] .vlg { background: radial-gradient(60vmax 40vmax at 12% 
 }
 @container vlg (max-width: 620px) {
   .vlg-steps li { grid-template-columns: 68px 20px minmax(0, 1fr) 60px; gap: 8px; } .vlg-steps li > div { display: none; }
-  .vlg-hbr { grid-template-columns: 82px minmax(0, 1fr) 60px; gap: 8px; }
+  .vlg-hbr { grid-template-columns: 82px minmax(0, 1fr) 60px; gap: 8px; } .vlg-charts .vlg-hbr { grid-template-columns: minmax(0, 118px) minmax(0, 1fr) 30px; }
+  .vlg-sec > div { grid-template-columns: 76px minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; } .vlg-sec .p { grid-template-columns: minmax(0, 1fr) 50px; gap: 6px; }
+  .vlg-make { grid-template-columns: minmax(0, 1fr); } .vlg-make .b-mint { justify-content: center; }
 }
 @media (max-width: 560px) { .vlg-top .b-out span { display: none; } .vlg-top .b-out { width: 40px; justify-content: center; padding: 0; } .vlg-top .b-out i { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { .vlg-dot, .vlg-toast { animation: none; } }

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { vlDelete, vlList, vlStar } from "@/app/visitorActions";
-import { clockIn, dayIn, dur, placeOf, shortId, whoIs, type VFilter, type VList, type VlogSettings, type VRow } from "@/lib/visits";
+import { clockIn, dayIn, dur, placeOf, shortId, srcCap, whoIs, type VFilter, type VList, type VlogSettings, type VRow } from "@/lib/visits";
 import { binNote, Clock, Day, HereNow, I, Name, useEvery, type Cx } from "./parts";
 
 type Col = "dev" | "ip" | "last" | "time" | "did" | "first" | "from";
@@ -50,7 +50,7 @@ export default function VisitorList({ cx, on }: { cx: Cx; on: boolean }) {
     time: (v) => <><b>{dur(v.secs)}</b><small>{v.n} visit{v.n === 1 ? "" : "s"}</small></>,
     did: (v) => <Did v={v} cfg={cfg} />,
     first: (v) => <><b><Day at={v.first} tz={tz} /></b><small>first seen, <Clock at={v.first} tz={tz} /></small></>,
-    from: (v) => <><b>{v.src || "Unknown"}</b><small>came from</small></>,
+    from: (v) => <><b>{srcCap(v.src) || "Unknown"}</b><small>came from</small></>,
   };
   const del = (what: { ids: string[] } | "all") => {
     const n = what === "all" ? 0 : what.ids.length;

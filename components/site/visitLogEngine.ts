@@ -4,8 +4,9 @@
 //
 // - A visit goes across pages and tabs (`lc_vs` in localStorage) and ends after 30 minutes away, as in visit.ts.
 // - Time only counts while the tab is showing and something moved in the last 2 minutes.
+// - A press on a link that leaves the site, a file or the résumé is a step of its own; the server works out what it was.
 // - Nothing here runs per frame or listens in a way that could hold scrolling back.
-type Step = { n: number; k: "s" | "o"; ref: string; at: number; secs: number; dirty: boolean };
+type Step = { n: number; k: "s" | "o" | "l"; ref: string; at: number; secs: number; dirty: boolean };
 type Hints = { getHighEntropyValues?: (k: string[]) => Promise<{ model?: string; platform?: string; platformVersion?: string }> };
 
 const AWAY = 30 * 60_000, IDLE = 120_000, BEAT = 20_000, SETTLE = 1200;
@@ -13,7 +14,7 @@ const hex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)),
 const get = (k: string) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
 const put = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode: this page only */ } };
 
-export function startVisitLog() {
+export function startVisitLog(link = "") {
   let id = get("lc_vid"), visit = "", pl = hex(4), dead = false;
   if (!/^[a-f0-9]{16,32}$/.test(id)) { id = hex(12); put("lc_vid", id); }
   const touch = () => put("lc_vs", JSON.stringify({ id: visit, t: Date.now() }));
@@ -34,6 +35,8 @@ export function startVisitLog() {
     cur = { n: count++, k, ref, at, secs: 0, dirty: true };
     steps.push(cur);
   };
+  /** something done, not somewhere they are: it has no time of its own */
+  const did = (k: "l", ref: string) => { if (count <= 500) steps.push({ n: count++, k, ref, at: Date.now(), secs: 0, dirty: true }); };
   const first = () => { if (entry) step("o", entry[2], began); else step("s", list ? list[1] : place || top, began); };
 
   // on the homepage: the section across the middle of the screen, once it has stayed there a moment
@@ -63,7 +66,15 @@ export function startVisitLog() {
     if (now - lastInput > AWAY) again();
     lastInput = now;
   };
-  const again = () => { visit = ""; pick(); pl = hex(4); steps = []; cur = null; count = 0; if (entry) step("o", entry[2]); else step("s", list ? list[1] : place || top); told = false; soon(); };
+  const again = () => { visit = ""; pick(); pl = hex(4); steps = []; cur = null; count = 0; if (entry) step("o", entry[2]); else step("s", list ? list[1] : place || top); told = false; link = ""; soon(); };
+  const press = (e: MouseEvent) => {
+    if (e.type === "auxclick" && e.button !== 1) return;
+    const u = (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]")?.href ?? "";
+    if (!/^(https?|mailto|tel):/i.test(u) || u.length > 600) return;
+    if (/^http/i.test(u)) { const x = new URL(u); if (x.origin === location.origin && !/^\/media\/|\.pdf$|^\/(?!s$|admin$)[a-z0-9-]{1,30}$/i.test(x.pathname)) return; }
+    did("l", u); soon();
+  };
+  for (const e of ["click", "auxclick"] as const) addEventListener(e, press, { passive: true, capture: true });
   const EV = ["pointermove", "pointerdown", "scroll", "keydown", "touchstart"] as const;
   for (const e of EV) addEventListener(e, moved, { passive: true, capture: true });
 
@@ -74,7 +85,7 @@ export function startVisitLog() {
     return {
       out, text: JSON.stringify({
         id, visit, pl, end, here: cur ? `${cur.k}:${cur.ref}` : "", steps: out.map((s) => [s.n, s.k, s.ref, now - s.at, Math.round(s.secs * 10) / 10]),
-        ...(told ? {} : { ref: document.referrer, q: location.search, dev }),
+        ...(told ? {} : { ref: document.referrer, q: location.search, dev, link }),
       }),
     };
   };
@@ -119,6 +130,7 @@ export function startVisitLog() {
     dead = true;
     clearInterval(clock); clearTimeout(timer); clearTimeout(soonPlace); io?.disconnect();
     for (const e of EV) removeEventListener(e, moved, { capture: true });
+    for (const e of ["click", "auxclick"] as const) removeEventListener(e, press, { capture: true });
     document.removeEventListener("visibilitychange", seen); removeEventListener("pagehide", bye);
   }
 

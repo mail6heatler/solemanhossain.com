@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { vlUndo } from "@/app/visitorActions";
 import type { VlogSettings } from "@/lib/visits";
+import VisitorCharts from "./VisitorCharts";
+import VisitorLinks from "./VisitorLinks";
 import VisitorList from "./VisitorList";
 import VisitorOne from "./VisitorOne";
 import { Ask, I, type AskFor, type Cx } from "./parts";
@@ -20,6 +22,11 @@ export default function VisitorLog({ view, cfg, tz, host, bin, go, close }: { vi
     say(r.ok ? "Put back" : r.error); bump();
   };
 
+  const tabs = ([["list", "users", "Visitors", true], ["charts", "chart-bar", "Charts", cfg.time || cfg.charts || cfg.clicks], ["links", "link", "Personal links", cfg.links]] as const).filter((t) => t[3]);
+  const tab = tabs.some(([k]) => k === view), person = /^[a-f0-9]{16,32}$/.test(view);
+  // an address with a page that's switched off, or that isn't one, shows the list
+  useEffect(() => { if (!tab && !person) go("list", true); }, [tab, person, go]);
+
   // the list keeps its place while a visitor is open
   const body = useRef<HTMLDivElement>(null), kept = useRef<Record<string, number>>({}), was = useRef(view);
   useLayoutEffect(() => {
@@ -37,8 +44,11 @@ export default function VisitorLog({ view, cfg, tz, host, bin, go, close }: { vi
     <div className="vlg-body" ref={body} onScroll={(e) => { if (view === "list") kept.current.list = e.currentTarget.scrollTop; }}>
       <div className="vlg-in">
         {!cfg.on && <div className="vlg-warn"><I n="player-pause" /><span>The visitor log is off. Nothing new is being recorded. What you already have stays here.</span></div>}
+        {tab && tabs.length > 1 && <nav className="vlg-tabs" aria-label="Pages of the visitor log">{tabs.map(([k, icon, label]) => <button key={k} type="button" className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined} onClick={() => { if (view !== k) go(k); }}><I n={icon} />{label}</button>)}</nav>}
         <VisitorList cx={cx} on={view === "list"} />
-        {/^[a-f0-9]{16,32}$/.test(view) && <VisitorOne key={view} id={view} cx={cx} />}
+        {tab && view === "charts" && <VisitorCharts cx={cx} />}
+        {tab && view === "links" && <VisitorLinks cx={cx} />}
+        {person && <VisitorOne key={view} id={view} cx={cx} />}
       </div>
     </div>
     {asking && <Ask a={asking} done={() => setAsking(null)} />}

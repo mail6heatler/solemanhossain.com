@@ -48,8 +48,23 @@ export type VBox = { now: number; total: number; rows: VRow[] };
 export type VFilter = "all" | "now" | "star" | "new" | "back" | "phone" | "pc" | "loc" | "me";
 export type VList = { rows: VRow[]; total: number; now: number; counts: Record<VFilter, number> };
 
+/** the Charts page, over the chosen days; `left` counts the visits whose last place was this section, out of `ended` */
+export type VCharts = {
+  visits: number; people: number; stay: number; ended: number; hours: number[]; /** from Sunday */ days: number[];
+  sections: { name: string; avg: number; n: number; left: number }[];
+  from: { name: string; n: number }[]; devices: { name: string; n: number }[]; places: { name: string; n: number }[]; clicks: { name: string; n: number }[];
+};
+export type VLinks = {
+  links: { slug: string; name: string; place: string; n: number; people: number; last: string; who: { id: string; name: string }[] }[];
+  /** where a new link can open, besides the homepage's top */ places: { slug: string; label: string }[];
+};
+/** someone who could be the same person: `same` says why */
+export type VAlike = { id: string; name: string; device: VDevice; city: string; country: string; last: string; same: string };
+
 export const shortId = (id: string) => `#${id.slice(0, 4).toUpperCase()}`;
 export const whoIs = (v: { id: string; name: string }) => v.name || shortId(v.id);
+/** a source at the start of a line: “your link for Rafi” gets its capital, “iPhone” would lose its own */
+export const srcCap = (s: string) => (s.startsWith("your ") ? `Y${s.slice(1)}` : s);
 export const placeOf = (v: { city: string; country: string }) => v.city || v.country || "";
 export function dur(n: number) {
   const s = Math.round(n);

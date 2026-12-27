@@ -30,6 +30,7 @@
 .ti-arrow-up:before { content: "\ea25"; }
 .ti-arrow-up-right:before { content: "\ea24"; }
 .ti-arrows-exchange:before { content: "\f1f4"; }
+.ti-arrows-join:before { content: "\edaf"; }
 .ti-arrows-maximize:before { content: "\ea28"; }
 .ti-arrows-move:before { content: "\f22f"; }
 .ti-arrows-shuffle:before { content: "\f000"; }
@@ -167,6 +168,7 @@
 .ti-clipboard:before { content: "\ea6f"; }
 .ti-clipboard-text:before { content: "\f089"; }
 .ti-clock:before { content: "\ea70"; }
+.ti-clock-hour-4:before { content: "\f319"; }
 .ti-cloud:before { content: "\ea76"; }
 .ti-code:before { content: "\ea77"; }
 .ti-coffee:before { content: "\ef0e"; }

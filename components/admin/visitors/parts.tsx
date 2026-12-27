@@ -49,5 +49,5 @@ export function useEvery(ms: number, on: boolean, fn: () => void) {
 /** a bar per row, the longest in full colour, the others lighter: the number is always written beside it */
 export function Bars({ rows, say }: { rows: { name: string; n: number }[]; say: (n: number) => string }) {
   const max = Math.max(1, ...rows.map((r) => r.n));
-  return <div className="vlg-hb">{rows.map((r) => <div key={r.name} className="vlg-hbr"><span>{r.name}</span><i className={r.n === max ? "" : "dim"} style={{ width: `${Math.max(1, (r.n / max) * 100)}%` }} /><b>{say(r.n)}</b></div>)}</div>;
+  return <div className="vlg-hb">{rows.map((r) => <div key={r.name} className="vlg-hbr"><span>{r.name}</span>{r.n > 0 ? <i className={r.n === max ? "" : "dim"} style={{ width: `${Math.max(1, (r.n / max) * 100)}%` }} /> : <span />}<b>{say(r.n)}</b></div>)}</div>;
 }

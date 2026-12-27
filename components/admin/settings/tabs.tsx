@@ -365,7 +365,7 @@ export function VisitorsTab({ week, bot, chat, words, blocked }: { week: number;
   const tg = useAct(), sp = useAct();
   const [token, setToken] = useState(""), [w, setW] = useState(words);
   return (<>
-    <VisitorCards />
+    <VisitorCards tg={!!bot && chat} />
     <Card title="Your own visits" icon="user-check" k="countMe" flag={{ value: ops.countMe, set: (v) => set("countMe", v) }} onLabel="Counted" offLabel="Not counted">
       <div className="hint">{week} visitors in the last 7 days{ops.countMe ? ", including you." : ". Browsers you've signed in to the dashboard on aren't counted as visitors or as people here now."}</div>
     </Card>

@@ -2,14 +2,17 @@
 // checks in at /api/visit; reactions, comments, votes and messages are noted here by the server itself (noteAct), so nothing about them has to
 // be trusted from a browser. Reading and deleting is for the dashboard only: app/visitorActions.ts calls requireAdmin first.
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { query, queryOne, type Row } from "@/lib/db";
 import { getSections, getSettings } from "@/lib/data";
 import { isAdmin } from "@/lib/auth";
-import { layoutIcon } from "@/lib/settings";
-import { ipOf, toBin } from "@/lib/opsServer";
+import { layoutIcon, type SiteSettings } from "@/lib/settings";
+import { linkBrand } from "@/lib/connectLook";
+import { RESERVED_SLUGS, SLUG_RE } from "@/lib/ops";
+import { getSecret, ipOf, telegram, toBin } from "@/lib/opsServer";
 import {
   NO_DEVICE, readDevice, shortId, sourceOf, VLOG_MAX,
-  type VBox, type VDevice, type VFilter, type VFull, type VKind, type VList, type VRow, type VStep, type VVisit,
+  type VAlike, type VBox, type VCharts, type VDevice, type VFilter, type VFull, type VKind, type VLinks, type VList, type VRow, type VStep, type VVisit,
 } from "@/lib/visits";
 
 const ID = /^[a-f0-9]{16,32}$/, VISIT = /^[a-f0-9]{16}$/, PL = /^[a-f0-9]{8}$/, SLUG = /^[\w-]{1,80}$/;
@@ -89,8 +92,9 @@ export async function recordVisit(req: Request): Promise<{ on: boolean; id?: str
     if (!Array.isArray(x)) continue;
     const n = Number(x[0]), k = String(x[1]), ref = String(x[2] ?? ""), ago = Number(x[3]), secs = Number(x[4]);
     if (!Number.isInteger(n) || n < 0 || n > 600 || !isFinite(ago) || !isFinite(secs)) continue;
-    if (k === "s" ? !SLUG.test(ref) : k === "o" ? !/^\d{1,9}$/.test(ref) : true) continue;
-    steps.push({ n, k: k as VKind, ref, label: "", at: new Date(now - Math.min(Math.max(ago, 0), 12 * 3600_000)).toISOString(), secs: Math.min(Math.max(secs, 0), 6 * 3600) });
+    if (k === "s" ? !SLUG.test(ref) : k === "o" ? !/^\d{1,9}$/.test(ref) : k === "l" ? !cfg.clicks || ref.length > 600 || !/^(https?:\/\/|mailto:|tel:)/i.test(ref) : true) continue;
+    const hit = k === "l" ? clickOf(ref, settings, host) : null;
+    steps.push({ n, k: hit?.k ?? (k as VKind), ref: hit ? ref.slice(0, 300) : ref, label: hit?.label ?? "", at: new Date(now - Math.min(Math.max(ago, 0), 12 * 3600_000)).toISOString(), secs: Math.min(Math.max(secs, 0), 6 * 3600) });
   }
   const opened = [...new Set(steps.filter((s) => s.k === "o").map((s) => Number(s.ref)))].slice(0, 5);
   if (opened.length) {
@@ -100,15 +104,19 @@ export async function recordVisit(req: Request): Promise<{ on: boolean; id?: str
   const here = String(b.here ?? ""), [hk, hr] = [here.slice(0, 1), here.slice(2)];
   const hereIs = hk === "s" && SLUG.test(hr) ? here : hk === "o" && /^\d{1,9}$/.test(hr) ? `o:${steps.find((s) => s.k === "o" && s.ref === hr)?.label ?? ""}` : "";
   const open = b.end !== true;
-  const src = sourceOf(one(b.ref, 500), one(b.q, 300), ua, host);
+  // a personal link says whose it was; its name comes from the list, never from the browser
+  const slug = String(b.link ?? ""), own = cfg.links && SLUG_RE.test(slug) ? await queryOne("SELECT slug, name FROM vlinks WHERE slug=$1", [slug]) : null;
+  const src = own ? `your link for ${String(own.name)}` : sourceOf(one(b.ref, 500), one(b.q, 300), ua, host);
   const dev = device ? [device.model, device.br].filter(Boolean).join(", ") : "";
-  await query(
-    `INSERT INTO visits (id, vid, bid, started_at, src, ip, city, country, dev, here, pl, open) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-     ON CONFLICT (id) DO UPDATE SET last_at = NOW(), vid = EXCLUDED.vid, dev = CASE WHEN EXCLUDED.dev = '' THEN visits.dev ELSE EXCLUDED.dev END,
+  const [row] = await query(
+    `INSERT INTO visits (id, vid, bid, started_at, src, ip, city, country, dev, here, pl, open, link) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+     ON CONFLICT (id) DO UPDATE SET last_at = NOW(), vid = EXCLUDED.vid, src = CASE WHEN EXCLUDED.link = '' THEN visits.src ELSE EXCLUDED.src END, link = CASE WHEN EXCLUDED.link = '' THEN visits.link ELSE EXCLUDED.link END, dev = CASE WHEN EXCLUDED.dev = '' THEN visits.dev ELSE EXCLUDED.dev END,
        here = CASE WHEN EXCLUDED.here IN ('', 'o:') THEN visits.here ELSE EXCLUDED.here END,
        pl = CASE WHEN EXCLUDED.open THEN EXCLUDED.pl ELSE visits.pl END,
-       open = CASE WHEN EXCLUDED.open THEN TRUE WHEN visits.pl = EXCLUDED.pl THEN FALSE ELSE visits.open END`,
-    [visit, vid, id, steps[0]?.at ?? new Date(now).toISOString(), src, at.ip, at.city, at.country, dev, hereIs, pl, open]);
+       open = CASE WHEN EXCLUDED.open THEN TRUE WHEN visits.pl = EXCLUDED.pl THEN FALSE ELSE visits.open END
+     RETURNING (xmax = 0) AS fresh`,
+    [visit, vid, id, steps[0]?.at ?? new Date(now).toISOString(), src, at.ip, at.city, at.country, dev, hereIs, pl, open, own ? slug : ""]);
+  if (row?.fresh && cfg.alerts) after(() => tellOwner(vid, !was, cfg, { dev, place: [at.city, at.country].filter(Boolean).join(", "), src }));
   if (steps.length) {
     const vals: unknown[] = [visit, pl];
     const rows = steps.map((s) => { const i = vals.length; vals.push(s.n, s.k, s.label, s.ref, s.at, s.secs); return `($1,$2,$${i + 1},$${i + 2},$${i + 3},$${i + 4},$${i + 5},$${i + 6})`; });
@@ -116,6 +124,38 @@ export async function recordVisit(req: Request): Promise<{ on: boolean; id?: str
     await query("UPDATE visits SET secs = (SELECT COALESCE(SUM(secs), 0) FROM visit_steps WHERE visit = $1 AND kind IN ('s','o')) WHERE id = $1", [visit]);
   }
   return { on: true, id, need };
+}
+
+/** what a pressed link is: the résumé, one of the owner's links, a file, or just where it goes */
+function clickOf(url: string, s: SiteSettings, host: string): { k: VKind; label: string } {
+  const plain = (u: string) => { try { const x = new URL(u, `http://${host}`); return x.host ? x.host.replace(/^www\./, "") + x.pathname.replace(/\/$/, "") + x.search : x.href.toLowerCase(); } catch { return u; } };
+  let at = url;
+  // one of the owner's short links (Settings, Tools) stands for the address it opens
+  try { const x = new URL(url), l = x.host === host ? s.ops.links.find((y) => `/${y.slug}` === x.pathname) : null; if (l) at = l.url; } catch { /* */ }
+  const p = plain(at);
+  if (s.resumeUrl && plain(s.resumeUrl) === p) return { k: "d", label: "Opened your résumé" };
+  const mine = s.socials.find((x) => plain(x.url) === p), b = linkBrand(at);
+  if (/^mailto:/i.test(at)) return { k: "l", label: "Pressed your email address" };
+  if (/^tel:/i.test(at)) return { k: "l", label: "Pressed your phone number" };
+  if (mine) return { k: "l", label: `Opened your ${one(mine.label || b.label, 60)}` };
+  let site = "", file = "";
+  try { const x = new URL(at); site = x.hostname.replace(/^www\./, ""); if (x.host === host || /blob\.vercel-storage\.com$/.test(x.host)) file = dec(x.pathname.split("/").pop() ?? ""); } catch { /* */ }
+  return { k: "l", label: file ? `Opened a file, ${one(file, 80)}` : `Opened a link to ${b.icon === "world" ? site.slice(0, 80) : b.label}` };
+}
+
+/** Telegram, when a visit begins: a starred visitor who's back, or (if the owner asked for it) someone new. Names and details that are switched off stay out of it. */
+async function tellOwner(vid: string, first: boolean, cfg: SiteSettings["ops"]["vlog"], z: { dev: string; place: string; src: string }) {
+  try {
+    const v = await queryOne("SELECT name, auto_name, star, (SELECT COUNT(*) FROM visits WHERE vid=$1)::int AS n FROM visitors WHERE id=$1", [vid]);
+    if (!v || !((cfg.names && v.star) || (first && cfg.alertNew))) return;
+    // a crowd of new visitors (a post that takes off) shouldn't ring the phone all day
+    if (!v.star && Number((await queryOne("SELECT COUNT(*)::int AS n FROM visits WHERE started_at > NOW() - INTERVAL '1 hour'"))?.n ?? 0) > 40) return;
+    const [token, chat] = await Promise.all([getSecret("tg_token"), getSecret("tg_chat")]);
+    if (!token || !chat) return;
+    const who = (cfg.names && String(v.name || v.auto_name)) || shortId(vid);
+    const lines = [v.star && cfg.names ? `⭐ ${who} is back on your site` : `👀 Someone new is on your site: ${who}`, [z.dev, z.place].filter(Boolean).join(", "), `Came from ${z.src}${Number(v.n) > 1 ? `, visit ${Number(v.n)}` : ""}`];
+    await telegram(token, "sendMessage", { chat_id: chat, text: lines.filter(Boolean).join("\n"), disable_web_page_preview: true });
+  } catch (e) { console.error("tellOwner", e); }
 }
 
 /**
@@ -243,6 +283,115 @@ export async function oneVisitor(id: string, limit = 30): Promise<VFull | null> 
       };
     }),
   };
+}
+
+// ---------- charts ----------
+/** every chart leaves the owner's own browsers out; `days` 0 is everything */
+export async function visitCharts(days: number): Promise<VCharts> {
+  const back = [7, 30, 90].includes(days) ? ` AND z.started_at > NOW() - INTERVAL '${days} days'` : "";
+  const FROM = `FROM visits z JOIN visitors v ON v.id = z.vid WHERE NOT v.me${back}`, top = (what: string) => `SELECT ${what} AS name, COUNT(*)::int AS n ${FROM} GROUP BY 1 ORDER BY n DESC, name LIMIT 9`;
+  const zone = (await getSettings()).timezone || "Asia/Dhaka";
+  // an opened entry counts for the section it belongs to
+  const SEC = `SELECT s.visit, CASE WHEN s.kind = 's' THEN s.ref ELSE COALESCE(c.slug, '') END AS slug, s.secs, s.at, s.n, z.open AND z.last_at > NOW() - INTERVAL '50 seconds' AS here
+    FROM visit_steps s JOIN visits z ON z.id = s.visit JOIN visitors v ON v.id = z.vid LEFT JOIN items i ON s.kind = 'o' AND i.id::text = s.ref LEFT JOIN sections c ON c.id = i.section_id WHERE s.kind IN ('s','o') AND NOT v.me${back}`;
+  const [m, sum, when, from, devices, places_, clicks, time, left] = await Promise.all([
+    places(), queryOne(`SELECT COUNT(*)::int AS n, COUNT(DISTINCT z.vid)::int AS p, COALESCE(AVG(z.secs), 0)::real AS stay ${FROM}`),
+    query(`SELECT EXTRACT(DOW FROM t)::int AS d, EXTRACT(HOUR FROM t)::int AS h, COUNT(*)::int AS n FROM (SELECT z.started_at AT TIME ZONE $1::text AS t ${FROM}) x GROUP BY 1, 2`, [zone]),
+    query(top("z.src")), query(top("SPLIT_PART(z.dev, ', ', 1)")), query(top("COALESCE(NULLIF(z.city, ''), z.country)")),
+    query(`SELECT s.label AS name, COUNT(*)::int AS n FROM visit_steps s JOIN visits z ON z.id = s.visit JOIN visitors v ON v.id = z.vid WHERE s.kind IN ('d','l') AND NOT v.me${back} GROUP BY 1 ORDER BY n DESC, name LIMIT 9`),
+    query(`SELECT slug, SUM(secs)::real AS secs, COUNT(DISTINCT visit)::int AS n FROM (${SEC}) x GROUP BY slug`),
+    query(`SELECT slug, COUNT(*)::int AS n FROM (SELECT DISTINCT ON (visit) visit, slug, here FROM (${SEC}) x ORDER BY visit, at DESC, n DESC) y WHERE NOT here GROUP BY slug`),
+  ]);
+  const hours = Array<number>(24).fill(0), week = Array<number>(7).fill(0);
+  for (const r of when) { hours[Number(r.h)] += Number(r.n); week[Number(r.d)] += Number(r.n); }
+  const bars = (rows: Row[]) => rows.map((r) => ({ name: String(r.name), n: Number(r.n) })).filter((r) => r.name).slice(0, 8);
+  const gone = new Map(left.map((r) => [String(r.slug), Number(r.n)])), spent = new Map(time.map((r) => [String(r.slug), { secs: Number(r.secs), n: Number(r.n) }]));
+  return {
+    visits: Number(sum?.n ?? 0), people: Number(sum?.p ?? 0), stay: Number(sum?.stay ?? 0), ended: [...gone.values()].reduce((a, b) => a + b, 0), hours, days: week,
+    // in the order they come on the site
+    sections: [...m].filter(([slug]) => spent.has(slug)).map(([slug, x]) => { const t = spent.get(slug)!; return { name: x.label, avg: t.secs / Math.max(1, t.n), n: t.n, left: gone.get(slug) ?? 0 }; }),
+    from: bars(from), devices: bars(devices), places: bars(places_), clicks: bars(clicks),
+  };
+}
+
+// ---------- personal links ----------
+export async function listLinks(): Promise<VLinks> {
+  const [links, who, secs] = await Promise.all([
+    query("SELECT l.*, (SELECT COUNT(*) FROM visits z WHERE z.link = l.slug)::int AS n, (SELECT COUNT(DISTINCT z.vid) FROM visits z WHERE z.link = l.slug)::int AS people, (SELECT MAX(z.started_at) FROM visits z WHERE z.link = l.slug) AS last FROM vlinks l ORDER BY l.created_at DESC LIMIT 300"),
+    query("SELECT z.link, v.id, v.name, v.auto_name, MAX(z.started_at) AS at FROM visits z JOIN visitors v ON v.id = z.vid WHERE z.link <> '' GROUP BY z.link, v.id, v.name, v.auto_name ORDER BY at DESC LIMIT 2000"), getSections(),
+  ]);
+  const open = secs.filter((s) => s.visible), label = new Map(open.map((s) => [s.slug, String(s.nav_label || s.title)]));
+  return {
+    places: open.map((s) => ({ slug: s.slug, label: String(s.nav_label || s.title) })),
+    links: links.map((l) => ({
+      slug: String(l.slug), name: String(l.name), place: label.get(String(l.dest)) ? `at ${label.get(String(l.dest))}` : "the homepage", n: Number(l.n), people: Number(l.people), last: l.last ? iso(l.last) : "",
+      who: who.filter((w) => w.link === l.slug).slice(0, 5).map((w) => ({ id: String(w.id), name: String(w.name || w.auto_name || "") })),
+    })),
+  };
+}
+/** the address comes from the name (“Rafi” is /rafi), with a number when that's taken, and four letters when the name has none of a to z */
+export async function makeLink(name: string, dest: string): Promise<{ slug: string } | { error: string }> {
+  const n = one(name, VLOG_MAX.name);
+  if (!n) return { error: "Write who or what it's for first." };
+  if (Number((await queryOne("SELECT COUNT(*)::int AS n FROM vlinks"))?.n ?? 0) >= 300) return { error: "That's 300 links. Delete some old ones first." };
+  const taken = new Set([...RESERVED_SLUGS, ...(await getSettings()).ops.links.map((l) => l.slug), ...(await query("SELECT slug FROM vlinks")).map((r) => String(r.slug))]);
+  const abc = "abcdefghjkmnpqrstuvwxyz", any = Array.from(crypto.getRandomValues(new Uint8Array(4)), (x) => abc[x % abc.length]).join("");
+  const base = n.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24).replace(/-+$/, "") || any;
+  let slug = base;
+  for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`;
+  const to = (await getSections()).find((s) => s.visible && s.slug === dest)?.slug ?? "";
+  await query("INSERT INTO vlinks (slug, name, dest) VALUES ($1,$2,$3)", [slug, n, to]);
+  return { slug };
+}
+export async function dropLink(slug: string): Promise<number | null> {
+  const r = await query("SELECT * FROM vlinks WHERE slug=$1", [slug]);
+  if (!r.length) return null;
+  const bin = await toBin("visitor", `Personal link for ${r[0].name}`, { vlinks: r });
+  await query("DELETE FROM vlinks WHERE slug=$1", [slug]);
+  return bin;
+}
+/** where a personal link goes (app/[short]/page.tsx): the site as usual, with a mark the recorder reads and takes off the address */
+export async function linkGoes(slug: string): Promise<string | null> {
+  const r = SLUG_RE.test(slug) ? await queryOne("SELECT dest FROM vlinks WHERE slug=$1", [slug]) : null;
+  if (!r) return null;
+  const at = (await getSections()).find((s) => s.visible && s.slug === r.dest)?.slug;
+  return `/?hi=${slug}${at ? `#${at}` : ""}`;
+}
+
+// ---------- the same person on two devices ----------
+/** first and last seen, worked out again from the visits after they moved */
+const redate = (ids: string[]) => query(`UPDATE visitors v SET first_at = COALESCE((SELECT MIN(started_at) FROM visits WHERE vid = v.id), first_at), last_at = COALESCE((SELECT MAX(last_at) FROM visits WHERE vid = v.id), last_at) WHERE id IN (${marks(ids.length)})`, ids);
+export async function alikeVisitors(id: string, q: string): Promise<VAlike[]> {
+  const v = ID.test(id) ? await queryOne("SELECT * FROM visitors WHERE id=$1", [id]) : null;
+  if (!v) return [];
+  const cfg = (await getSettings()).ops.vlog, d = deviceOf(v.device), find = one(q, 60).replace(/^#/, "").replace(/[\\%_]/g, "\\$&");
+  const rows = await query(`SELECT * FROM visitors WHERE main = '' AND NOT me AND id <> $1 AND ($2 = '' OR (name || ' ' || auto_name || ' ' || device || ' ' || city || ' ' || country || ' ' || ip) ILIKE '%' || $2 || '%' OR id LIKE LOWER($2) || '%') ORDER BY last_at DESC LIMIT 400`, [id, find]);
+  const score = (r: Row) => {
+    const o = deviceOf(r.device), net = cfg.ip && !!v.ip && r.ip === v.ip, model = cfg.device && !!d.model && (d.code ? o.code === d.code : o.model === d.model && o.scr === d.scr), city = cfg.ip && !!v.city && r.city === v.city;
+    return { n: (net ? 4 : 0) + (model ? 2 : 0) + (city ? 1 : 0), same: net && model ? "Same internet and device" : net ? "Same internet connection" : model ? `Same kind of ${d.type === "pc" ? "computer" : "phone"}` : city ? "Same city" : "" };
+  };
+  return rows.map((r) => ({ r, s: score(r) })).sort((a, b) => b.s.n - a.s.n).slice(0, 30)
+    .map(({ r, s }) => ({ id: String(r.id), name: String(r.name || r.auto_name || ""), device: deviceOf(r.device), city: String(r.city), country: String(r.country), last: iso(r.last_at), same: s.same }));
+}
+/** `other` becomes part of `id`: its visits move over, and its name, star, note and location fill in what's missing. Its own row stays as it was, for Separate. */
+export async function joinVisitors(id: string, other: string): Promise<boolean> {
+  if (!ID.test(id) || !ID.test(other) || id === other) return false;
+  const two = await query("SELECT * FROM visitors WHERE id IN ($1,$2) AND main = ''", [id, other]), a = two.find((r) => r.id === id), b = two.find((r) => r.id === other);
+  if (!a || !b) return false;
+  await query("UPDATE visitors SET main=$1 WHERE id=$2 OR main=$2", [id, other]);
+  await query("UPDATE visits SET vid=$1 WHERE vid=$2", [id, other]);
+  await query("UPDATE visitors SET name=$2, auto_name=$3, star=$4, note=$5, loc=$6 WHERE id=$1",
+    [id, a.name || b.name, a.auto_name || b.auto_name, !!(a.star || b.star), [a.note, b.note].filter(Boolean).join("\n").slice(0, VLOG_MAX.text), a.loc || b.loc]);
+  await redate([id]);
+  return true;
+}
+export async function splitVisitor(other: string): Promise<boolean> {
+  const r = ID.test(other) ? await queryOne("SELECT main FROM visitors WHERE id=$1 AND main <> ''", [other]) : null;
+  if (!r) return false;
+  await query("UPDATE visitors SET main='' WHERE id=$1", [other]);
+  await query("UPDATE visits SET vid=$1 WHERE bid=$1", [other]);
+  await redate([other, String(r.main)]);
+  return true;
 }
 
 // ---------- deleting: only ever the owner, and into the recycle bin first ----------
