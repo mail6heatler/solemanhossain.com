@@ -81,9 +81,10 @@ export async function termsFor(): Promise<TermsData | null> {
  */
 export async function stillGood(sent: string): Promise<boolean> {
   const s = await getSettings(), id = (await mine()) || (ID.test(sent) ? sent : "");
-  if (!s.terms.on || (await isAdmin().catch(() => false))) return true;
+  if (!s.terms.on) return true;
   if (!id) return false;
-  return !(await mustAgree(id)) || !!(await queryOne("SELECT 1 AS x FROM visitors WHERE id=$1 AND me", [id]));
+  // the owner and browsers marked "me" are asked like anyone (2026-12-28): their agreement is kept, so this is simply whether it still stands
+  return !(await mustAgree(id));
 }
 
 type Say = { ok: false; say: string };
@@ -93,12 +94,12 @@ export async function agree(req: Request, b: { funny?: unknown; typed?: unknown;
   const typed = cleanName(String(b.typed ?? "")).slice(0, PASS_NAME).trim();
   if (typed && isBoss(typed, t.boss)) return { ok: false, say: t.bossSay };
   let funny = String(b.funny ?? "").slice(0, 60);
-  // the owner looking at their own site, and robots: they come in, and nothing is kept
-  if (!t.on || !fromHere(req) || isBot(h) || flooding(ipOf(h)) || (await isAdmin().catch(() => false))) return { ok: true, name: typed || funny, ver: t.ver, own: true };
+  // robots: they come in, and nothing is kept. The owner agrees like anyone (2026-12-28, they asked), because the visit recorder asks for a kept
+  // agreement before it starts; without one their own browsers would meet the box again on every page.
+  if (!t.on || !fromHere(req) || isBot(h) || flooding(ipOf(h))) return { ok: true, name: typed || funny, ver: t.ver, own: true };
   // deleted by the owner since: a new visitor from here on, with a new name
   const old = (await mine()) || (ID.test(String(b.id)) ? String(b.id) : ""), gone = !!old && !!(await queryOne("SELECT 1 AS x FROM terms_again WHERE vid=$1 AND gone", [old]));
   const who = await browserOf(req, b, s.ops.vlog, "", gone), [had, pass] = await Promise.all([queryOne("SELECT funny FROM agreements WHERE vid=$1 ORDER BY id DESC LIMIT 1", [who.id]), passOf(who.id)]);
-  if (who.was?.me) return { ok: true, name: typed || funny, ver: t.ver, own: true, id: who.id };
 
   // the funny name: the one they had before, else theirs from now on, else (someone else just took it) another
   const taken = typed && typed.toLowerCase() !== funny.toLowerCase() && typed.toLowerCase() !== String(had?.funny ?? "").toLowerCase() && typed.toLowerCase() !== pass?.name.toLowerCase() ? await queryOne("SELECT 1 AS x FROM pass_names WHERE name=$1", [typed.toLowerCase()]) : null;
@@ -116,6 +117,8 @@ export async function agree(req: Request, b: { funny?: unknown; typed?: unknown;
   if (s.ops.vlog.on) {
     await who.keep();
     await query("UPDATE visitors SET funny=$2, av=$3, auto_name=$4 WHERE id=$1", [who.id, funny, av, s.ops.vlog.names ? own : ""]);
+    // signed in to the dashboard on this device: marked "me" from this very moment, so it never shows in the log as a stranger first
+    if (await isAdmin().catch(() => false)) await query("UPDATE visitors SET me=true WHERE id=$1 OR main=$1", [String(who.was?.main || who.id)]);
     // a browser joined into another visitor: the one the list shows wears the same face
     if (who.was?.main) await query("UPDATE visitors SET av=$2, funny=CASE WHEN funny='' THEN $3 ELSE funny END WHERE id=$1", [String(who.was.main), av, funny]);
   }

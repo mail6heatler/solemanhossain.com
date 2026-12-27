@@ -66,7 +66,7 @@ export default function TermsBox({ ver, size, blur }: { ver: number; size: numbe
       open();
     };
     if (h.contains("terms-wait")) open();
-    else if (ver && !framed && !navigator.webdriver && !h.contains("no-count") && !h.contains("terms-no") && !h.contains("gate-m")) {
+    else if (ver && !framed && !navigator.webdriver && !h.contains("terms-no") && !h.contains("gate-m")) {
       addEventListener("lc-terms-again", again);
       let id = "", seen = true;
       try { id = localStorage.getItem("lc_vid") || ""; seen = sessionStorage.getItem("lc_tok") === "1"; } catch { /* nothing is kept here, so nothing to ask about */ }

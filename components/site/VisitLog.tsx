@@ -4,8 +4,11 @@ import { onceAgreed } from "./fx";
 
 /**
  * The visitor log's recorder (Settings → Visitors → Visitor log, `settings.ops.vlog`): wakes visitLogEngine.ts shortly after the page starts, so
- * even a short visit counts. Never for the owner (unless they count their own visits), in the dashboard's frames and previews, behind
- * maintenance or private mode, or in an automated browser. While the Terms box is on (lib/terms.ts) it only starts once they've agreed.
+ * even a short visit counts. Never in the dashboard's frames and previews, behind maintenance or private mode, or in an automated browser.
+ * While the Terms box is on (lib/terms.ts) it only starts once they've agreed.
+ *
+ * The owner's own browsers are recorded too (2026-12-28, they asked): a device signed in to the dashboard is marked "me" by the server
+ * (recordVisit), so those visits show under the log's "me" filter and stay out of every count and chart.
  */
 export default function VisitLog({ on, replay }: { on: boolean; replay: boolean }) {
   useEffect(() => {
@@ -14,7 +17,7 @@ export default function VisitLog({ on, replay }: { on: boolean; replay: boolean 
     // a personal link's mark: read once, then taken off the address, so a copied address doesn't carry someone's name along
     const link = /^[a-z0-9-]{1,30}$/.test(qs.get("hi") ?? "") ? qs.get("hi")! : "";
     if (qs.has("hi")) { qs.delete("hi"); const rest = qs.toString(); history.replaceState(history.state, "", `${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`); }
-    if (["demo", "theme", "mz", "bar", "launch", "pop", "power"].some((k) => qs.has(k)) || h.contains("no-count")) return;
+    if (["demo", "theme", "mz", "bar", "launch", "pop", "power"].some((k) => qs.has(k))) return;
     if ((h.contains("gate-m") || h.contains("gate-p")) && !h.contains("gate-own")) return;
     let stop: (() => void) | null = null, dead = false, timer = 0;
     let cancel = () => {};

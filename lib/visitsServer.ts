@@ -120,11 +120,13 @@ export async function recordVisit(req: Request): Promise<{ on: boolean; id?: str
   const ip = ipOf(h);
   if (flooding(ip)) return { on: true };
   const boss = await isAdmin().catch(() => false);
-  if (boss && !settings.ops.countMe) return { on: false };
 
   const { id, was, at, device, keep } = await browserOf(req, b, cfg, visit + pl);
-  if (was?.me) return { on: false };
-  if (settings.terms.on && !boss && (await mustAgree(id))) return { on: false, again: true };
+  // signed in to the dashboard on this device: the visit is kept, marked "me" (2026-12-28, the owner asked). Every count and chart says NOT me,
+  // so it never reaches their numbers; the log's "me" filter is where they see themselves. The mark comes from isAdmin, never from a cookie a
+  // stranger could copy, and once set it stays (a browser the owner marked by hand keeps it too).
+  if (boss && !was?.me) await query("UPDATE visitors SET me=true WHERE id=$1 OR main=$1", [String(was?.main || id)]);
+  if (settings.terms.on && (await mustAgree(id))) return { on: false, again: true };
   const vid = String(was?.main || id);
   const need = cfg.device && !device && (!was || !String(was.device ?? "").includes("model"));
   await keep();
@@ -199,10 +201,10 @@ export async function savePlace(req: Request, fresh?: (id: string, town: string)
   const b = (await req.json().catch(() => ({}))) as { lat?: unknown; lng?: unknown; acc?: unknown };
   const lat = Number(b.lat), lng = Number(b.lng), acc = Number(b.acc);
   if (typeof b.lat !== "number" || typeof b.lng !== "number" || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) return { ok: false };
-  if (!settings.ops.countMe && (await isAdmin().catch(() => false))) return { ok: false, own: true };
   const id = (await cookies()).get(VISITOR_COOKIE)?.value ?? "", v = ID.test(id) ? await queryOne("SELECT id, main, me FROM visitors WHERE id=$1", [id]) : null;
   if (!v) return { ok: false };
-  if (v.me) return { ok: false, own: true };
+  // the owner's own device is kept too, marked "me" (2026-12-28): they go through the Terms box like anyone, so refusing here would leave their
+  // agreement saying "shared" with no place behind it
   const spot = { ip: cfg.ip ? ipOf(h).slice(0, 60) : "", lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, acc: isFinite(acc) ? Math.min(100_000, Math.max(0, Math.round(acc))) : 0, at: new Date().toISOString() };
   await query("UPDATE visitors SET loc=$2 WHERE id=$1", [String(v.main || v.id), JSON.stringify(spot)]);
   // right after agreeing in the Terms box, the record says so too
@@ -254,7 +256,7 @@ export async function noteAct(kind: VKind, label: string, ref = "", name = "") {
     const cfg = (await getSettings()).ops.vlog;
     if (!cfg.on) return;
     const v = await queryOne("SELECT id, main, me FROM visitors WHERE id=$1", [id]);
-    if (!v || v.me) return;
+    if (!v) return; // a visitor marked "me" is kept too (2026-12-28); every count already says NOT me
     const vid = String(v.main || v.id), n = one(name, 40);
     if (n && cfg.names) await query("UPDATE visitors SET auto_name=$2 WHERE id=$1", [vid, n]);
     await query(

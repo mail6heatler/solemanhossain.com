@@ -522,10 +522,11 @@ export function skinScript(s: Pick<SiteSettings, "defaultTheme" | "themeSwitch" 
     `if(!force)try{sessionStorage.setItem("lc_launch","1");localStorage.setItem("lc_launch_d",new Date().toDateString())}catch(e){}` +
     `setTimeout(function(){if(!h.classList.contains("launch-run")){h.classList.remove("launching");h.removeAttribute("data-launch")}},(L.max+6)*1000)}}}catch(e){}` +
     // the Terms box (lib/terms.ts, components/site/TermsBox.tsx): terms-no is a visitor who hasn't agreed to the rules as they are now (nothing about
-    // them is recorded: onceAgreed in fx.ts), terms-wait covers the page from its first frame until they're in. Never for the owner, robots, frames
-    // and preview links; ?terms=show shows it to anyone. If the page's scripts never take it over, it lifts, still unagreed, so nobody is trapped.
+    // them is recorded: onceAgreed in fx.ts), terms-wait covers the page from its first frame until they're in. Never for robots, frames and preview
+    // links; ?terms=show shows it to anyone. If the page's scripts never take it over, it lifts, still unagreed, so nobody is trapped.
+    // The owner gets it too (2026-12-28, they asked): being signed in on a device now only marks their visits as "me" in the visitor log.
     `try{var tq=new URLSearchParams(location.search),tf=tq.get("terms")==="show",tn=false;if(window.self===window.top&&(c.tm||tf)&&!h.classList.contains("gate-m")){var tl=0;try{tl=+localStorage.getItem("lc_terms")||0}catch(e){}var tk=/(?:^|; )lc_ok=(\\d+)/.exec(document.cookie);tl=Math.max(tl,tk?+tk[1]:0);` +
-    `tn=c.tm>0&&!own&&tl<c.tm&&!navigator.webdriver&&!/bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit/i.test(navigator.userAgent)&&!["demo","theme","mz","bar","launch","pop","power"].some(function(k){return tq.has(k)});` +
+    `tn=c.tm>0&&tl<c.tm&&!navigator.webdriver&&!/bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit/i.test(navigator.userAgent)&&!["demo","theme","mz","bar","launch","pop","power"].some(function(k){return tq.has(k)});` +
     `if(tn)h.classList.add("terms-no");if(tn||tf){h.classList.add("terms-wait");setTimeout(function(){if(!window.__lcTerms)h.classList.remove("terms-wait")},(L?L.max:0)*1000+20000)}}}catch(e){}` +
     // the opening curtain plays once per session, and never over a preview link or a jump to a section
     `try{var u=new URLSearchParams(location.search),dm=u.get("demo");if(sessionStorage.getItem("lc_intro")||location.hash||u.get("theme")||(dm&&dm!=="intro"))h.classList.add("intro-skip");else if(location.pathname==="/")sessionStorage.setItem("lc_intro","1")}catch(e){h.classList.add("intro-skip")}` +
