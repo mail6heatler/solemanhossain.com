@@ -12,7 +12,8 @@ export type Cx = {
 };
 export const I = ({ n }: { n: string }) => <i className={`ti ti-${n}`} aria-hidden="true" />;
 export const Name = ({ v, cfg }: { v: { id: string; name: string; star?: boolean }; cfg: VlogSettings }) => <>{whoIs({ id: v.id, name: cfg.names ? v.name : "" })}</>;
-export const Day = ({ at, tz }: { at: string; tz: string }) => <span suppressHydrationWarning>{dayIn(at, tz)}</span>;
+/** `mid`: inside a sentence, so “today” instead of “Today” */
+export const Day = ({ at, tz, mid }: { at: string; tz: string; mid?: boolean }) => <span suppressHydrationWarning>{mid ? dayIn(at, tz).replace(/^(T|Y)(?=oday|esterday)/, (c) => c.toLowerCase()) : dayIn(at, tz)}</span>;
 export const Clock = ({ at, tz }: { at: string; tz: string }) => <span suppressHydrationWarning>{clockIn(at, tz)}</span>;
 export const HereNow = ({ v }: { v: VRow }) => <><b className="vlg-now"><i className="vlg-dot" />Here now</b><small>{v.here ? `in ${v.here}` : " "}</small></>;
 /** where a deleted thing goes, for the question asked first */

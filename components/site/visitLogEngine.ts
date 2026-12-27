@@ -6,6 +6,8 @@
 // - Time only counts while the tab is showing and something moved in the last 2 minutes.
 // - A press on a link that leaves the site, a file or the résumé is a step of its own; the server works out what it was.
 // - Nothing here runs per frame or listens in a way that could hold scrolling back.
+import { startReplay } from "./visitReplay";
+
 type Step = { n: number; k: "s" | "o" | "l"; ref: string; at: number; secs: number; dirty: boolean };
 type Hints = { getHighEntropyValues?: (k: string[]) => Promise<{ model?: string; platform?: string; platformVersion?: string }> };
 
@@ -14,7 +16,7 @@ const hex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)),
 const get = (k: string) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
 const put = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode: this page only */ } };
 
-export function startVisitLog(link = "") {
+export function startVisitLog(link = "", replay = false) {
   let id = get("lc_vid"), visit = "", pl = hex(4), dead = false;
   if (!/^[a-f0-9]{16,32}$/.test(id)) { id = hex(12); put("lc_vid", id); }
   const touch = () => put("lc_vs", JSON.stringify({ id: visit, t: Date.now() }));
@@ -28,7 +30,8 @@ export function startVisitLog(link = "") {
   let steps: Step[] = [], cur: Step | null = null, count = 0;
   const entry = /^\/s\/([\w-]+)\/(\d+)\/?$/.exec(location.pathname), list = /^\/s\/([\w-]+)\/?$/.exec(location.pathname);
   if (!entry && !list && location.pathname !== "/") return () => {};
-  const began = Math.max(Date.now() - performance.now(), Date.now() - 8000); // this page's own start, unless it was prepared long ago
+  let began = Math.max(Date.now() - performance.now(), Date.now() - 8000); // this page's own start, unless it was prepared long ago
+  let film = replay ? startReplay(began) : null;
   const step = (k: Step["k"], ref: string, at = Date.now()) => {
     if (cur && cur.k === k && cur.ref === ref) return;
     if (count > 500) return;
@@ -66,7 +69,7 @@ export function startVisitLog(link = "") {
     if (now - lastInput > AWAY) again();
     lastInput = now;
   };
-  const again = () => { visit = ""; pick(); pl = hex(4); steps = []; cur = null; count = 0; if (entry) step("o", entry[2]); else step("s", list ? list[1] : place || top); told = false; link = ""; soon(); };
+  const again = () => { visit = ""; pick(); pl = hex(4); steps = []; cur = null; count = 0; if (entry) step("o", entry[2]); else step("s", list ? list[1] : place || top); told = false; link = ""; if (film) { film.stop(); began = Date.now(); film = startReplay(began); } soon(); };
   const press = (e: MouseEvent) => {
     if (e.type === "auxclick" && e.button !== 1) return;
     const u = (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]")?.href ?? "";
@@ -81,11 +84,11 @@ export function startVisitLog(link = "") {
   // ----- telling the server -----
   let told = false, shown = !document.hidden, dev: Record<string, unknown> | null = null, lastSent = 0, timer = 0, sending = false;
   const body = (end: boolean) => {
-    const now = Date.now(), out = steps.filter((s) => s.dirty);
+    const now = Date.now(), out = steps.filter((s) => s.dirty), clips = film?.take() ?? [];
     return {
-      out, text: JSON.stringify({
+      out, clips, text: JSON.stringify({
         id, visit, pl, end, here: cur ? `${cur.k}:${cur.ref}` : "", steps: out.map((s) => [s.n, s.k, s.ref, now - s.at, Math.round(s.secs * 10) / 10]),
-        ...(told ? {} : { ref: document.referrer, q: location.search, dev, link }),
+        ...(told ? {} : { ref: document.referrer, q: location.search, dev, link }), ...(clips.length ? { page: location.pathname, age: now - began, rep: clips } : {}),
       }),
     };
   };
@@ -93,13 +96,13 @@ export function startVisitLog(link = "") {
     if (dead || sending) return;
     sending = true; lastSent = Date.now();
     tick();
-    const { out, text } = body(false), was = out.map((s) => s.secs);
+    const { out, clips, text } = body(false), reel = film, was = out.map((s) => s.secs);
     try {
       const r = await fetch("/api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: text, keepalive: true });
       const v = (await r.json()) as { on?: boolean; id?: string; need?: boolean };
       if (v.on === false) { stop(); return; }
       if (v.id && v.id !== id) { id = v.id; put("lc_vid", id); }
-      if (r.ok) { out.forEach((s, i) => { if (s.secs === was[i]) s.dirty = false; }); told = !v.need; steps = steps.filter((s) => s.dirty || s === cur); }
+      if (r.ok) { out.forEach((s, i) => { if (s.secs === was[i]) s.dirty = false; }); told = !v.need; reel?.got(clips); steps = steps.filter((s) => s.dirty || s === cur); }
     } catch { /* offline: it goes with the next one */ }
     sending = false;
   }
@@ -114,8 +117,8 @@ export function startVisitLog(link = "") {
   const bye = () => {
     if (dead || !shown) return; // a tab opened in the background and closed unseen isn't a visit
     tick(); touch();
-    const { out, text } = body(true);
-    try { if (navigator.sendBeacon("/api/visit", text)) out.forEach((s) => { s.dirty = false; }); } catch { /* */ }
+    const { out, clips, text } = body(true);
+    try { if (navigator.sendBeacon("/api/visit", text)) { out.forEach((s) => { s.dirty = false; }); film?.got(clips); } } catch { /* */ }
   };
   const seen = () => {
     if (document.hidden) { bye(); return; }
@@ -127,7 +130,7 @@ export function startVisitLog(link = "") {
   addEventListener("pagehide", bye);
 
   function stop() {
-    dead = true;
+    dead = true; film?.stop();
     clearInterval(clock); clearTimeout(timer); clearTimeout(soonPlace); io?.disconnect();
     for (const e of EV) removeEventListener(e, moved, { capture: true });
     for (const e of ["click", "auxclick"] as const) removeEventListener(e, press, { capture: true });

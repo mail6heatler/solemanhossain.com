@@ -40,7 +40,7 @@ export default function VisitorLinks({ cx }: { cx: Cx }) {
       <div key={l.slug} className="c vlg-link">
         <div><h3>{l.name}</h3><small>{host}/{l.slug} · opens {l.place}</small>
           {l.who.length > 0 && <p>Opened by {l.who.map((w, i) => <span key={w.id}>{i > 0 && ", "}<button type="button" onClick={() => go(w.id)}>{whoIs({ id: w.id, name: cfg.names ? w.name : "" })}</button></span>)}{l.people > l.who.length && ` and ${l.people - l.who.length} more`}</p>}</div>
-        <span className={`vlg-pill${l.n ? " on" : ""}`}>{l.n ? <span>Opened {l.n} time{l.n === 1 ? "" : "s"}{l.last && <>, last <Day at={l.last} tz={tz} /> at <Clock at={l.last} tz={tz} /></>}</span> : "Not opened yet"}</span>
+        <span className={`vlg-pill${l.n ? " on" : ""}`}>{l.n ? <span>Opened {l.n} time{l.n === 1 ? "" : "s"}{l.last && <>, last <Day mid at={l.last} tz={tz} /> at <Clock at={l.last} tz={tz} /></>}</span> : "Not opened yet"}</span>
         <div className="vlg-row"><button type="button" className="b-out b-sm" onClick={() => copy(l.slug)}><I n="copy" />Copy</button><button type="button" className="b-danger b-sm" aria-label={`Delete the link for ${l.name}`} title="Delete" onClick={() => drop(l)}><I n="trash" /></button></div>
       </div>
     ))}

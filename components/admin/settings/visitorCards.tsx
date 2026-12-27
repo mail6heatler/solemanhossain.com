@@ -8,6 +8,7 @@ type Flag = { [K in keyof VlogSettings]: VlogSettings[K] extends boolean ? K : n
 const BOXES: { k: Flag; icon: string; title: string; text: string; off?: string }[] = [
   { k: "ip", icon: "world", title: "IP and place", text: "The full IP address, and the rough city it comes from. The city is a guess from the internet connection, so it can be a nearby one." },
   { k: "device", icon: "device-mobile", title: "Device details", text: "Phone model, system, browser, screen size and language. Android phones tell their model in Chrome. iPhones only say “iPhone”, except inside Facebook and Messenger." },
+  { k: "replay", icon: "player-play", title: "Light replay", text: "Watch a visit again: the pointer, scrolling and taps, played over your real site. It never records anything they type." },
   { k: "names", icon: "star", title: "Names, stars and notes", text: "Label any visitor. A name they type while reacting, commenting or chatting fills in by itself." },
   { k: "merge", icon: "arrows-join", title: "Merge visitors", text: "The same person on a phone and a computer counts as two. Merge joins them into one, with the likeliest match first, and you can separate them again." },
   { k: "time", icon: "clock-hour-4", title: "Section time", text: "How long people stay in each section, and which section they leave from." },
@@ -38,6 +39,10 @@ export default function VisitorCards({ tg }: { tg: boolean }) {
     <Card title="Telegram alerts" icon="brand-telegram" waits={waits("alerts", "alertNew")} flag={{ value: v.alerts, set: (alerts) => put({ alerts }) }} state={<span className={`ops-count${tg ? " on" : ""}`}>{tg ? "Telegram connected" : "Telegram not connected"}</span>}>
       <div className="hint">A message on your phone when a visitor you starred comes back.{!v.names && " Stars are switched off (Names, stars and notes), so none are sent now."}{!tg && " It needs Telegram: connect it in “Phone alerts on Telegram”, further down this page."}</div>
       <Sw checked={v.alertNew} onChange={(alertNew) => put({ alertNew })}>Also tell me about every new visitor</Sw>
+    </Card>
+    <Card title="Exact location" icon="map-pin" waits={waits("loc", "locBtn")} flag={{ value: v.loc, set: (loc) => put({ loc }) }}>
+      <div className="hint">A small button beside the footer note. Only if a visitor presses it, and then says yes when their browser asks, you get their exact spot. Nobody else sees it.</div>
+      <Txt id="ops-vl" label="Words on the button" value={v.locBtn} max={VLOG_MAX.locBtn} placeholder={DEFAULT_VLOG.locBtn} onChange={(locBtn) => put({ locBtn })} />
     </Card>
     <Card title="Footer note" icon="note" waits={waits("note")} state={<span className={`ops-count${v.on ? " on" : ""}`}>{v.on ? "Shows while the log is on" : "Hidden: the log is off"}</span>}>
       <Txt id="ops-vn" label="The line at the bottom of your site that tells visitors" value={v.note} max={VLOG_MAX.note} placeholder={DEFAULT_VLOG.note} onChange={(note) => put({ note })} />

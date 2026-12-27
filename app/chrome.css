@@ -154,7 +154,9 @@
 .ft2-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 5vw 16px; color: var(--muted); font-size: 12px; }
 .site.has-bbar footer.ft2 .ft2-legal { padding-bottom: 20px; }
 /* the visitor log's line (lib/visits.ts): under the footer's look, or by itself at the end of the page when the footer is hidden */
-.vl-note { margin: 0; padding: 12px 5vw 0; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.5; text-wrap: balance; }
+.vl-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; margin: 0; padding: 12px 5vw 0; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.5; text-wrap: balance; }
+.vl-loc { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; }
+.vl-loc button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 13px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; } .vl-loc button:hover:enabled { border-color: var(--mint); } .vl-loc button:disabled { cursor: default; opacity: .8; }
 .vl-solo { padding-bottom: 16px; background: var(--bg); }
 .site.has-bbar .vl-solo { padding-bottom: 84px; }
 .site footer.ft2 .theme-credit { padding: 0 5vw 12px; }

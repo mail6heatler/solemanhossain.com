@@ -48,6 +48,10 @@ export type VBox = { now: number; total: number; rows: VRow[] };
 export type VFilter = "all" | "now" | "star" | "new" | "back" | "phone" | "pc" | "loc" | "me";
 export type VList = { rows: VRow[]; total: number; now: number; counts: Record<VFilter, number> };
 
+/** a stretch of a light replay, as the recorder sends it (components/site/visitReplay.ts): the screen's size, the keys its samples point at, and the samples */
+export type VChunk = { n: number; w: number; h: number; k: string[]; e: number[][] };
+/** a visit to play back: a page after another, each at the size of the visitor's screen */
+export type VPlay = { at: string; touch: boolean; pages: { page: string; w: number; h: number; keys: string[]; ev: number[][] }[] };
 /** the Charts page, over the chosen days; `left` counts the visits whose last place was this section, out of `ended` */
 export type VCharts = {
   visits: number; people: number; stay: number; ended: number; hours: number[]; /** from Sunday */ days: number[];
@@ -63,6 +67,8 @@ export type VAlike = { id: string; name: string; device: VDevice; city: string; 
 
 export const shortId = (id: string) => `#${id.slice(0, 4).toUpperCase()}`;
 export const whoIs = (v: { id: string; name: string }) => v.name || shortId(v.id);
+/** a source inside a sentence: “came from a direct link” */
+export const srcSay = (s: string) => (s === "Direct link" ? "a direct link" : s || "somewhere unknown");
 /** a source at the start of a line: “your link for Rafi” gets its capital, “iPhone” would lose its own */
 export const srcCap = (s: string) => (s.startsWith("your ") ? `Y${s.slice(1)}` : s);
 export const placeOf = (v: { city: string; country: string }) => v.city || v.country || "";

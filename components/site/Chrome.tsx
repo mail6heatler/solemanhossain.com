@@ -13,6 +13,7 @@ import PopNews from "./PopNews";
 import PowerCut from "./PowerCut";
 import LiveCursors from "./LiveCursors";
 import VisitLog from "./VisitLog";
+import { VisitNote } from "./VisitNote";
 import FitScreens from "./FitScreens";
 import ScrollHint from "./ScrollHint";
 import { FAN_THEMES, THEME_CREDITS } from "@/lib/themeCredits";
@@ -113,8 +114,8 @@ export function SiteShell({ settings, sections, onHome, children }:
       {/* live cursors (Settings → Visitors): everyone on a page sees the others' pointers with their city */}
       <LiveCursors on={settings.ops.cursors.on} nick={settings.nickname || settings.fullName || "Owner"} />
       {/* the visitor log (Settings → Visitors, lib/visits.ts) and, with the footer hidden, the line that says so */}
-      <VisitLog on={settings.ops.vlog.on} />
-      {!settings.footer.show && settings.ops.vlog.on && <div className="vl-solo"><p className="vl-note">{settings.ops.vlog.note}</p></div>}
+      <VisitLog on={settings.ops.vlog.on} replay={settings.ops.vlog.replay} />
+      {!settings.footer.show && settings.ops.vlog.on && <div className="vl-solo"><VisitNote v={settings.ops.vlog} /></div>}
       {bbar && <BottomBar sections={sections.filter((s) => !settings.menu.hidden.includes(s.slug))} onHome={onHome} />}
       {(phone === "orb" || phone === "sheet") && <PhoneMenu kind={phone} links={[{ href: onHome ? "#hero" : "/", label: "Home", emoji: "🏠" }, ...menuLinks]} />}
       {(settings.ops.maintenance.on || settings.ops.private.on) && <SiteGate ops={settings.ops} name={settings.nickname || settings.fullName} />}

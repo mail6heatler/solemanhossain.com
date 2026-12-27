@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { restoreBin } from "@/lib/opsServer";
 import type { VFilter } from "@/lib/visits";
 import {
-  alikeVisitors, deleteVisitors, dropLink, joinVisitors, listLinks, listVisitors, makeLink, markMine, nameVisitor, noteVisitor, oneVisitor, splitVisitor, starVisitors, visitCharts, visitorBox,
+  alikeVisitors, deleteVisitors, dropLink, forgetPlace, joinVisitors, listLinks, listVisitors, makeLink, markMine, nameVisitor, noteVisitor, oneVisitor, readReplay, splitVisitor, starVisitors, visitCharts, visitorBox,
 } from "@/lib/visitsServer";
 
 type R = { ok: true; note?: string } | { ok: false; error: string };
@@ -14,6 +14,8 @@ export async function vlBox() { await requireAdmin(); return visitorBox(); }
 export async function vlList(opt: { q?: string; f?: VFilter; limit?: number }) { await requireAdmin(); return listVisitors(opt ?? {}); }
 export async function vlOne(id: string, limit?: number) { await requireAdmin(); return oneVisitor(String(id), limit); }
 
+export async function vlReplay(visit: string) { await requireAdmin(); return readReplay(String(visit)); }
+export async function vlForget(id: string): Promise<R> { await requireAdmin(); await forgetPlace(String(id)); return { ok: true }; }
 export async function vlCharts(days: number) { await requireAdmin(); return visitCharts(Number(days)); }
 
 export async function vlLinks() { await requireAdmin(); return listLinks(); }

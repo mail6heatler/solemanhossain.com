@@ -3,6 +3,7 @@
 // be trusted from a browser. Reading and deleting is for the dashboard only: app/visitorActions.ts calls requireAdmin first.
 import { cookies } from "next/headers";
 import { after } from "next/server";
+import { gunzipSync, gzipSync } from "zlib";
 import { query, queryOne, type Row } from "@/lib/db";
 import { getSections, getSettings } from "@/lib/data";
 import { isAdmin } from "@/lib/auth";
@@ -11,8 +12,8 @@ import { linkBrand } from "@/lib/connectLook";
 import { RESERVED_SLUGS, SLUG_RE } from "@/lib/ops";
 import { getSecret, ipOf, telegram, toBin } from "@/lib/opsServer";
 import {
-  NO_DEVICE, readDevice, shortId, sourceOf, VLOG_MAX,
-  type VAlike, type VBox, type VCharts, type VDevice, type VFilter, type VFull, type VKind, type VLinks, type VList, type VRow, type VStep, type VVisit,
+  NO_DEVICE, readDevice, shortId, sourceOf, srcSay, VLOG_MAX,
+  type VAlike, type VBox, type VCharts, type VChunk, type VDevice, type VFilter, type VFull, type VKind, type VLinks, type VList, type VPlay, type VRow, type VStep, type VVisit,
 } from "@/lib/visits";
 
 const ID = /^[a-f0-9]{16,32}$/, VISIT = /^[a-f0-9]{16}$/, PL = /^[a-f0-9]{8}$/, SLUG = /^[\w-]{1,80}$/;
@@ -41,6 +42,7 @@ type Beat = {
   id?: unknown; visit?: unknown; pl?: unknown; end?: unknown; here?: unknown; ref?: unknown; q?: unknown; link?: unknown;
   dev?: { model?: unknown; plat?: unknown; platver?: unknown; w?: unknown; h?: unknown; langs?: unknown; touch?: unknown };
   /** [number, kind, what (a section's slug or an entry's id), how long ago it began in ms, seconds] */ steps?: unknown;
+  /** the light replay: which page, how long ago it began, and what was noted since */ page?: unknown; age?: unknown; rep?: unknown;
 };
 
 /** One check-in from a page. Answers `on: false` when this browser isn't to be recorded, so it stops asking. */
@@ -123,7 +125,45 @@ export async function recordVisit(req: Request): Promise<{ on: boolean; id?: str
     await query(`INSERT INTO visit_steps (visit, pl, n, kind, label, ref, at, secs) VALUES ${rows.join(",")} ON CONFLICT (visit, pl, n) DO UPDATE SET secs = GREATEST(visit_steps.secs, EXCLUDED.secs)`, vals);
     await query("UPDATE visits SET secs = (SELECT COALESCE(SUM(secs), 0) FROM visit_steps WHERE visit = $1 AND kind IN ('s','o')) WHERE id = $1", [visit]);
   }
+  if (cfg.replay && Array.isArray(b.rep)) await keepReplay(visit, pl, String(b.page ?? ""), Number(b.age), b.rep.slice(0, 12));
   return { on: true, id, need };
+}
+
+const REPLAY_MOST = 900_000; // letters kept for one visit
+/** only whole numbers and the site's own names for its places are kept, whatever a browser sends */
+async function keepReplay(visit: string, pl: string, page: string, age: number, raw: unknown[]) {
+  if (!/^\/(s\/[\w-]{1,80}(\/\d{1,9})?)?$/.test(page) || !isFinite(age)) return;
+  const whole = (v: unknown, max: number) => (typeof v === "number" && isFinite(v) ? Math.min(max, Math.max(0, Math.round(v))) : -1);
+  const at = new Date(Date.now() - Math.min(Math.max(age, 0), 12 * 3600_000)).toISOString();
+  let had = Number((await queryOne("SELECT COALESCE(SUM(LENGTH(data)), 0)::int AS n FROM visit_replays WHERE visit=$1", [visit]))?.n ?? 0);
+  for (const x of raw) {
+    const c = (x ?? {}) as Partial<VChunk>, n = whole(c.n, 100_000), w = whole(c.w, 10_000), h = whole(c.h, 10_000);
+    if (n < 0 || w < 100 || h < 100 || !Array.isArray(c.k) || !Array.isArray(c.e)) continue;
+    const k = c.k.slice(0, 400).map((s) => (/^(d|s:[\w-]{1,80}|c:\/s\/[\w-]{1,80}\/\d{1,9})$/.test(String(s)) ? String(s) : ""));
+    const e = c.e.slice(0, 6000).map((v) => (Array.isArray(v) ? [whole(v[0], 43_200_000), whole(v[1], 2), whole(v[2], 1000), whole(v[3], 10_000), ...(v[4] === undefined ? [] : [whole(v[4], 399)])] : [])).filter((v) => v.length > 3 && !v.includes(-1));
+    if (!e.length) continue;
+    const data = gzipSync(JSON.stringify({ k, e })).toString("base64");
+    if ((had += data.length) > REPLAY_MOST) return;
+    await query("INSERT INTO visit_replays (visit, pl, n, at, page, w, h, data) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING", [visit, pl, n, at, page, w, h, data]);
+  }
+}
+
+/** The footer's location button: the visitor pressed it and their browser allowed it. Kept with their visitor, for the owner only. */
+export async function savePlace(req: Request): Promise<{ ok: boolean; own?: boolean }> {
+  const settings = await getSettings(), cfg = settings.ops.vlog, h = req.headers, origin = h.get("origin");
+  if (!cfg.on || !cfg.loc || flooding(ipOf(h))) return { ok: false };
+  if (origin) { try { if (new URL(origin).host !== h.get("host")) return { ok: false }; } catch { return { ok: false }; } }
+  const b = (await req.json().catch(() => ({}))) as { lat?: unknown; lng?: unknown; acc?: unknown };
+  const lat = Number(b.lat), lng = Number(b.lng), acc = Number(b.acc);
+  if (typeof b.lat !== "number" || typeof b.lng !== "number" || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) return { ok: false };
+  if (!settings.ops.countMe && (await isAdmin().catch(() => false))) return { ok: false, own: true };
+  const id = (await cookies()).get(VISITOR_COOKIE)?.value ?? "", v = ID.test(id) ? await queryOne("SELECT id, main, me FROM visitors WHERE id=$1", [id]) : null;
+  if (!v) return { ok: false };
+  if (v.me) return { ok: false, own: true };
+  const spot = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, acc: isFinite(acc) ? Math.min(100_000, Math.max(0, Math.round(acc))) : 0, at: new Date().toISOString() };
+  await query("UPDATE visitors SET loc=$2 WHERE id=$1", [String(v.main || v.id), JSON.stringify(spot)]);
+  await noteAct("g", "Shared their exact location");
+  return { ok: true };
 }
 
 /** what a pressed link is: the résumé, one of the owner's links, a file, or just where it goes */
@@ -153,7 +193,7 @@ async function tellOwner(vid: string, first: boolean, cfg: SiteSettings["ops"]["
     const [token, chat] = await Promise.all([getSecret("tg_token"), getSecret("tg_chat")]);
     if (!token || !chat) return;
     const who = (cfg.names && String(v.name || v.auto_name)) || shortId(vid);
-    const lines = [v.star && cfg.names ? `⭐ ${who} is back on your site` : `👀 Someone new is on your site: ${who}`, [z.dev, z.place].filter(Boolean).join(", "), `Came from ${z.src}${Number(v.n) > 1 ? `, visit ${Number(v.n)}` : ""}`];
+    const lines = [v.star && cfg.names ? `⭐ ${who} is back on your site` : `👀 Someone new is on your site: ${who}`, [z.dev, z.place].filter(Boolean).join(", "), `Came from ${srcSay(z.src)}${Number(v.n) > 1 ? `, visit ${Number(v.n)}` : ""}`];
     await telegram(token, "sendMessage", { chat_id: chat, text: lines.filter(Boolean).join("\n"), disable_web_page_preview: true });
   } catch (e) { console.error("tellOwner", e); }
 }
@@ -283,6 +323,28 @@ export async function oneVisitor(id: string, limit = 30): Promise<VFull | null> 
       };
     }),
   };
+}
+
+/** a visit's light replay, its pieces put back together page by page */
+export async function readReplay(visit: string): Promise<VPlay | null> {
+  if (!VISIT.test(visit)) return null;
+  const [z, rows] = await Promise.all([
+    queryOne("SELECT z.started_at, v.device FROM visits z LEFT JOIN visitors v ON v.id = z.bid WHERE z.id=$1", [visit]),
+    query("SELECT pl, n, at, page, w, h, data, MIN(at) OVER (PARTITION BY pl) AS began FROM visit_replays WHERE visit=$1 ORDER BY began, pl, n", [visit]),
+  ]);
+  if (!z) return null;
+  const pages: (VPlay["pages"][number] & { pl: string })[] = [];
+  for (const r of rows) {
+    let d: { k: string[]; e: number[][] };
+    try { d = JSON.parse(gunzipSync(Buffer.from(String(r.data), "base64")).toString()) as typeof d; } catch { continue; }
+    let p = pages[pages.length - 1];
+    // a new page, or a screen that was turned
+    if (!p || p.pl !== r.pl || p.w !== Number(r.w)) { p = { pl: String(r.pl), page: String(r.page), w: Number(r.w), h: Number(r.h), keys: [], ev: [] }; pages.push(p); }
+    const at = d.k.map((k) => { const i = p.keys.indexOf(k); return i < 0 ? p.keys.push(k) - 1 : i; });
+    for (const e of d.e) p.ev.push(e[4] === undefined ? e : [e[0], e[1], e[2], e[3], at[e[4]] ?? -1]);
+  }
+  const kind = deviceOf(z.device).type;
+  return { at: iso(z.started_at), touch: kind === "phone" || kind === "tablet", pages: pages.map(({ pl: _pl, ...p }) => p) };
 }
 
 // ---------- charts ----------
@@ -441,6 +503,7 @@ export async function deleteVisitors(what: { ids: string[] } | { visit: string }
 export async function markMine(id: string, me: boolean) {
   if (ID.test(id)) await query("UPDATE visitors SET me=$2 WHERE id=$1 OR main=$1", [id, me]);
 }
+export const forgetPlace = (id: string) => (ID.test(id) ? query("UPDATE visitors SET loc='' WHERE id=$1", [id]) : Promise.resolve([]));
 export const nameVisitor = (id: string, name: string) => (ID.test(id) ? query("UPDATE visitors SET name=$2 WHERE id=$1", [id, one(name, VLOG_MAX.name)]) : Promise.resolve([]));
 export const noteVisitor = (id: string, note: string) => (ID.test(id) ? query("UPDATE visitors SET note=$2 WHERE id=$1", [id, note.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim().slice(0, VLOG_MAX.text)]) : Promise.resolve([]));
 export async function starVisitors(ids: string[], on: boolean) {

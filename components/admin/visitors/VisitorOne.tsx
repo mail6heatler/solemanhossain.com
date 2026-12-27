@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { vlDelete, vlMerge, vlMine, vlName, vlNote, vlOne, vlSplit, vlStar } from "@/app/visitorActions";
-import { dur, shortId, VLOG_MAX, whoIs, type VFull, type VVisit } from "@/lib/visits";
+import { vlDelete, vlForget, vlMerge, vlMine, vlName, vlNote, vlOne, vlSplit, vlStar } from "@/app/visitorActions";
+import { dur, shortId, srcSay, VLOG_MAX, whoIs, type VFull, type VVisit } from "@/lib/visits";
 import MergeBox from "./MergeBox";
+import ReplayBox from "./ReplayBox";
 import { Bars, binNote, Clock, Day, I, useEvery, type Cx } from "./parts";
 
 /** a visit as a list of steps: when, where or what, and how long */
@@ -21,7 +22,7 @@ function Steps({ v, cx }: { v: VVisit; cx: Cx }) {
 export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
   const { cfg, tz, go, ask, say, rev, bump } = cx;
   const [v, setV] = useState<VFull | null | undefined>(undefined), [bad, setBad] = useState(false), [limit, setLimit] = useState(30);
-  const [note, setNote] = useState<string | null>(null), [naming, setNaming] = useState(false), [merging, setMerging] = useState(false);
+  const [note, setNote] = useState<string | null>(null), [naming, setNaming] = useState(false), [merging, setMerging] = useState(false), [film, setFilm] = useState("");
   const load = useCallback(() => { vlOne(id, limit).then((x) => { setV(x); setBad(false); }).catch(() => setBad(true)); }, [id, limit]);
   useEffect(load, [load, rev]);
   useEvery(v?.now ? 8000 : 25_000, true, load);
@@ -62,7 +63,7 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
       <div className="vlg-head">
         <div>
           <h2>{who}{cfg.names && v.star && <span className="vlg-star" title="Starred"><I n="star-filled" /></span>}</h2>
-          <p>{v.now ? <><i className="vlg-dot" />Here now{v.here && `, in ${v.here}`}</> : <>Last here <Day at={v.last} tz={tz} /> at <Clock at={v.last} tz={tz} /></>}{cfg.names && v.name ? ` · ${shortId(v.id)}` : ""}{v.me ? " · this is you, left out of the log" : ""}</p>
+          <p>{v.now ? <><i className="vlg-dot" />Here now{v.here && `, in ${v.here}`}</> : <>Last here <Day mid at={v.last} tz={tz} /> at <Clock at={v.last} tz={tz} /></>}{cfg.names && v.name ? ` · ${shortId(v.id)}` : ""}{v.me ? " · this is you, left out of the log" : ""}</p>
         </div>
         <div className="vlg-row">
           {cfg.names && <button type="button" className="b-out b-sm" onClick={() => act(() => vlStar([v.id], !v.star), v.star ? "Star removed" : "Starred")}><I n={v.star ? "star-filled" : "star"} />{v.star ? "Starred" : "Star"}</button>}
@@ -73,6 +74,13 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
         </div>
       </div>
       <div className="c"><dl className="vlg-facts">{facts.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl></div>
+      {cfg.loc && v.spot && (
+        <div className="c vlg-spot">
+          <div><h3>Their exact location</h3><p><b>{v.spot.lat}, {v.spot.lng}</b>, within about {v.spot.acc >= 1000 ? `${Math.round(v.spot.acc / 100) / 10} km` : `${Math.max(1, v.spot.acc)} m`}</p><small>They shared it <Day mid at={v.spot.at} tz={tz} /> at <Clock at={v.spot.at} tz={tz} />. Only you see it.</small></div>
+          <div className="vlg-row"><a className="b-mint b-sm" href={`https://www.google.com/maps?q=${v.spot.lat},${v.spot.lng}`} target="_blank" rel="noopener noreferrer"><I n="map-pin" />Open in Google Maps</a>
+            <button type="button" className="b-danger b-sm" aria-label="Delete this location" title="Delete this location" onClick={() => ask({ h: "Delete their location?", p: "Only the exact location goes. Their visits stay. It can't be brought back.", yes: "Yes, delete", run: async () => { await act(() => vlForget(v.id), "Location deleted"); } })}><I n="trash" /></button></div>
+        </div>
+      )}
       {cfg.merge && v.joined.length > 0 && (
         <div className="c vlg-joined"><h3>Joined into this visitor</h3>{v.joined.map((j) => (
           <div key={j.id} className="vlg-row"><span>{cfg.device ? j.label : shortId(j.id)} <small>{shortId(j.id)}</small></span><button type="button" className="b-out b-sm" onClick={() => act(() => vlSplit(j.id), "Separated again")}>Separate</button></div>
@@ -95,7 +103,8 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
         <div key={z.id} className="c vlg-visit">
           <div className="vlg-vh">
             <div><h4><span><Day at={z.at} tz={tz} />, <Clock at={z.at} tz={tz} /></span>{z.now && <span className="vlg-pill on"><i className="vlg-dot" />Now</span>}</h4>
-              <small>stayed {dur(z.secs)} · came from {z.src || "somewhere unknown"}{cfg.device && z.dev && z.dev !== [d.model, d.br].filter(Boolean).join(", ") ? ` · on ${z.dev}` : ""}{cfg.ip && z.ip && z.ip !== v.ip ? ` · ${[z.place, z.ip].filter(Boolean).join(", ")}` : ""}</small></div>
+              <small>stayed {dur(z.secs)} · came from {srcSay(z.src)}{cfg.device && z.dev && z.dev !== [d.model, d.br].filter(Boolean).join(", ") ? ` · on ${z.dev}` : ""}{cfg.ip && z.ip && z.ip !== v.ip ? ` · ${[z.place, z.ip].filter(Boolean).join(", ")}` : ""}</small></div>
+            {cfg.replay && z.rep && <button type="button" className="b-mint b-sm" onClick={() => setFilm(z.id)}><I n="player-play" />Watch</button>}
             <button type="button" className="b-danger b-sm" aria-label="Delete this visit" title="Delete this visit" onClick={() => remove(z)}><I n="trash" /></button>
           </div>
           <Steps v={z} cx={cx} />
@@ -103,6 +112,7 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
       ))}
       {!v.visits.length && <p className="vlg-none">No visits kept for them.</p>}
       {v.more > 0 && <div className="vlg-more"><button type="button" className="b-out" onClick={() => setLimit((n) => n + 30)}><I n="chevron-down" />Older visits ({v.more})</button></div>}
+      {film && <ReplayBox visit={film} who={who} tz={tz} done={() => setFilm("")} />}
       {merging && <MergeBox id={v.id} who={who} cx={cx} done={() => setMerging(false)} pick={(o) => act(() => vlMerge(v.id, o), "Merged into one visitor")} />}
       {naming && <NameBox now={v.ownName || v.typedName} typed={v.typedName} done={() => setNaming(false)} save={(n) => act(() => vlName(v.id, n), n ? "Saved" : "Name removed")} />}
     </div>

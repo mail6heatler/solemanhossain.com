@@ -3,6 +3,7 @@ import { isConnectLayout, type SiteSettings } from "@/lib/settings";
 import { linkView } from "@/lib/connectLook";
 import { FAN_THEMES, THEME_CREDITS } from "@/lib/themeCredits";
 import { Split } from "./Split";
+import { VisitNote } from "./VisitNote";
 import { DhakaClock, DhakaStreet, EggName, FooterOn, MapFooter, PassFooter, ReceiptFooter, Skyline, TopButton, type FootData } from "./FooterFx";
 
 /**
@@ -96,7 +97,7 @@ export function Footer({ settings, sections = [], onHome = true, preview = false
         {ex.top && <TopButton />}
       </div>
       {/* the visitor log's line: it shows whenever the log is on (Settings → Visitors) */}
-      {settings.ops.vlog.on && <p className="vl-note">{settings.ops.vlog.note}</p>}
+      {settings.ops.vlog.on && <VisitNote v={settings.ops.vlog} />}
       <div className="ft2-legal"><span>{settings.footerLeft.replace("{year}", year)}</span><span>{settings.footerRight}</span></div>
       {Array.from(new Set([...FAN_THEMES, ...Object.keys(THEME_CREDITS)])).map((k) => {
         const c = THEME_CREDITS[k];
