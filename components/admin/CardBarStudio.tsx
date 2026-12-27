@@ -73,7 +73,7 @@ export default function CardBarStudio({ first, panel: firstPanel, anchor, has }:
             </Box>
             <Box title="The LIVE strip">
               <Sw checked={d.strip} onChange={(v) => set({ strip: v })}>The thin strip under the buttons</Sw>
-              <div className="hint">It types the card&apos;s recent reactions, comments and shares one after another. Who reacted is private, so a reaction says &ldquo;Someone&rdquo;; a comment shows its name and words, which are public anyway.</div>
+              <div className="hint">It types the card&apos;s recent reactions, comments and shares one after another. Each shows the visitor&apos;s name and avatar from the Terms box, or &ldquo;Someone&rdquo; for older reactions and people without a pass. The switch for names is in Settings, Visitors.</div>
             </Box>
             <Box title="Movement">
               <div className="hst-chips">{([["lively", "Lively"], ["calm", "Calm"]] as const).map(([k, l]) => <button key={k} type="button" className={`hst-chip${d.motion === k ? " on" : ""}`} aria-pressed={d.motion === k} onClick={() => set({ motion: k })}>{l}</button>)}</div>

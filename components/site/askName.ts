@@ -9,6 +9,17 @@ export function savedName() {
   try { return cleanName(localStorage.getItem(KEY) || ""); } catch { return ""; }
 }
 
+const kept = (k: string) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+/** their avatar, for someone who came in through the Terms box */
+export const savedAv = () => kept("lc_av");
+/** The name of someone with a pass is their pass's, wherever they use it, so it's changed there (My pass, in the footer) and not in the box below. */
+const passHere = () => !!document.querySelector(".vl-note[data-pass]");
+export const canRename = () => !kept("lc_terms") || passHere();
+export function rename(emoji?: string, words?: { title: string; why: string; ok: string }) {
+  if (kept("lc_terms") && passHere()) window.dispatchEvent(new Event("lc-mypass"));
+  else void askName(emoji, words);
+}
+
 /** Opens the "who's reacting?" box. Resolves with the name, or "" if they closed it. */
 export function askName(emoji?: string, words?: { title: string; why: string; ok: string }): Promise<string> {
   return new Promise((resolve) => {

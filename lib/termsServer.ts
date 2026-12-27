@@ -21,6 +21,34 @@ const print = (data: string, loc: string) => createHash("sha256").update(`${data
 const marks = (n: number) => Array.from({ length: n }, (_, i) => `$${i + 1}`).join(",");
 const mine = async () => { const id = (await cookies()).get(VISITOR_COOKIE)?.value ?? ""; return ID.test(id) ? id : ""; };
 
+/** the pass of whoever is asking: the name and avatar others see. Null without one (never agreed, or deleted by the owner since). */
+export type Pass = { name: string; funny: string; av: string };
+const passOf = async (id: string): Promise<Pass | null> => { const p = id ? await queryOne("SELECT name, funny, av FROM passes WHERE vid=$1", [id]) : null; return p?.name ? { name: String(p.name), funny: String(p.funny), av: cleanAv(p.av) } : null; };
+export const myPass = async (): Promise<Pass | null> => passOf(await mine()).catch(() => null);
+
+/** My pass, in the footer: another name or face from now on. What they gave with a pass before follows; the agreement keeps what it was signed with. */
+export async function changePass(req: Request, b: { name?: unknown; av?: unknown }): Promise<{ ok: true; name: string; av: string } | Say> {
+  const s = await getSettings(), t = s.terms, id = await mine(), had = await passOf(id);
+  if (!s.ops.passes.edit || !fromHere(req) || isBot(req.headers) || flooding(ipOf(req.headers))) return { ok: false, say: "That didn't work. Try again in a minute." };
+  if (!had) return { ok: false, say: "Your pass isn't here any more. Reload the page to get a new one." };
+  const name = cleanName(String(b.name ?? "")).slice(0, PASS_NAME).trim() || had.funny, av = cleanAv(b.av) || had.av, low = name.toLowerCase();
+  if (low !== had.funny.toLowerCase() && low !== had.name.toLowerCase()) {
+    if (isBoss(name, t.boss)) return { ok: false, say: t.bossSay };
+    // one of the funny names is theirs for good once they take it; any other only has to be free
+    const free = isFunny(name, t) ? (await query("INSERT INTO pass_names (name) VALUES ($1) ON CONFLICT DO NOTHING RETURNING name", [low])).length > 0 : !(await queryOne("SELECT 1 AS x FROM pass_names WHERE name=$1", [low]));
+    if (!free) return { ok: false, say: "Somebody already has that one. Try another." };
+  }
+  await query("UPDATE passes SET name=$2, av=$3 WHERE vid=$1", [id, name, av]);
+  const v = await queryOne("SELECT main FROM visitors WHERE id=$1", [id]), typed = low === had.funny.toLowerCase() ? "" : name;
+  if (v) for (const who of [id, String(v.main || "")].filter(Boolean)) await query("UPDATE visitors SET av=$2, auto_name=$3 WHERE id=$1", [who, av, s.ops.vlog.names ? typed : ""]);
+  const voter = (await cookies()).get("lc_voter")?.value ?? "";
+  if (/^[a-f0-9]{24}$/.test(voter)) {
+    await query("UPDATE reactions SET name=$2, av=$3 WHERE voter=$1 AND shown", [voter, name, av]);
+    for (const x of ["shares", "comments"]) await query(`UPDATE ${x} SET name=$2, av=$3 WHERE voter=$1 AND av<>''`, [voter, name, av]);
+  }
+  return { ok: true, name, av };
+}
+
 /** funny names nobody was given yet. They're only taken for good once someone agrees. */
 async function freeNames(want: number): Promise<string[]> {
   const t = (await getSettings()).terms, out = new Set<string>();
@@ -39,11 +67,11 @@ export async function termsFor(): Promise<TermsData | null> {
   const s = await getSettings();
   if (!s.terms.on && !(await isAdmin().catch(() => false))) return null;
   const id = await mine();
-  // someone the owner deleted starts over, so they aren't handed their old pass
-  const [names, had] = await Promise.all([freeNames(12), id ? queryOne("SELECT name, funny, av FROM agreements a WHERE vid=$1 AND NOT EXISTS (SELECT 1 FROM terms_again t WHERE t.vid=a.vid) ORDER BY id DESC LIMIT 1", [id]) : null]);
+  // someone asked again keeps their pass; someone the owner deleted has none any more, and starts over
+  const [names, had] = await Promise.all([freeNames(12), passOf(id)]);
   return {
     t: s.terms, lines: termsLines(s.terms, s.ops.vlog), names, m: s.mascot, nick: s.nickname || s.fullName,
-    mine: had?.funny ? { name: String(had.name), funny: String(had.funny), av: String(had.av) } : null,
+    mine: had?.funny ? had : null,
   };
 }
 
@@ -69,11 +97,11 @@ export async function agree(req: Request, b: { funny?: unknown; typed?: unknown;
   if (!t.on || !fromHere(req) || isBot(h) || flooding(ipOf(h)) || (await isAdmin().catch(() => false))) return { ok: true, name: typed || funny, ver: t.ver, own: true };
   // deleted by the owner since: a new visitor from here on, with a new name
   const old = (await mine()) || (ID.test(String(b.id)) ? String(b.id) : ""), gone = !!old && !!(await queryOne("SELECT 1 AS x FROM terms_again WHERE vid=$1 AND gone", [old]));
-  const who = await browserOf(req, b, s.ops.vlog, "", gone), had = await queryOne("SELECT funny FROM agreements WHERE vid=$1 ORDER BY id DESC LIMIT 1", [who.id]);
+  const who = await browserOf(req, b, s.ops.vlog, "", gone), [had, pass] = await Promise.all([queryOne("SELECT funny FROM agreements WHERE vid=$1 ORDER BY id DESC LIMIT 1", [who.id]), passOf(who.id)]);
   if (who.was?.me) return { ok: true, name: typed || funny, ver: t.ver, own: true, id: who.id };
 
   // the funny name: the one they had before, else theirs from now on, else (someone else just took it) another
-  const taken = typed && typed.toLowerCase() !== funny.toLowerCase() && typed.toLowerCase() !== String(had?.funny ?? "").toLowerCase() ? await queryOne("SELECT 1 AS x FROM pass_names WHERE name=$1", [typed.toLowerCase()]) : null;
+  const taken = typed && typed.toLowerCase() !== funny.toLowerCase() && typed.toLowerCase() !== String(had?.funny ?? "").toLowerCase() && typed.toLowerCase() !== pass?.name.toLowerCase() ? await queryOne("SELECT 1 AS x FROM pass_names WHERE name=$1", [typed.toLowerCase()]) : null;
   if (taken) return { ok: false, say: "Somebody already has that one. Try another." };
   if (had?.funny) funny = String(had.funny);
   else {
@@ -91,6 +119,7 @@ export async function agree(req: Request, b: { funny?: unknown; typed?: unknown;
     // a browser joined into another visitor: the one the list shows wears the same face
     if (who.was?.main) await query("UPDATE visitors SET av=$2, funny=CASE WHEN funny='' THEN $3 ELSE funny END WHERE id=$1", [String(who.was.main), av, funny]);
   }
+  await query("INSERT INTO passes (vid, name, funny, av) VALUES ($1,$2,$3,$4) ON CONFLICT (vid) DO UPDATE SET name=EXCLUDED.name, funny=EXCLUDED.funny, av=EXCLUDED.av, at=NOW()", [who.id, name, funny, av]);
   const d = who.device, data: AgreementData = {
     v: 1, code: shortId(who.id), name, funny, av, at: new Date().toISOString(), tz: s.timezone || "Asia/Dhaka", button: t.yes,
     dev: d ? [d.model || (d.type === "phone" ? "Phone" : ""), d.os, d.br].filter(Boolean).join(", ") : "", ip: who.at.ip, place: [who.at.city, who.at.country].filter(Boolean).join(", "),
@@ -148,8 +177,12 @@ export async function listAgreements(limit: number): Promise<{ rows: AgreementRo
 export async function dropAgreement(id: number): Promise<number | null> {
   const rows = Number.isInteger(id) ? await query("SELECT * FROM agreements WHERE id=$1", [id]) : [];
   if (!rows.length) return null;
-  const bin = await toBin("visitor", `Agreement of ${rows[0].name}`, { agreements: rows });
+  // without another agreement their pass goes with it, and they're asked again
+  const vid = String(rows[0].vid), more = await queryOne("SELECT 1 AS x FROM agreements WHERE vid=$1 AND id<>$2 LIMIT 1", [vid, id]);
+  const passes = more ? [] : await query("SELECT * FROM passes WHERE vid=$1", [vid]);
+  const bin = await toBin("visitor", `Agreement of ${rows[0].name}`, { agreements: rows, passes });
   await query("DELETE FROM agreements WHERE id=$1", [id]);
-  await agreementGone(String(rows[0].vid));
+  if (passes.length) await query("DELETE FROM passes WHERE vid=$1", [vid]);
+  await agreementGone(vid);
   return bin;
 }

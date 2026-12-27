@@ -51,7 +51,7 @@ export function withOps(live: StudioLive, ops: TalkOp[]): StudioLive {
 /** What visitors have done, which the editor shows. The owner's changes to it wait in the draft's `ops` until Save. */
 export type StudioLive = {
   reactions: Record<number, Record<string, number>>;
-  people: Record<number, { emoji: string; name: string; created_at: string }[]>;
+  people: Record<number, { emoji: string; name: string; av: string; created_at: string }[]>;
   comments: Record<number, Comment[]>;
   votes: Record<number, number[]>;
 };

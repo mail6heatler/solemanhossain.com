@@ -361,7 +361,7 @@ export function StatusTab({ useBlob, siteTitle, siteText, auto, links, host, has
 
 // ================= Visitors & messages =================
 export function VisitorsTab({ week, bot, chat, words, blocked }: { week: number; bot: string; chat: boolean; words: string; blocked: { key: string; name: string }[] }) {
-  const { ops, set } = useOps();
+  const { ops, base, set } = useOps();
   const tg = useAct(), sp = useAct();
   const [token, setToken] = useState(""), [w, setW] = useState(words);
   return (<>
@@ -369,8 +369,17 @@ export function VisitorsTab({ week, bot, chat, words, blocked }: { week: number;
     <Card title="Your own visits" icon="user-check" k="countMe" flag={{ value: ops.countMe, set: (v) => set("countMe", v) }} onLabel="Counted" offLabel="Not counted">
       <div className="hint">{week} visitors in the last 7 days{ops.countMe ? ", including you." : ". Browsers you've signed in to the dashboard on aren't counted as visitors or as people here now."}</div>
     </Card>
+    <Card title="Names and avatars on the site" icon="id-badge" waits={ops.passes.on !== base.passes.on || ops.passes.live !== base.passes.live} flag={{ value: ops.passes.on, set: (v) => set("passes", { on: v }) }} onLabel="Showing" offLabel="Hidden">
+      <div className="hint">Visitors see each other&apos;s name and avatar from the Terms box beside reactions, shares, comments, chats and notes on the Wall. Hidden: reactions and shares say &ldquo;Someone&rdquo; again and the avatars go. Your Inbox shows them either way. Reactions from before passes always say &ldquo;Someone&rdquo;, because those people were told only you would see their name.</div>
+      <div className="stu-switches ops-sub">
+        <Sw checked={ops.passes.live} onChange={(v) => set("passes", { live: v })}>On their pointers and their lights in load shedding too</Sw>
+      </div>
+    </Card>
+    <Card title="My pass button" icon="pencil" waits={ops.passes.edit !== base.passes.edit} flag={{ value: ops.passes.edit, set: (v) => set("passes", { edit: v }) }} onLabel="Showing" offLabel="Hidden">
+      <div className="hint">A small button at the bottom of your site where a visitor can change their name and avatar later. The agreement they signed always keeps the old ones.</div>
+    </Card>
     <Card title="Live cursors" icon="pointer" k="cursors" flag={{ value: ops.cursors.on, set: (v) => set("cursors", { on: v }) }} onLabel="Showing" offLabel="Hidden">
-      <div className="hint">Everyone on the same page sees the others&apos; pointers moving, with their city (Dhaka, Chattogram… or their country), about a second and a half behind. In load shedding their pointer is the light they hold. Visitors can hide their own with the &quot;Hide mine&quot; button that shows while someone else is there. The city comes from their internet connection, so phones on mobile data often show as Dhaka.</div>
+      <div className="hint">Everyone on the same page sees the others&apos; pointers moving, with their name and city (Dhaka, Chattogram… or their country), about a second and a half behind. In load shedding their pointer is the light they hold. Visitors can hide their own with the &quot;Hide mine&quot; button that shows while someone else is there. The city comes from their internet connection, so phones on mobile data often show as Dhaka.</div>
       <div className="stu-switches ops-sub">
         <Sw checked={ops.cursors.owner} onChange={(v) => set("cursors", { owner: v })}>Show my own pointer to visitors, with my name and a crown 👑 (only while I&apos;m signed in on that browser)</Sw>
         <Sw checked={ops.cursors.phones} onChange={(v) => set("cursors", { phones: v })}>Show phone visitors as a dot on the right edge, where they&apos;re reading</Sw>

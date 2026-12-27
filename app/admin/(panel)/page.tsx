@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import CountUp from "@/components/admin/CountUp";
 import LiveCards from "@/components/admin/LiveCards";
 import VisitorBox from "@/components/admin/visitors/VisitorBox";
+import Av from "@/components/site/Av";
 import { overviewLive } from "@/lib/opsServer";
 import { visitorBox } from "@/lib/visitsServer";
 import { siteHost } from "@/lib/preview";
@@ -51,9 +52,9 @@ export default async function Overview() {
   const summary = [`${stats.visitorsToday} visitor${stats.visitorsToday === 1 ? "" : "s"} today`, unread ? `${unread} unread message${unread === 1 ? "" : "s"}` : "no unread messages", reactions.fresh ? `${reactions.fresh} new reaction${reactions.fresh === 1 ? "" : "s"}` : ""].filter(Boolean);
 
   const activity = [
-    ...recent.map((r) => ({ when: r.created_at, icon: r.type === "poll" ? "chart-bar" : "file-text", kind: "entry", text: `${r.title}`, tag: r.section_title, href: `/admin/items/${r.id}`, tone: "" })),
-    ...msgs.slice(0, 5).map((m) => ({ when: m.created_at, icon: "message-2", kind: "msg", text: `Message from ${m.name}`, tag: m.read ? "inbox" : "new", href: "/admin/inbox", tone: m.read ? "blue" : "red" })),
-    ...recentReactions.map((r) => ({ when: r.created_at, icon: "heart", kind: "react", text: `${r.visitor} reacted ${r.emoji} to “${r.title}”`, tag: r.seen ? "reaction" : "new", href: "/admin/inbox?f=reactions", tone: r.seen ? "" : "red" })),
+    ...recent.map((r) => ({ when: r.created_at, icon: r.type === "poll" ? "chart-bar" : "file-text", kind: "entry", av: "", text: `${r.title}`, tag: r.section_title, href: `/admin/items/${r.id}`, tone: "" })),
+    ...msgs.slice(0, 5).map((m) => ({ when: m.created_at, icon: "message-2", kind: "msg", av: m.av, text: `Message from ${m.name}`, tag: m.read ? "inbox" : "new", href: "/admin/inbox", tone: m.read ? "blue" : "red" })),
+    ...recentReactions.map((r) => ({ when: r.created_at, icon: "heart", kind: "react", av: r.av, text: `${r.visitor} reacted ${r.emoji} to “${r.title}”`, tag: r.seen ? "reaction" : "new", href: "/admin/inbox?f=reactions", tone: r.seen ? "" : "red" })),
   ].sort((a, b) => b.when.localeCompare(a.when)).slice(0, 8);
 
   /* the chart: an area and a line over 14 days, a dashed average, and today's dot */
@@ -131,7 +132,7 @@ export default async function Overview() {
         {activity.length === 0 && <p className="ov-empty">Nothing yet. Add your first entry from a section below.</p>}
         {activity.map((a, i) => (
           <a key={i} href={a.href} className={`ov-ev k-${a.kind}`}>
-            <span className="ov-dot"><i className={`ti ti-${a.icon}`} /></span>
+            {a.av ? <span className="who-av"><Av av={a.av} /><span><i className={`ti ti-${a.icon}`} aria-hidden /></span></span> : <span className="ov-dot"><i className={`ti ti-${a.icon}`} /></span>}
             <span className="ov-ev-t">{a.text}<small>{ago(a.when)}</small></span>
             <span className={`tagx ${a.tone}`}>{a.tag}</span>
           </a>

@@ -2,6 +2,7 @@
 import { BlockChatButton } from "./settings/tabs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMsg, ChatSummary } from "@/lib/chat";
+import Av from "@/components/site/Av";
 import { inboxBulk, inboxDelete, inboxDeleteAll, inboxPoll, inboxReact, inboxReply, inboxSaved, inboxWall, type BulkOp } from "@/app/actions";
 
 const REACTS = ["❤️", "😂", "👍", "🙏", "😮", "🔥"];
@@ -195,7 +196,7 @@ export default function ChatInbox({ initial, startOpen, owner, avatar, saved: sa
         {list.map((c) => (
           <div key={c.key} className="ci-row">
           <button type="button" className={`ci-conv${c.key === open && !selecting ? " on" : ""}${c.unread ? " un" : ""}${sel.includes(c.key) ? " sel" : ""}`} onClick={() => pick(c.key)} aria-pressed={selecting ? sel.includes(c.key) : undefined}>
-            <span className="ci-av" style={{ background: selecting && sel.includes(c.key) ? "var(--mint)" : color(c.name) }}>{selecting && sel.includes(c.key) ? <i className="ti ti-check" /> : first(c.name)}</span>
+            <span className="ci-av" style={{ background: selecting && sel.includes(c.key) ? "var(--mint)" : color(c.name) }}>{selecting && sel.includes(c.key) ? <i className="ti ti-check" /> : c.av ? <Av av={c.av} /> : first(c.name)}</span>
             <span className="ci-mid"><b>{c.name}</b><small>{c.lastFromOwner ? "You: " : ""}{c.last}</small></span>
             <span className="ci-end"><small>{ago(c.lastAt)}</small>{c.unread > 0 ? <i className="ci-dot" aria-label={`${c.unread} unread`} /> : c.onWall ? <em title="On the Wall">📌</em> : c.wallAsk ? <em title="Asked to be on the Wall">🙋</em> : null}</span>
           </button>
@@ -218,7 +219,7 @@ export default function ChatInbox({ initial, startOpen, owner, avatar, saved: sa
           <>
             <header className="ci-head">
               <button type="button" className="ci-back" onClick={() => setShowThread(false)} aria-label="Back to all chats"><i className="ti ti-arrow-left" /></button>
-              <span className="ci-av" style={{ background: color(cur.name) }}>{first(cur.name)}</span>
+              <span className="ci-av" style={{ background: color(cur.name) }}>{cur.av ? <Av av={cur.av} /> : first(cur.name)}</span>
               <span className="ci-who"><b>{cur.name}</b><small>{cur.email || "No email left"}{cur.canReply ? "" : " · wrote before replies existed"}</small></span>
               <span className="ci-acts">
                 {cur.email && <a className="b-out b-sm" href={gmail(cur.email, cur.name)} target="_blank" rel="noopener noreferrer" title="Opens an email to them in Gmail"><i className="ti ti-mail" />Gmail</a>}

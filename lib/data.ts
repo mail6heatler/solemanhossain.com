@@ -59,7 +59,7 @@ export type Item = {
 };
 
 export type Message = {
-  id: number; name: string; email: string; body: string; wants_public: boolean; approved: boolean;
+  id: number; name: string; /** the avatar from their pass, or "" */ av: string; email: string; body: string; wants_public: boolean; approved: boolean;
   read: boolean; created_at: string;
   /** the conversation it belongs to (a hash of the visitor's private key); empty for messages from before replies */
   conv: string | null;
@@ -212,17 +212,17 @@ export async function getReactionTotalsByEmoji() {
 }
 
 export type ReactionEvent = {
-  item_id: number; emoji: string; visitor: string; seen: boolean; created_at: string;
+  item_id: number; emoji: string; visitor: string; /** their avatar, or "" */ av: string; seen: boolean; created_at: string;
   title: string; section_id: number; section_title: string; section_slug: string;
 };
 /** Newest reactions for the inbox. "visitor" is the name they typed; older reactions without one show a short tag from their random browser id. */
 export async function getRecentReactions(limit = 200, onlyNew = false): Promise<ReactionEvent[]> {
   const rows = await query(
-    `SELECT r.item_id, r.emoji, r.voter, r.name, r.seen, r.created_at, i.title, i.section_id, s.title AS section_title, s.slug AS section_slug
+    `SELECT r.item_id, r.emoji, r.voter, r.name, r.av, r.seen, r.created_at, i.title, i.section_id, s.title AS section_title, s.slug AS section_slug
      FROM reactions r JOIN items i ON i.id = r.item_id JOIN sections s ON s.id = i.section_id
      ${onlyNew ? "WHERE NOT r.seen" : ""} ORDER BY r.created_at DESC LIMIT $1`, [limit]);
   return rows.map((r) => ({
-    item_id: Number(r.item_id), emoji: String(r.emoji), visitor: String(r.name || "") || visitorTag(String(r.voter)), seen: !!r.seen,
+    item_id: Number(r.item_id), emoji: String(r.emoji), visitor: String(r.name || "") || visitorTag(String(r.voter)), av: String(r.av ?? ""), seen: !!r.seen,
     created_at: new Date(r.created_at).toISOString(), title: String(r.title), section_id: Number(r.section_id),
     section_title: String(r.section_title), section_slug: String(r.section_slug),
   }));
@@ -230,16 +230,16 @@ export async function getRecentReactions(limit = 200, onlyNew = false): Promise<
 
 export const visitorTag = (voter: string) => `Visitor #${voter.slice(0, 4)}`;
 
-/** Who gave which emoji on one entry, newest first. Only the owner ever sees names. */
+/** Who gave which emoji on one entry, newest first, for the owner. */
 export async function getReactionPeople(itemId: number, limit = 100) {
-  const rows = await query("SELECT emoji, voter, name, created_at FROM reactions WHERE item_id=$1 ORDER BY created_at DESC LIMIT $2", [itemId, limit]);
-  return rows.map((r) => ({ emoji: String(r.emoji), name: String(r.name || "") || visitorTag(String(r.voter)), created_at: new Date(r.created_at).toISOString() }));
+  const rows = await query("SELECT emoji, voter, name, av, created_at FROM reactions WHERE item_id=$1 ORDER BY created_at DESC LIMIT $2", [itemId, limit]);
+  return rows.map((r) => ({ emoji: String(r.emoji), name: String(r.name || "") || visitorTag(String(r.voter)), av: String(r.av ?? ""), created_at: new Date(r.created_at).toISOString() }));
 }
 
 // ---------- comments ----------
-export type Comment = { id: number; item_id: number; name: string; body: string; reply: string; pinned: boolean; hidden: boolean; seen: boolean; created_at: string };
+export type Comment = { id: number; item_id: number; name: string; av: string; body: string; reply: string; pinned: boolean; hidden: boolean; seen: boolean; created_at: string };
 const toComment = (r: Row): Comment => ({
-  id: Number(r.id), item_id: Number(r.item_id), name: String(r.name), body: String(r.body), reply: String(r.reply ?? ""),
+  id: Number(r.id), item_id: Number(r.item_id), name: String(r.name), av: String(r.av ?? ""), body: String(r.body), reply: String(r.reply ?? ""),
   pinned: !!r.pinned, hidden: !!r.hidden, seen: !!r.seen, created_at: new Date(r.created_at).toISOString(),
 });
 
@@ -258,29 +258,30 @@ export async function getCommentCountsFor(ids: number[]) {
   return out;
 }
 
-export type FeedEvent = { k: "react" | "talk" | "share"; e?: string; name?: string; body?: string; at: string };
+export type FeedEvent = { k: "react" | "talk" | "share"; e?: string; name?: string; body?: string; av?: string; at: string };
 /**
- * What a card's LIVE strip types (components/site/StickerBar.tsx): each entry's newest reactions (the emoji only: who reacted is private),
- * comments (name and words, which are public anyway, and only while the entry's comments are on) and shares, newest first.
+ * What a card's LIVE strip types (components/site/StickerBar.tsx): each entry's newest reactions and shares, with the name and avatar of whoever
+ * gave them with a pass (the Terms box; `names` is Settings → Names and avatars), and comments (name and words, only while the entry's comments
+ * are on), newest first. A reaction from before passes was given as "only the owner sees it", so it comes without a name.
  */
-export async function getFeedFor(ids: number[]) {
+export async function getFeedFor(ids: number[], names = false) {
   const out: Record<number, FeedEvent[]> = {};
   if (!ids.length) return out;
   const ph = placeholders(ids.length);
   const rows = await query(
-    `SELECT item_id, 'react' AS k, emoji AS a, '' AS b, created_at FROM (
-       SELECT item_id, emoji, created_at, ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY created_at DESC) AS rn FROM reactions WHERE item_id IN (${ph})) r WHERE rn <= 4
+    `SELECT item_id, 'react' AS k, emoji AS a, CASE WHEN shown THEN name ELSE '' END AS b, CASE WHEN shown THEN av ELSE '' END AS av, created_at FROM (
+       SELECT item_id, emoji, name, av, shown, created_at, ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY created_at DESC) AS rn FROM reactions WHERE item_id IN (${ph})) r WHERE rn <= 4
      UNION ALL
-     SELECT item_id, 'talk', name, LEFT(body, 90), created_at FROM (
-       SELECT c.item_id, c.name, c.body, c.created_at, ROW_NUMBER() OVER (PARTITION BY c.item_id ORDER BY c.created_at DESC) AS rn FROM comments c JOIN items i ON i.id = c.item_id
+     SELECT item_id, 'talk', name, LEFT(body, 90), av, created_at FROM (
+       SELECT c.item_id, c.name, c.body, c.av, c.created_at, ROW_NUMBER() OVER (PARTITION BY c.item_id ORDER BY c.created_at DESC) AS rn FROM comments c JOIN items i ON i.id = c.item_id
        WHERE NOT c.hidden AND c.item_id IN (${ph}) AND ((CASE WHEN i.talk LIKE '{%' THEN i.talk::jsonb ELSE '{}'::jsonb END) ->> 'comments') = 'true') t WHERE rn <= 3
      UNION ALL
-     SELECT item_id, 'share', '', '', created_at FROM (
-       SELECT item_id, created_at, ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY created_at DESC) AS rn FROM shares WHERE item_id IN (${ph})) s WHERE rn <= 2
+     SELECT item_id, 'share', '', name, av, created_at FROM (
+       SELECT item_id, name, av, created_at, ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY created_at DESC) AS rn FROM shares WHERE item_id IN (${ph})) s WHERE rn <= 2
      ORDER BY created_at DESC`, ids);
   for (const r of rows) {
-    const k = String(r.k) as FeedEvent["k"], id = Number(r.item_id);
-    (out[id] ??= []).push({ k, ...(k === "react" ? { e: String(r.a) } : k === "talk" ? { name: String(r.a), body: String(r.b) } : {}), at: new Date(r.created_at).toISOString() });
+    const k = String(r.k) as FeedEvent["k"], id = Number(r.item_id), who = names && r.b ? { name: String(r.b) } : {}, av = names && r.av ? { av: String(r.av) } : {};
+    (out[id] ??= []).push({ k, ...(k === "react" ? { e: String(r.a), ...who } : k === "talk" ? { name: String(r.a), body: String(r.b) } : who), ...av, at: new Date(r.created_at).toISOString() });
   }
   return out;
 }

@@ -172,7 +172,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     const counts = live.reactions[it.id] ?? {}, shown = (live.comments[it.id] ?? []).filter((c) => !c.hidden);
     const newest = shown.reduce<(typeof shown)[number] | null>((a, c) => (!a || c.created_at > a.created_at ? c : a), null);
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-    const feed: FeedEvent[] = newest && it.talk.comments ? [{ k: "talk", name: newest.name, body: newest.body, at: newest.created_at }] : top && top[1] > 0 ? [{ k: "react", e: top[0], at: "" }] : [];
+    const feed: FeedEvent[] = newest && it.talk.comments ? [{ k: "talk", name: newest.name, av: newest.av, body: newest.body, at: newest.created_at }] : top && top[1] > 0 ? [{ k: "react", e: top[0], at: "" }] : [];
     return <StickerBar id={it.id} label={it.title} talk={it.talk} parts={stickerParts(p)} reactions={settings.effects.reactions} still={{ counts, comments: shown.length, feed }} />;
   };
   const trip = tripContext(settings, draft.section);

@@ -7,6 +7,8 @@ import { query, queryOne } from "@/lib/db";
 import { getComments, getSettings } from "@/lib/data";
 import { cleanName } from "@/lib/names";
 import { cleanTalk, COMMENT_MAX } from "@/lib/talk";
+import { avSay } from "@/lib/avatars";
+import { myPass } from "@/lib/termsServer";
 
 // Comments on entries, for entries whose comments are switched on. They appear straight away (the owner's choice) and the owner can hide
 // or delete them from the entry's page. Only plain text: React escapes it and nothing turns it into links. What stops spam is below in POST.
@@ -27,7 +29,7 @@ async function listFor(id: number, replies: boolean) {
   const s = await getSettings();
   return {
     owner: s.nickname || s.fullName,
-    comments: rows.map((c) => ({ id: c.id, name: c.name, body: c.body, reply: replies ? c.reply : "", pinned: replies && c.pinned, at: c.created_at })),
+    comments: rows.map((c) => ({ id: c.id, name: c.name, av: s.ops.passes.on ? c.av : "", body: c.body, reply: replies ? c.reply : "", pinned: replies && c.pinned, at: c.created_at })),
   };
 }
 
@@ -44,7 +46,8 @@ export async function POST(req: Request) {
   const itemId = Number(id);
   const talk = await talkOf(itemId);
   if (!talk?.comments) return Response.json({ error: "Comments are off here." }, { status: 403 });
-  const name = cleanName(String(rawName ?? ""));
+  const pass = await myPass(), av = pass?.av ?? "";
+  const name = pass?.name || cleanName(String(rawName ?? ""));
   const body = String(rawBody ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, COMMENT_MAX);
   if (!name) return Response.json({ error: "Your name is needed to comment.", needName: true }, { status: 400 });
   if (!body) return Response.json({ error: "Write something first." }, { status: 400 });
@@ -72,8 +75,8 @@ export async function POST(req: Request) {
 ${body}`, ip, null);
   if (verdict === "blocked") return Response.json(await listFor(itemId, talk.replies));
   if (verdict === "words") return Response.json({ error: "This comment couldn't be posted." }, { status: 400 });
-  await query("INSERT INTO comments (item_id, voter, ip, name, body, seen) VALUES ($1,$2,$3,$4,$5,$6)", [itemId, voter, ip, name, body, !talk.notify]);
-  after(async () => { const it = await queryOne("SELECT title FROM items WHERE id=$1", [itemId]); await noteAct("c", `Commented on “${it?.title ?? "an entry"}”`, String(itemId), name); await alertOwner("comments", `💭 ${name} commented on “${it?.title ?? "an entry"}”:
+  await query("INSERT INTO comments (item_id, voter, ip, name, body, seen, av) VALUES ($1,$2,$3,$4,$5,$6,$7)", [itemId, voter, ip, name, body, !talk.notify, av]);
+  after(async () => { const it = await queryOne("SELECT title FROM items WHERE id=$1", [itemId]); await noteAct("c", `Commented on “${it?.title ?? "an entry"}”`, String(itemId), name); await alertOwner("comments", `💭 ${avSay(av, name)} commented on “${it?.title ?? "an entry"}”:
 
 ${body}`); });
   return Response.json(await listFor(itemId, talk.replies));

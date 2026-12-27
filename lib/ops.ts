@@ -24,6 +24,9 @@ export type OpsSettings = {
   /** live cursors (2026-11-30): visitors and the owner see each other's pointers (and lights in load shedding) with their city;
    *  `owner` shows the owner's own pointer, `phones` shows phone visitors as a dot where they're reading */
   cursors: { on: boolean; owner: boolean; phones: boolean };
+  /** names and avatars from the Terms box (2026-12-27), shown to other visitors beside reactions, shares, comments, chats and (`live`) pointers;
+   *  `edit` is the footer's My pass button. Off: reactions and shares say Someone, and no avatars; the owner still sees everything */
+  passes: { on: boolean; live: boolean; edit: boolean };
   /** the visitor log (2026-12-27, lib/visits.ts): a switch per feature and the footer's words; who visited is never here */
   vlog: VlogSettings;
   /** short links: yoursite/<slug> opens <url> (app/[short]/page.tsx) */
@@ -51,6 +54,7 @@ export const DEFAULT_OPS: OpsSettings = {
   spam: { on: true, perHour: 12 },
   cleanup: { on: false, months: 12 },
   cursors: { on: true, owner: true, phones: true },
+  passes: { on: true, live: true, edit: true },
   vlog: DEFAULT_VLOG,
   links: [],
 };
@@ -64,7 +68,7 @@ const url = (v: unknown) => (typeof v === "string" && /^(https:\/\/|\/media\/|\/
 export function cleanOps(raw: unknown): OpsSettings {
   const o = obj(raw), d = DEFAULT_OPS;
   const b = obj(o.backups), bin = obj(o.bin), h = obj(o.history), lo = obj(o.lockout), m = obj(o.maintenance), pr = obj(o.private);
-  const cu = obj(o.cursors);
+  const cu = obj(o.cursors), pa = obj(o.passes);
   const sh = obj(o.share), ic = obj(o.icons), al = obj(o.alerts), sp = obj(o.spam), cl = obj(o.cleanup);
   return {
     backups: { on: flag(b.on, d.backups.on), every: b.every === "week" ? "week" : "day", keep: num(b.keep, d.backups.keep, OPS_LIMITS.keepBackups) },
@@ -83,13 +87,14 @@ export function cleanOps(raw: unknown): OpsSettings {
     spam: { on: flag(sp.on, d.spam.on), perHour: num(sp.perHour, d.spam.perHour, OPS_LIMITS.perHour) },
     cleanup: { on: flag(cl.on, d.cleanup.on), months: num(cl.months, d.cleanup.months, OPS_LIMITS.months) },
     cursors: { on: flag(cu.on, d.cursors.on), owner: flag(cu.owner, d.cursors.owner), phones: flag(cu.phones, d.cursors.phones) },
+    passes: { on: flag(pa.on, d.passes.on), live: flag(pa.live, d.passes.live), edit: flag(pa.edit, d.passes.edit) },
     vlog: cleanVlog(o.vlog),
     links: cleanLinks(o.links),
   };
 }
 
 /** words the site's own pages use, so a short link can't take them */
-export const RESERVED_SLUGS = ["admin", "api", "s", "media", "surprise", "robots.txt", "manifest.webmanifest", "icon.svg", "favicon.ico", "sitemap.xml", "_next", "fonts", "icons", "themes", "og"];
+export const RESERVED_SLUGS = ["admin", "api", "s", "media", "surprise", "robots.txt", "manifest.webmanifest", "icon.svg", "favicon.ico", "sitemap.xml", "_next", "fonts", "icons", "themes", "og", "av"];
 export const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,29}$/;
 function cleanLinks(v: unknown) {
   if (!Array.isArray(v)) return [];

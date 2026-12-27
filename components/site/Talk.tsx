@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { COMMENT_MAX } from "@/lib/talk";
 import { burst } from "./fx";
-import { askName, savedName } from "./askName";
+import { askName, canRename, rename, savedName } from "./askName";
+import Av from "./Av";
 import type { PartAttrs } from "./cardParts";
 
-type Comment = { id: number; name: string; body: string; reply: string; pinned: boolean; at: string };
+type Comment = { id: number; name: string; av?: string; body: string; reply: string; pinned: boolean; at: string };
 type Answer = { comments?: Comment[]; owner?: string; error?: string };
 
 // The reaction box's name is only for the owner, but a comment's shows beside it, so this says so
@@ -78,7 +79,7 @@ function Say({ id, float, big, onPosted }: { id: number; float: boolean; big?: b
       <button ref={button} className="talk-send" aria-label="Post your comment" disabled={busy || !text.trim()}><i className="ti ti-send" aria-hidden="true" /></button>
       {note && <span className="talk-note" role="status">{note}</span>}
       {fly && <span key={fly.n} className="talk-fly" aria-hidden="true" onAnimationEnd={() => setFly(null)}>{fly.text}</span>}
-      {big && who && <button type="button" className="talk-as" onClick={() => askName("💬", WORDS)} title="Change your name">as {who} <i className="ti ti-pencil" aria-hidden="true" /></button>}
+      {big && who && canRename() && <button type="button" className="talk-as" onClick={() => rename("💬", WORDS)} title="Change your name">as {who} <i className="ti ti-pencil" aria-hidden="true" /></button>}
     </form>
   );
 }
@@ -100,7 +101,7 @@ export function TalkPanel({ id, float, attrs }: { id: number; float: boolean; at
         {list?.length === 0 && <li className="talk-none">Nobody has said anything yet. Be the first!</li>}
         {list?.map((c, i) => (
           <li key={c.id} className={`talk-c${c.pinned ? " pinned" : ""}`} style={{ "--i": Math.min(i, 8) } as React.CSSProperties}>
-            <div className="talk-who"><b>{c.name}</b><span>{ago(c.at)}</span>{c.pinned && <span className="talk-pin"><i className="ti ti-pin" aria-hidden="true" /> Pinned</span>}</div>
+            <div className="talk-who"><Av av={c.av} /><b>{c.name}</b><span>{ago(c.at)}</span>{c.pinned && <span className="talk-pin"><i className="ti ti-pin" aria-hidden="true" /> Pinned</span>}</div>
             <p>{c.body}</p>
             {c.reply && <div className="talk-reply"><b>{owner} replied</b><p>{c.reply}</p></div>}
           </li>

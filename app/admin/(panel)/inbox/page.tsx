@@ -1,6 +1,7 @@
 import { countUnread, getCommentTotals, getRecentComments, getSections, getSettings, getRecentReactions, getReactionTotals, getReactionTotalsByEmoji, type ReactionEvent } from "@/lib/data";
 import { listChats, recentVisitorMessages } from "@/lib/chat";
 import ChatInbox from "@/components/admin/ChatInbox";
+import Av from "@/components/site/Av";
 import { isConnectLayout } from "@/lib/settings";
 import { messageAction } from "@/app/actions";
 import CommentTools from "@/components/admin/CommentTools";
@@ -53,21 +54,25 @@ export default async function Inbox({ searchParams }: P) {
   );
 }
 
+/** the visitor's avatar with what they did in its corner, or only that for someone without a pass (the Terms box) */
+const Did = ({ av, cls, children }: { av: string; cls: string; children: React.ReactNode }) => av
+  ? <span className="who-av"><Av av={av} /><span aria-hidden>{children}</span></span> : <span className={cls} style={{ fontSize: 17 }} aria-hidden>{children}</span>;
+
 /** Everything people sent lately in one list, newest first: chat messages, comments and reactions, each leading to where it's handled. */
 async function AllList({ tz }: { tz: string }) {
   const [msgs, comments, reactions] = await Promise.all([recentVisitorMessages(120), getRecentComments(120), getRecentReactions(120)]);
-  type Row = { k: string; at: string; icon: string; who: string; kind: string; text: string; href: string; fresh: boolean };
+  type Row = { k: string; at: string; icon: string; av: string; who: string; kind: string; text: string; href: string; fresh: boolean };
   const rows: Row[] = [
-    ...msgs.map((m) => ({ k: `m${m.id}`, at: m.at, icon: "💬", who: m.name, kind: "Chat", text: m.body, href: `/admin/inbox?f=chats&c=${m.key}`, fresh: !m.read })),
-    ...comments.map((x) => ({ k: `c${x.id}`, at: x.created_at, icon: "🗨️", who: x.name, kind: `Comment on ${x.title}`, text: x.body, href: `/admin/items/${x.item_id}#comments`, fresh: !x.seen })),
-    ...reactions.map((r, i) => ({ k: `r${r.item_id}-${r.emoji}-${i}`, at: r.created_at, icon: r.emoji, who: r.visitor, kind: `Reacted to ${r.title}`, text: "", href: `/admin/items/${r.item_id}`, fresh: !r.seen })),
+    ...msgs.map((m) => ({ k: `m${m.id}`, at: m.at, icon: "💬", av: m.av, who: m.name, kind: "Chat", text: m.body, href: `/admin/inbox?f=chats&c=${m.key}`, fresh: !m.read })),
+    ...comments.map((x) => ({ k: `c${x.id}`, at: x.created_at, icon: "🗨️", av: x.av, who: x.name, kind: `Comment on ${x.title}`, text: x.body, href: `/admin/items/${x.item_id}#comments`, fresh: !x.seen })),
+    ...reactions.map((r, i) => ({ k: `r${r.item_id}-${r.emoji}-${i}`, at: r.created_at, icon: r.emoji, av: r.av, who: r.visitor, kind: `Reacted to ${r.title}`, text: "", href: `/admin/items/${r.item_id}`, fresh: !r.seen })),
   ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 150);
   if (!rows.length) return <div className="c" style={{ fontSize: 13, color: "var(--text-muted)" }}>Nothing yet. Chat messages, comments and reactions all show up here, newest first.</div>;
   return (
     <div className="ib-all">
       {rows.map((r) => (
         <a key={r.k} href={r.href} className={`ib-row${r.fresh ? " un" : ""}`}>
-          <span className="ib-ic" aria-hidden>{r.icon}</span>
+          <Did av={r.av} cls="ib-ic">{r.icon}</Did>
           <span style={{ minWidth: 0 }}><b>{r.who}</b><span className="ib-k">{r.kind}</span>{r.fresh && <span className="tagx red" style={{ marginLeft: 6 }}>new</span>}{r.text && <p>{r.text}</p>}</span>
           <small>{fmt(r.at, tz)}</small>
         </a>
@@ -76,7 +81,6 @@ async function AllList({ tz }: { tz: string }) {
   );
 }
 
-/** Newest reactions, with the name each person typed. Older ones from before names show a tag like Visitor #3f9a. */
 async function CommentList({ tz }: { tz: string }) {
   const list = await getRecentComments(200);
   if (list.length === 0) return <div className="c" style={{ fontSize: 13, color: "var(--text-muted)" }}>No comments yet. They show up here the moment someone posts one. An entry takes comments once you turn on Let people comment on its page.</div>;
@@ -84,7 +88,7 @@ async function CommentList({ tz }: { tz: string }) {
     <>
       {list.map((c) => (
         <div key={c.id} className={`c msg ${c.seen ? "" : "unread"}${c.hidden ? " off" : ""}`}>
-          <span className="chipi"><i className="ti ti-message-circle" /></span>
+          <Did av={c.av} cls="chipi"><i className="ti ti-message-circle" /></Did>
           <div className="grow" style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               <span className="who">{c.name}</span>
@@ -108,19 +112,20 @@ async function CommentList({ tz }: { tz: string }) {
   );
 }
 
+/** Newest reactions, with the name and avatar of each person's pass. Ones from before names show a tag like Visitor #3f9a. */
 async function ReactionList({ tz, total, fresh }: { tz: string; total: number; fresh: number }) {
   const [list, byEmoji] = await Promise.all([getRecentReactions(200), getReactionTotalsByEmoji()]);
   return (
     <>
       <div className="c c-row" style={{ flexWrap: "wrap", gap: 14 }}>
         <div className="grow"><div className="c-title">{total} reaction{total === 1 ? "" : "s"} in total{fresh ? ` · ${fresh} new` : ""}</div>
-          <div className="c-desc" style={{ whiteSpace: "normal" }}>People type their name the first time they react, so you can see who each one is from. It&apos;s whatever they typed, so it isn&apos;t proof of identity. Reactions from before names show a tag like Visitor #3f9a.</div></div>
+          <div className="c-desc" style={{ whiteSpace: "normal" }}>The name and avatar are from the pass each visitor picks in the Terms box. It&apos;s whatever they chose, so it isn&apos;t proof of who they are. Older reactions have only a name, or a tag like Visitor #3f9a.</div></div>
         <div style={{ display: "flex", gap: 14, fontSize: 15 }}>{REACTION_EMOJIS.map((e) => <span key={e}>{e} <b>{byEmoji[e] ?? 0}</b></span>)}</div>
       </div>
       {list.length === 0 && <div className="c" style={{ fontSize: 13, color: "var(--text-muted)" }}>No reactions yet. They show up here the moment someone taps an emoji on your site.</div>}
       {list.map((r: ReactionEvent, i) => (
         <div key={`${r.item_id}-${r.emoji}-${r.visitor}-${i}`} className={`c msg ${r.seen ? "" : "unread"}`}>
-          <span className="chipi" style={{ fontSize: 17 }}>{r.emoji}</span>
+          <Did av={r.av} cls="chipi">{r.emoji}</Did>
           <div className="grow" style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               <span className="who">{r.visitor}</span>

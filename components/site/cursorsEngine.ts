@@ -13,9 +13,10 @@
 // - Everything is in one fixed layer inside `.site` (theme colours), pointer-events none except the "👀 N here · Hide mine" pill.
 import type { CursorPt, CursorRemote, CursorView } from "@/lib/cursors";
 import { lightOf } from "@/lib/power";
+import { avTag } from "@/lib/avUrl";
 import { pageY } from "./fx";
 
-export type LiveRemote = { k: string; x: number; y: number; light: string; label: string };
+export type LiveRemote = { k: string; x: number; y: number; light: string; label: string; av?: string };
 type W = { __lcLight?: { x: number; y: number; light: string; on: boolean }; __lcRemotes?: LiveRemote[] };
 
 const DELAY = 1500, FAST = 800, SLOW = 5000, KEEP = 2500, EASE = 14;
@@ -25,7 +26,7 @@ const ARROW = `<svg viewBox="0 0 22 26" width="20" height="24" aria-hidden="true
 
 type Remote = {
   k: string; el: HTMLElement; tag: HTMLElement; pts: CursorPt[]; info: CursorRemote; c: number;
-  x: number; y: number; has: boolean; edge: string;
+  x: number; y: number; has: boolean; edge: string; said: string;
 };
 
 const flag = (cc: string) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((ch) => 0x1f1a5 + ch.charCodeAt(0))) : "🌍");
@@ -53,7 +54,7 @@ export function startCursors({ id, nick }: { id: string; nick: string }) {
     pill.hidden = n === 0;
     pillN.textContent = `👀 ${n} other${n === 1 ? "" : "s"} here`;
     pillB.textContent = hide ? "Show mine" : "Hide mine";
-    pillB.title = hide ? "Let others see your pointer again" : "Others can see your pointer and city. Hide it";
+    pillB.title = hide ? "Let others see your pointer again" : "Others can see your pointer, name and city. Hide it";
   };
   pillB.addEventListener("click", () => {
     hide = !hide;
@@ -133,7 +134,9 @@ export function startCursors({ id, nick }: { id: string; nick: string }) {
   function labelOf(i: CursorRemote) {
     const lt = i.light ? lightOf(i.light)[1] + " " : "";
     if (i.owner) return `${lt}${nick} 👑`;
-    if (i.city === "Abroad") return `${lt}${flag(i.cc)} ${i.cc ? country(i.cc) : "Abroad"}`;
+    const who = i.name ? `${i.name} · ` : "";
+    if (i.city === "Abroad") return `${lt}${who}${flag(i.cc)} ${i.cc ? country(i.cc) : "Abroad"}`;
+    if (who) return `${lt}${who}${i.city}`;
     return `${lt}${i.kind === "phone" && !i.light ? "📱 " : ""}${i.city}`;
   }
   function take(list: CursorRemote[]) {
@@ -148,7 +151,7 @@ export function startCursors({ id, nick }: { id: string; nick: string }) {
         el.style.setProperty("--c", COLORS[c]);
         el.innerHTML = `${ARROW}<span class="lcr-tag"></span>`;
         layer.append(el);
-        r = { k: i.k, el, tag: el.querySelector(".lcr-tag") as HTMLElement, pts: [], info: i, c, x: 0, y: 0, has: false, edge: "" };
+        r = { k: i.k, el, tag: el.querySelector(".lcr-tag") as HTMLElement, pts: [], info: i, c, x: 0, y: 0, has: false, edge: "", said: "" };
         remotes.set(i.k, r);
       }
       r.info = i;
@@ -160,8 +163,9 @@ export function startCursors({ id, nick }: { id: string; nick: string }) {
         r.pts.push(p);
       }
       while (r.pts.length > 2 && r.pts[1][0] < cut) r.pts.shift();
-      const lab = labelOf(i);
-      if (r.tag.textContent !== lab) r.tag.textContent = lab;
+      // the avatar from their pass (the Terms box), then their name and city
+      const lab = labelOf(i), face = avTag(i.av);
+      if (r.said !== face + lab) { r.said = face + lab; r.tag.innerHTML = face; r.tag.append(lab); }
       r.el.classList.toggle("ph", i.kind === "phone" && !i.light);
       r.el.classList.toggle("own", i.owner);
       r.el.classList.toggle("lit", !!i.light);
@@ -240,7 +244,7 @@ export function startCursors({ id, nick }: { id: string; nick: string }) {
       if (edge !== r.edge) { r.edge = edge; r.el.classList.toggle("up", edge === "up"); r.el.classList.toggle("down", edge === "down"); }
       r.el.hidden = false;
       r.el.style.transform = `translate(${cx}px,${cy}px)`;
-      if (r.info.light && !edge) out.push({ k: r.k, x: cx, y: cy, light: r.info.light, label: r.tag.textContent || "" });
+      if (r.info.light && !edge) out.push({ k: r.k, x: cx, y: cy, light: r.info.light, label: r.tag.textContent || "", av: r.info.av });
     }
     W.__lcRemotes = out;
     if (remotes.size && !document.hidden) raf = requestAnimationFrame(frame);

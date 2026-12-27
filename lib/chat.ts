@@ -14,7 +14,7 @@ export const isConvId = (k: string) => /^[a-f0-9]{40}$/.test(k);
 const legacyId = (k: string) => (/^m\d{1,10}$/.test(k) ? Number(k.slice(1)) : 0);
 
 export type ChatSummary = {
-  key: string; name: string; email: string; last: string; lastFromOwner: boolean; lastAt: string; unread: number; count: number;
+  key: string; name: string; av: string; email: string; last: string; lastFromOwner: boolean; lastAt: string; unread: number; count: number;
   /** a visitor message here asked to be on the Wall and isn't yet */ wallAsk: boolean; onWall: boolean; canReply: boolean;
 };
 export type ChatMsg = {
@@ -31,18 +31,19 @@ const toMsg = (r: Row): ChatMsg => ({
 
 /** Every chat, newest first, built from the newest 3000 messages. */
 export async function listChats(): Promise<ChatSummary[]> {
-  const rows = await query("SELECT id, conv, name, email, body, from_owner, read, wants_public, approved, created_at FROM messages ORDER BY created_at DESC, id DESC LIMIT 3000");
+  const rows = await query("SELECT id, conv, name, av, email, body, from_owner, read, wants_public, approved, created_at FROM messages ORDER BY created_at DESC, id DESC LIMIT 3000");
   const map = new Map<string, ChatSummary>();
   for (const r of rows) {
     const key = r.conv ? String(r.conv) : `m${r.id}`;
     let c = map.get(key);
     if (!c) {
-      c = { key, name: "", email: "", last: String(r.body), lastFromOwner: !!r.from_owner, lastAt: iso(r.created_at), unread: 0, count: 0, wallAsk: false, onWall: false, canReply: !!r.conv };
+      c = { key, name: "", av: "", email: "", last: String(r.body), lastFromOwner: !!r.from_owner, lastAt: iso(r.created_at), unread: 0, count: 0, wallAsk: false, onWall: false, canReply: !!r.conv };
       map.set(key, c);
     }
     c.count++;
     if (!r.from_owner) {
       if (!c.name) c.name = String(r.name);
+      if (!c.av && r.av) c.av = String(r.av);
       if (!c.email && r.email) c.email = String(r.email);
       if (!r.read) c.unread++;
       if (r.wants_public && !r.approved) c.wallAsk = true;
@@ -71,8 +72,8 @@ export function chatWhere(key: string): [string, unknown] | null {
 
 /** Everything visitors wrote lately, newest first, for the Inbox's All tab. */
 export async function recentVisitorMessages(limit = 120) {
-  const rows = await query("SELECT id, conv, name, body, read, created_at FROM messages WHERE NOT from_owner ORDER BY created_at DESC, id DESC LIMIT $1", [limit]);
-  return rows.map((r) => ({ id: Number(r.id), key: r.conv ? String(r.conv) : `m${r.id}`, name: String(r.name), body: String(r.body), read: !!r.read, at: iso(r.created_at) }));
+  const rows = await query("SELECT id, conv, name, av, body, read, created_at FROM messages WHERE NOT from_owner ORDER BY created_at DESC, id DESC LIMIT $1", [limit]);
+  return rows.map((r) => ({ id: Number(r.id), key: r.conv ? String(r.conv) : `m${r.id}`, name: String(r.name), av: String(r.av ?? ""), body: String(r.body), read: !!r.read, at: iso(r.created_at) }));
 }
 
 /** The owner opened a chat: what the visitor wrote is read and seen. */

@@ -7,10 +7,11 @@
  * It sleeps (no frames) once the lights are back. Slow devices (html.lite) and reduced motion get no flicker, soot, swing or fireflies.
  */
 import { lightOf, linesOf, POWER_REACTS, type LightKey, type PowerCfg } from "@/lib/power";
+import { avTag } from "@/lib/avUrl";
 
 export type FxState = {
   dark: boolean; global: boolean; secs: string[]; ips: string; gen: boolean; surgeAt: number;
-  cfg: PowerCfg; own: boolean; others: { city: string; light: string }[]; battery: number | null; onHome: boolean;
+  cfg: PowerCfg; own: boolean; others: { city: string; light: string; name?: string; av?: string }[]; battery: number | null; onHome: boolean;
 };
 export type FxHooks = {
   say: (text: string, dark?: boolean) => void;
@@ -343,17 +344,17 @@ export function mountPower(hooks: FxHooks) {
 
     // other visitors in the dark. With live cursors running (cursorsEngine.ts, `window.__lcRemotes`) their lights are where they really are;
     // without, who they are is real (city and light) and where their light wanders is made up.
-    const real = (window as unknown as { __lcRemotes?: { k: string; x: number; y: number; light: string; label: string }[] }).__lcRemotes;
-    const want: { key: string; light: string; label: string; x?: number; y?: number }[] = !dark || !S.cfg.others ? []
-      : real ? real.slice(0, 8).map((r) => ({ key: "r" + r.k, light: r.light, label: r.label, x: r.x, y: r.y }))
-      : S.others.slice(0, 3).map((o, j) => ({ key: `${j}${o.city}${o.light}`, light: o.light, label: `${lightOf((S!.cfg.tray as string[]).includes(o.light) ? o.light : "candle")[1]} Someone in ${o.city}` }));
+    const real = (window as unknown as { __lcRemotes?: { k: string; x: number; y: number; light: string; label: string; av?: string }[] }).__lcRemotes;
+    const want: { key: string; light: string; label: string; av?: string; x?: number; y?: number }[] = !dark || !S.cfg.others ? []
+      : real ? real.slice(0, 8).map((r) => ({ key: "r" + r.k, light: r.light, label: r.label, av: r.av, x: r.x, y: r.y }))
+      : S.others.slice(0, 3).map((o, j) => ({ key: `${j}${o.city}${o.light}${o.name ?? ""}`, light: o.light, av: o.av, label: `${lightOf((S!.cfg.tray as string[]).includes(o.light) ? o.light : "candle")[1]} ${o.name || "Someone"} in ${o.city}` }));
     for (let i = ghosts.length - 1; i >= 0; i--) if (!want.some((o) => o.key === ghosts[i].key)) { ghosts[i].el.remove(); ghosts.splice(i, 1); }
     for (const o of want) {
       const lk = (S!.cfg.tray as string[]).includes(o.light) ? (o.light as LightKey) : "candle";
       const c = lk === "torch" || lk === "charger" ? "230,242,255" : "255,175,80";
       const known = ghosts.find((g) => g.key === o.key);
       if (known) { if (o.x !== undefined) { known.tx = o.x; known.ty = o.y!; known.t = 1e9; known.c = c; } continue; }
-      const g = el("div", "pwr-ghost", ghostBox); g.textContent = o.label;
+      const g = el("div", "pwr-ghost", ghostBox); g.innerHTML = avTag(o.av); g.append(o.label);
       if (o.x !== undefined) ghosts.push({ el: g, key: o.key, x: o.x, y: o.y!, tx: o.x, ty: o.y!, t: 1e9, c });
       else ghosts.push({ el: g, key: o.key, x: rnd(60, innerWidth - 60), y: rnd(120, innerHeight - 160), tx: 0, ty: 0, t: 0, c });
     }

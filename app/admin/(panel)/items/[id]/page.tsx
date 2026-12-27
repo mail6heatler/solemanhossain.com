@@ -20,6 +20,7 @@ import AwardDetails from "@/components/admin/AwardDetails";
 import ScrapPanel from "@/components/admin/ScrapPanel";
 import CardLookPanel from "@/components/admin/CardLookPanel";
 import { tripContext } from "@/components/site/TripFrame";
+import Av from "@/components/site/Av";
 
 type P = { params: Promise<{ id: string }> };
 
@@ -181,9 +182,9 @@ export default async function ItemEditor({ params }: P) {
           </div>
 
           {item.talk.who && people.length > 0 && (
-            <div className="fl"><span className="lab">Who reacted (only you see this)</span>
+            <div className="fl"><span className="lab">Who reacted</span>
               <div className="talk-people">
-                {people.map((p, i) => <span key={i} title={when(p.created_at)}>{p.emoji} {p.name}</span>)}
+                {people.map((p, i) => <span key={i} title={when(p.created_at)}>{p.emoji} <Av av={p.av} /> {p.name}</span>)}
               </div>
             </div>
           )}
@@ -195,7 +196,7 @@ export default async function ItemEditor({ params }: P) {
               <div key={c.id} className={`c msg talk-admin${c.seen ? "" : " unread"}${c.hidden ? " off" : ""}`}>
                 <div className="grow" style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                    <span className="who">{c.name}</span>
+                    <Av av={c.av} /><span className="who">{c.name}</span>
                     <span className="when">· {when(c.created_at)}</span>
                     {!c.seen && <span className="tagx red">new</span>}
                     {c.pinned && <span className="tagx">pinned</span>}

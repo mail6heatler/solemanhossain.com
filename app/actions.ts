@@ -6,6 +6,8 @@ import { noteAct } from "@/lib/visitsServer";
 import { deviceName } from "@/lib/ops";
 import { cleanLaunch } from "@/lib/launch";
 import { cleanTerms, termsSig } from "@/lib/terms";
+import { avSay } from "@/lib/avatars";
+import { myPass } from "@/lib/termsServer";
 import { cleanPopnews } from "@/lib/popnews";
 import { BAR_BOXES, cleanCardBar, cleanSectionBar } from "@/lib/cardBar";
 import { cleanStudy } from "@/lib/studyItem";
@@ -717,10 +719,12 @@ ${body}`, ipH, conv);
   if (verdict === "words") return { error: "This message couldn't be sent.", values };
   if (verdict === "busy") return { error: "That's a lot of messages for one hour. Please try again later.", values };
 
-  await query("INSERT INTO messages (name, email, body, wants_public, conv, ip_hash) VALUES ($1,$2,$3,$4,$5,$6)",
-    [name, email, body, bool(fd, "public"), conv, ipH]);
+  // the face from their pass (the Terms box); the name is the one they typed in the chat
+  const av = (await myPass())?.av ?? "";
+  await query("INSERT INTO messages (name, email, body, wants_public, conv, ip_hash, av) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+    [name, email, body, bool(fd, "public"), conv, ipH, av]);
   after(() => noteAct("c", "Sent you a message", conv ?? "", name));
-  after(() => alertOwner("chat", `💬 New message from ${name}${email ? ` (${email})` : ""}:
+  after(() => alertOwner("chat", `💬 New message from ${avSay(av, name)}${email ? ` (${email})` : ""}:
 
 ${body}`));
   return { ok: true };

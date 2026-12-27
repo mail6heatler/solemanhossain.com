@@ -90,7 +90,7 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
   // Connect as one chat window (ChatWindow.tsx): the approved notes are the history, the links are contacts on the left, testimonials are pinned
   // under them as full cards, and the box at the bottom is the same Say hello form. What it says and how it looks is settings.connect.
   if (L === "chat") {
-    const notes = (wall ?? []).slice().reverse().map((m) => ({ id: m.id, name: m.name, body: m.body, day: new Date(m.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), reply: m.wall_reply, hearts: m.hearts }));
+    const notes = (wall ?? []).slice().reverse().map((m) => ({ id: m.id, name: m.name, av: settings.ops.passes.on ? m.av : "", body: m.body, day: new Date(m.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), reply: m.wall_reply, hearts: m.hearts }));
     const testi = items.map((it) => ({ id: it.id, title: it.title, body: it.body || it.title, by: it.subtitle, href: href(section, it) }));
     // each pinned testimonial wears the sticker buttons like every other card (2026-11-28); with them it's taller (.stb-pin), so its quote keeps room
     const pins = items.length > 0 ? items.map((it) => { const l = lookFor(it), off = l.hide("bar"); return (

@@ -19,6 +19,7 @@ import { ConfirmSubmit, LinksEditor, MediaField, UploadField } from "@/component
 import { deleteSection } from "@/app/actions";
 import { Chips, LookFields, Seg, Slider, Sw, Txt } from "./Fields";
 import { SpeedSlider } from "@/components/admin/RibbonSize";
+import Av from "@/components/site/Av";
 
 /** What each card look does with an entry's words, said under the Looks like box. */
 const NOTE_HINTS: Record<string, string> = {
@@ -198,7 +199,7 @@ function Comments({ ed, item }: { ed: Ed; item: Item }) {
       {list.length === 0 && <span className="hint">{item.talk.comments ? "No comments yet. They show up here the moment someone posts one." : "Comments are off for this card. Turn on “Let people comment” above."}</span>}
       {list.map((c) => (
         <div key={c.id} className={`stu-comment${c.hidden ? " off" : ""}`}>
-          <div className="stu-comment-top"><b>{c.name}</b><span>{when(c.created_at)}</span>{!c.seen && <span className="tagx red">new</span>}{c.pinned && <span className="tagx">pinned</span>}{c.hidden && <span className="tagx amber">hidden</span>}</div>
+          <div className="stu-comment-top"><Av av={c.av} /><b>{c.name}</b><span>{when(c.created_at)}</span>{!c.seen && <span className="tagx red">new</span>}{c.pinned && <span className="tagx">pinned</span>}{c.hidden && <span className="tagx amber">hidden</span>}</div>
           <p>{c.body}</p>
           <ReplyBox key={`${c.id}:${c.reply}`} start={c.reply} busy={ed.busy} onSave={(r) => ed.comment(c.id, "reply", r)} />
           <div className="btns">
@@ -371,8 +372,8 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
         {total > 0 && <button type="button" className="b-out b-sm" disabled={ed.busy} onClick={() => ed.ask({ title: "Reset reactions?", message: "This clears all reactions on this card when you press Save. After that it can't be undone.", yes: "Yes, reset", run: () => ed.reset("reactions") })}><i className="ti ti-refresh" />Reset reactions</button>}
       </div>
       {it.talk.who && (live.people[it.id]?.length ?? 0) > 0 && (
-        <div className="fl stu-f"><span className="lab">Who reacted (only you see this)</span>
-          <div className="talk-people">{live.people[it.id].map((p, i) => <span key={i}>{p.emoji} {p.name}</span>)}</div>
+        <div className="fl stu-f"><span className="lab">Who reacted</span>
+          <div className="talk-people">{live.people[it.id].map((p, i) => <span key={i}>{p.emoji} <Av av={p.av} /> {p.name}</span>)}</div>
         </div>
       )}
       {it.id > 0 ? <Comments ed={ed} item={it} /> : <span className="hint">Save first: a new card gets reactions and comments once it&apos;s on the site.</span>}

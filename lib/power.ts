@@ -185,7 +185,7 @@ export function cityFrom(country: string, region: string, city: string): PowerCi
 export type PowerView = {
   on: boolean; cfg?: PowerCfg; now: number; city: PowerCity;
   /** other visitors in the dark right now (city and light only) */
-  others: { city: string; light: string }[];
+  others: { city: string; light: string; name?: string; av?: string }[];
   /** how many visitors per city said "Current gese" in the last 30 minutes */
   reports: Record<string, number>;
 };

@@ -6,9 +6,12 @@ import { cookies } from "next/headers";
 import { query, queryOne } from "@/lib/db";
 import { getCommentCountsFor, getFeedFor, getMyReactionsFor, getReactionCountsFor, getSettings } from "@/lib/data";
 import { REACTION_EMOJIS } from "@/lib/settings";
+import { avSay } from "@/lib/avatars";
+import { myPass } from "@/lib/termsServer";
 
 // Emoji reactions on entries. Each browser (random cookie id, like poll votes) can add each emoji once, and has to
-// give a name to do it so the owner knows who it's from. Names are never sent back to visitors, only counts.
+// give a name to do it so the owner knows who it's from. With a pass (the Terms box, whose rules say so) that's the pass's name and avatar, which
+// other visitors see on the card's LIVE strip; a name typed without one is only for the owner, and visitors get "Someone".
 const ALLOWED = new Set<string>(REACTION_EMOJIS);
 
 async function visibleIds(ids: number[]) {
@@ -26,7 +29,7 @@ export async function GET(req: Request) {
   const single = sp.get("id");
   const ids = await visibleIds((single ?? sp.get("ids") ?? "").split(",").map(Number));
   const voter = (await cookies()).get("lc_voter")?.value ?? "";
-  const [counts, mine, comments, feed] = await Promise.all([getReactionCountsFor(ids), getMyReactionsFor(ids, voter), getCommentCountsFor(ids), getFeedFor(ids)]);
+  const [counts, mine, comments, feed] = await Promise.all([getReactionCountsFor(ids), getMyReactionsFor(ids, voter), getCommentCountsFor(ids), getFeedFor(ids, (await getSettings()).ops.passes.on)]);
   const headers = { "Cache-Control": "no-store" };
   if (single !== null) {
     if (!ids.length) return Response.json({ error: "Not found" }, { status: 404 });
@@ -39,7 +42,8 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (!(await getSettings()).effects.reactions) return Response.json({ error: "Reactions are switched off" }, { status: 403 });
   const { id, emoji, name: rawName } = await req.json().catch(() => ({}));
-  const name = String(rawName ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+  const pass = await myPass(), av = pass?.av ?? "";
+  const name = pass?.name || String(rawName ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
   const itemId = Number(id);
   if (!ALLOWED.has(String(emoji)) || !(await visibleIds([itemId])).length) return Response.json({ error: "Bad reaction" }, { status: 400 });
   const jar = await cookies();
@@ -52,11 +56,11 @@ export async function POST(req: Request) {
   const removed = await queryOne("DELETE FROM reactions WHERE item_id=$1 AND voter=$2 AND emoji=$3 RETURNING emoji", [itemId, voter, emoji]);
   if (!removed) {
     if (!name) return Response.json({ error: "Your name is needed to react", needName: true }, { status: 400 });
-    await query("INSERT INTO reactions (item_id, voter, emoji, name) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING", [itemId, voter, emoji, name]);
-    after(async () => { const it = await queryOne("SELECT title FROM items WHERE id=$1", [itemId]); await noteAct("r", `Reacted ${emoji} to “${it?.title ?? "an entry"}”`, String(itemId), name); await alertOwner("reactions", `${emoji} ${name || "Someone"} reacted to “${it?.title ?? "an entry"}”`); });
+    await query("INSERT INTO reactions (item_id, voter, emoji, name, av, shown) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING", [itemId, voter, emoji, name, av, !!pass]);
+    after(async () => { const it = await queryOne("SELECT title FROM items WHERE id=$1", [itemId]); await noteAct("r", `Reacted ${emoji} to “${it?.title ?? "an entry"}”`, String(itemId), name); await alertOwner("reactions", `${emoji} ${avSay(av, name || "Someone")} reacted to “${it?.title ?? "an entry"}”`); });
   }
-  // the same browser is the same person: their earlier reactions pick up the name too
-  if (name) await query("UPDATE reactions SET name=$1 WHERE voter=$2 AND name <> $1", [name, voter]);
+  // the same browser is the same person: their earlier reactions pick up the name too. A name only the owner may see never lands on one visitors see.
+  if (name) await query(`UPDATE reactions SET name=$1, av=CASE WHEN $3::text='' THEN av ELSE $3 END WHERE voter=$2 AND (name <> $1 OR av <> $3)${pass ? "" : " AND NOT shown"}`, [name, voter, av]);
   const [counts, mine] = await Promise.all([getReactionCountsFor([itemId]), getMyReactionsFor([itemId], voter)]);
   return Response.json({ counts: counts[itemId] ?? {}, mine: mine[itemId] ?? [] });
 }

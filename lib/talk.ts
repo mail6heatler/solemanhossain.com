@@ -13,7 +13,7 @@ export const TALK_FEATURES = [
   ["top", true, "Crown the most-used emoji", "Only when one emoji is ahead of all the others."],
   ["share", true, "Share button", "Opens the phone's share menu. On a computer it copies the link."],
   ["replies", true, "Show my replies and my pinned comment", "When this is off they stay saved, but visitors don't see them."],
-  ["who", true, "List who reacted", "The list below, here in the dashboard. Only you ever see it."],
+  ["who", true, "List who reacted", "The list below, here in the dashboard. Visitors never see the list, only the newest ones going by on the card's LIVE strip."],
   ["notify", true, "Tell me about new comments", "In the bell and the Inbox count."],
 ] as const;
 

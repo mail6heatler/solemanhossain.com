@@ -204,6 +204,19 @@ export const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS agreements_vid ON agreements (vid, id DESC)`,
   // browsers the owner deleted (gone), or whose agreement was: they go through the Terms box again before they're recorded (lib/termsServer.ts)
   `CREATE TABLE IF NOT EXISTS terms_again (vid TEXT PRIMARY KEY, gone BOOLEAN NOT NULL DEFAULT false, at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
+  // each visitor's pass (the Terms box): the name and avatar others see, which they can change later in the footer's My pass; the agreement keeps the
+  // ones it was signed with. What they do from here on keeps a copy: reactions (`shown`: given with a pass, so the name may be shown; older ones
+  // were private and stay so), shares, comments and messages.
+  `CREATE TABLE IF NOT EXISTS passes (vid TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', funny TEXT NOT NULL DEFAULT '', av TEXT NOT NULL DEFAULT '', at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
+  `ALTER TABLE reactions ADD COLUMN IF NOT EXISTS av TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE reactions ADD COLUMN IF NOT EXISTS shown BOOLEAN NOT NULL DEFAULT FALSE`,
+  `ALTER TABLE shares ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE shares ADD COLUMN IF NOT EXISTS av TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE comments ADD COLUMN IF NOT EXISTS av TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE messages ADD COLUMN IF NOT EXISTS av TEXT NOT NULL DEFAULT ''`,
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('passes-from-agreements') ON CONFLICT DO NOTHING RETURNING key)
+   INSERT INTO passes (vid, name, funny, av, at) SELECT DISTINCT ON (a.vid) a.vid, a.name, a.funny, a.av, a.at FROM agreements a, first
+   WHERE a.vid <> '' AND NOT EXISTS (SELECT 1 FROM terms_again t WHERE t.vid = a.vid) ORDER BY a.vid, a.id DESC ON CONFLICT DO NOTHING`,
   `ALTER TABLE messages ADD COLUMN IF NOT EXISTS ip_hash TEXT NOT NULL DEFAULT ''`,
   // G2's new look, agreed with the owner on 2026-11-07. The old cards stay a choice under Section settings.
   `WITH first AS (INSERT INTO done_once (key) VALUES ('made-windows') ON CONFLICT DO NOTHING RETURNING key)

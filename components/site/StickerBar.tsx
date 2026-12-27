@@ -6,7 +6,8 @@ import type { FeedEvent } from "@/lib/data";
 import type { PartAttrs } from "./cardParts";
 import { useCardBar, useSectionBar } from "./BarCtx";
 import { loadReactions, sendReaction } from "./reactLoad";
-import { askName, savedName } from "./askName";
+import { askName, savedAv, savedName } from "./askName";
+import { avTag } from "@/lib/avUrl";
 import { burst, whenSettled } from "./fx";
 
 type Fx = typeof import("./stickerFx");
@@ -23,12 +24,14 @@ const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 /** how long a finger rests on React before the emojis come up to be chosen by sliding (shorter than the phone's own long press) */
 const HOLD_MS = 280;
 
-type Line = { ic: string; html: string };
-/** What the LIVE strip says for one event. Who reacted is private, so a reaction is "Someone"; a comment's name and words are public. */
+/** `av`: whose it is, shown in the emoji's place */
+type Line = { ic: string; html: string; av?: string };
+/** What the LIVE strip says for one event: the name and avatar of their pass (the Terms box), or "Someone" for a reaction or share without one. */
 function lineOf(e: FeedEvent): Line {
-  if (e.k === "react") return { ic: e.e ?? "❤️", html: `Someone reacted ${esc(e.e ?? "")}` };
-  if (e.k === "talk") return { ic: "💬", html: `<b>${esc(e.name ?? "")}</b> commented “${esc(e.body ?? "")}”` };
-  return { ic: "↗️", html: "Someone shared this" };
+  const who = e.name ? `<b>${esc(e.name)}</b>` : "Someone";
+  if (e.k === "react") return { ic: e.e ?? "❤️", av: e.av, html: `${who} reacted ${esc(e.e ?? "")}` };
+  if (e.k === "talk") return { ic: "💬", av: e.av, html: `<b>${esc(e.name ?? "")}</b> commented “${esc(e.body ?? "")}”` };
+  return { ic: "↗️", av: e.av, html: `${who} shared this` };
 }
 
 /** What the live editor shows: the buttons standing still, with the entry's real numbers. */
@@ -112,7 +115,7 @@ export default function StickerBar({ id, href, label, talk, parts = {}, reaction
     const el = line.current; if (!el) return;
     cancelAnimationFrame(st.current.typer);
     st.current.shown = l.html;
-    const head = `<span class="stb-li">${l.ic}</span>`;
+    const head = `<span class="stb-li">${avTag(l.av) || l.ic}</span>`;
     const root = document.documentElement;
     if (!type || !lively() || root.classList.contains("scrolling")) { el.innerHTML = `${head}<span class="stb-lt">${l.html}</span>`; return; }
     const plain = Array.from(l.html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
@@ -198,7 +201,7 @@ export default function StickerBar({ id, href, label, talk, parts = {}, reaction
       const r = btn.getBoundingClientRect();
       burst(r.left + r.width / 2, r.top, [emoji], go ? 12 : 5, go ? 95 : 50);
       fx((f) => { f.squash(btn); if (reactTab.current) f.flyReaction(btn, emoji, reactTab.current); });
-      pushOwn({ ic: emoji, html: `<b>You</b> reacted ${emoji}` });
+      pushOwn({ ic: emoji, av: savedAv(), html: `<b>You</b> reacted ${emoji}` });
     }
     setTimeout(closeTray, go ? 420 : 150);
     try { if (!(await sendReaction(id, emoji, name, adding))) { setCounts(before.counts); setMine(before.mine); } }
@@ -249,7 +252,7 @@ export default function StickerBar({ id, href, label, talk, parts = {}, reaction
       setComments(count);
       window.dispatchEvent(new CustomEvent("lc-talk", { detail: { id, count } }));
       window.dispatchEvent(new Event("lc-talked"));
-      const l: Line = { ic: "💬", html: `<b>You</b> commented “${esc(body)}”` };
+      const l: Line = { ic: "💬", av: savedAv(), html: `<b>You</b> commented “${esc(body)}”` };
       const input = say.current?.querySelector("input");
       if (lively() && input) loadFx().then((f) => f.flyComment(body, input, strip.current, () => pushOwn(l))).catch(() => pushOwn(l));
       else pushOwn(l);
@@ -265,7 +268,7 @@ export default function StickerBar({ id, href, label, talk, parts = {}, reaction
     const coarse = matchMedia("(any-pointer: coarse)").matches;
     fx((f) => f.flyPlane(tab));
     fetch("/api/share", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => {});
-    setTimeout(() => pushOwn({ ic: "↗️", html: "<b>You</b> shared this" }), lively() ? 700 : 0);
+    setTimeout(() => pushOwn({ ic: "↗️", av: savedAv(), html: "<b>You</b> shared this" }), lively() ? 700 : 0);
     const url = new URL(href ?? location.pathname, location.href).href;
     if (navigator.share && coarse) { loadFx().then((f) => f.label(tab, "Share menu opens", !lively())).catch(() => {}); try { await navigator.share({ url }); } catch {} return; }
     let ok = true;

@@ -48,6 +48,13 @@ const AV: Record<string, Draw> = {
 };
 
 export const AV_KEYS = Object.keys(AV);
+/** the nearest emoji, for places that only take text (Telegram) */
+const EMO: Record<string, string> = {
+  Bunny: "🐰", Robot: "🤖", Cat: "🐱", Tiger: "🐯", Duck: "🦆", Ghost: "👻", Alien: "👽", Frog: "🐸", Bear: "🐻", Panda: "🐼", Fox: "🦊", Owl: "🦉", Octopus: "🐙", Penguin: "🐧", Monkey: "🐵",
+  Elephant: "🐘", Lion: "🦁", Dino: "🦖", Unicorn: "🦄", Ilish: "🐟", Mango: "🥭", Teacup: "🍵", Rickshaw: "🛺", Cactus: "🌵", Pizza: "🍕", Moon: "🌙", Ninja: "🥷", Astronaut: "🚀", Cloud: "⛅", Toaster: "🍞",
+};
+/** "🐯 Rafi", or only the name for someone without an avatar */
+export const avSay = (av: string, name: string) => { const e = EMO[String(av).split(":")[0]]; return e ? `${e} ${name}` : name; };
 export const AV_N = COL.length;
 /** a colour's swatch */
 export const avInk = (i: number) => (COL[i] ?? COL[0])[0];

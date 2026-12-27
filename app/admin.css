@@ -540,7 +540,7 @@ details.c[open] > summary .ti-chevron-down { transform: rotate(180deg); }
 .ci-conv:hover { background: color-mix(in srgb, var(--mint) 7%, transparent); }
 .ci-conv.on { background: color-mix(in srgb, var(--mint) 16%, transparent); }
 .ci-conv.un .ci-mid b, .ci-conv.un .ci-mid small { color: var(--text-strong); font-weight: 700; }
-.ci-av { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #fff; font: 700 15px "Space Grotesk", sans-serif; }
+.ci-av { flex: none; overflow: hidden; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #fff; font: 700 15px "Space Grotesk", sans-serif; }
 .ci-mid { min-width: 0; }
 .ci-mid b { display: block; font-size: 14px; font-weight: 600; }
 .ci-mid small { display: block; overflow: hidden; color: var(--text-muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
@@ -624,6 +624,10 @@ details.c[open] > summary .ti-chevron-down { transform: rotate(180deg); }
 .ib-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 14px; background: var(--card-bg); color: var(--text-strong); text-decoration: none; transition: border-color .15s; }
 .ib-row:hover { border-color: var(--mint); }
 .ib-row.un { border-left: 4px solid #e5487b; }
+/* a visitor's avatar with what they did in its corner (Inbox, Overview) */
+.who-av { position: relative; flex: none; display: block; width: 34px; height: 34px; } .who-av > .pas-av { width: 100%; height: 100%; border: 1.5px solid #1a1a1a; }
+.who-av > span { position: absolute; right: -6px; bottom: -5px; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--card-bg); box-shadow: 0 0 0 1px var(--card-border); font-size: 11px; line-height: 1; } .who-av > span i { color: var(--icon); font-size: 12px; }
+.ov-ev .who-av { z-index: 1; } .ci-av > .pas-av { width: 100%; height: 100%; border-radius: 0; } .talk-people .pas-av { width: 18px; height: 18px; } .adm-notif > .pas-av { width: 26px; height: 26px; }
 .ib-ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--chip-bg); font-size: 16px; }
 .ib-row b { font-size: 13.5px; }
 .ib-row .ib-k { margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--chip-bg); color: var(--text-muted); font-size: 11px; font-weight: 600; }

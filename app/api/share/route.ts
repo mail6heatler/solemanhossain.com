@@ -1,10 +1,11 @@
 import { cookies } from "next/headers";
 import { query, queryOne } from "@/lib/db";
 import { after } from "next/server";
+import { myPass } from "@/lib/termsServer";
 import { noteAct } from "@/lib/visitsServer";
 
-// A card's Share button tells the site it was used, so its LIVE strip can say "Someone shared this". No name, nothing about who:
-// only which entry and when. The same browser counts once per entry every ten minutes, and any entry at most once every 20 seconds.
+// A card's Share button tells the site it was used, so its LIVE strip can say who shared it: the name and avatar of their pass (the Terms box),
+// or "Someone" without one. The same browser counts once per entry every ten minutes, and any entry at most once every 20 seconds.
 export async function POST(req: Request) {
   const { id } = await req.json().catch(() => ({}));
   const itemId = Number(id);
@@ -16,7 +17,8 @@ export async function POST(req: Request) {
     ? await queryOne("SELECT 1 AS r FROM shares WHERE item_id=$1 AND voter=$2 AND created_at > NOW() - INTERVAL '10 minutes'", [itemId, voter])
     : await queryOne("SELECT 1 AS r FROM shares WHERE item_id=$1 AND created_at > NOW() - INTERVAL '20 seconds'", [itemId]);
   if (!recent) {
-    await query("INSERT INTO shares (item_id, voter) VALUES ($1, $2)", [itemId, voter]);
+    const pass = await myPass();
+    await query("INSERT INTO shares (item_id, voter, name, av) VALUES ($1, $2, $3, $4)", [itemId, voter, pass?.name ?? "", pass?.av ?? ""]);
     after(() => noteAct("h", `Shared “${ok.title || "an entry"}”`, String(itemId)));
   }
   return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import SideNav, { DIV, SideSizer, type NavLink } from "./SideNav";
 import { NavLogo } from "./NavMenu";
 import { NAV_LOCKED, type NavLooks } from "@/lib/adminNav";
+import Av from "@/components/site/Av";
 
 /* the dashboard's themes (app/adminThemes.css): Classic light or dark, Glass Aurora and Bento Bold, each with colour sets */
 type LookT = "light" | "dark" | "aurora" | "bento";
@@ -20,7 +21,7 @@ const LOOKS: { t: LookT; name: string; desc: string; pv: string; sets?: [string,
 const readLook = (): Look => { const h = document.documentElement, t = h.getAttribute("data-adm") as LookT | null; return { t: t && LOOKS.some((l) => l.t === t) ? t : "aurora", v: Number(h.getAttribute("data-adm-v")) || 0 }; };
 
 type NavSection = { id: number; code: string; slug: string; title: string; nav_label: string; visible: boolean; icon: string };
-type Notif = { key: string; name: string; body: string; when: string; href: string; icon: string };
+type Notif = { /** the visitor's avatar, or "" */ av: string; key: string; name: string; body: string; when: string; href: string; icon: string };
 
 
 export default function Shell({ sections, unread, notifs, owner, navOrder, navLook, binOn, children }: {
@@ -225,7 +226,7 @@ export default function Shell({ sections, unread, notifs, owner, navOrder, navLo
                     {notifs.length === 0 && <div style={{ padding: 14, fontSize: 12, color: "var(--text-faint)" }}>You&apos;re all caught up ✨</div>}
                     {notifs.map((n) => (
                       <a key={n.key} href={n.href} className="adm-notif">
-                        <i className={`ti ti-${n.icon}`} />
+                        {n.av ? <Av av={n.av} /> : <i className={`ti ti-${n.icon}`} />}
                         <div>{n.name}: {n.body.slice(0, 60)}{n.body.length > 60 ? "…" : ""}<small>{n.when}</small></div>
                       </a>
                     ))}

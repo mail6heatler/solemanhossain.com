@@ -8,6 +8,7 @@ import { query, queryOne, type Row } from "@/lib/db";
 import { getSections, getSettings } from "@/lib/data";
 import { isAdmin } from "@/lib/auth";
 import { layoutIcon, type SiteSettings } from "@/lib/settings";
+import { avSay } from "@/lib/avatars";
 import { linkBrand } from "@/lib/connectLook";
 import { RESERVED_SLUGS, SLUG_RE } from "@/lib/ops";
 import { getSecret, ipOf, telegram, toBin } from "@/lib/opsServer";
@@ -230,13 +231,13 @@ function clickOf(url: string, s: SiteSettings, host: string): { k: VKind; label:
 /** Telegram, when a visit begins: a starred visitor who's back, or (if the owner asked for it) someone new. Names and details that are switched off stay out of it. */
 async function tellOwner(vid: string, first: boolean, cfg: SiteSettings["ops"]["vlog"], z: { dev: string; place: string; src: string }) {
   try {
-    const v = await queryOne("SELECT name, auto_name, funny, star, (SELECT COUNT(*) FROM visits WHERE vid=$1)::int AS n FROM visitors WHERE id=$1", [vid]);
+    const v = await queryOne("SELECT name, auto_name, funny, av, star, (SELECT COUNT(*) FROM visits WHERE vid=$1)::int AS n FROM visitors WHERE id=$1", [vid]);
     if (!v || !((cfg.names && v.star) || (first && cfg.alertNew))) return;
     // a crowd of new visitors (a post that takes off) shouldn't ring the phone all day
     if (!v.star && Number((await queryOne("SELECT COUNT(*)::int AS n FROM visits WHERE started_at > NOW() - INTERVAL '1 hour'"))?.n ?? 0) > 40) return;
     const [token, chat] = await Promise.all([getSecret("tg_token"), getSecret("tg_chat")]);
     if (!token || !chat) return;
-    const who = (cfg.names && String(v.name || v.auto_name || v.funny)) || shortId(vid);
+    const called = cfg.names && String(v.name || v.auto_name || v.funny), who = called ? avSay(String(v.av ?? ""), called) : shortId(vid);
     const lines = [v.star && cfg.names ? `⭐ ${who} is back on your site` : `👀 Someone new is on your site: ${who}`, [z.dev, z.place].filter(Boolean).join(", "), `Came from ${srcSay(z.src)}${Number(v.n) > 1 ? `, visit ${Number(v.n)}` : ""}`];
     await telegram(token, "sendMessage", { chat_id: chat, text: lines.filter(Boolean).join("\n"), disable_web_page_preview: true });
   } catch (e) { console.error("tellOwner", e); }
@@ -573,7 +574,11 @@ export async function deleteVisitors(what: { ids: string[] } | { visit: string }
   const whose = papers ? people.map((p) => String(p.id)) : [], deeds: Row[] = [];
   if (papers && what === "all") deeds.push(...(await query("SELECT * FROM agreements")));
   else for (let i = 0; i < whose.length; i += 400) { const part = whose.slice(i, i + 400); deeds.push(...(await query(`SELECT * FROM agreements WHERE vid IN (${marks(part.length)})`, part))); }
-  const bin = await toBin("visitor", label, { visitors: people, visits, visit_steps: steps, visit_replays: heavy ? [] : replays, agreements: deeds });
+  // their pass goes too: they start over with a new name
+  const all = people.map((p) => String(p.id)), passes: Row[] = [];
+  for (let i = 0; i < all.length; i += 400) { const part = all.slice(i, i + 400); passes.push(...(await query(`SELECT * FROM passes WHERE vid IN (${marks(part.length)})`, part))); }
+  const bin = await toBin("visitor", label, { visitors: people, visits, visit_steps: steps, visit_replays: heavy ? [] : replays, agreements: deeds, passes });
+  for (let i = 0; i < all.length; i += 400) { const part = all.slice(i, i + 400); await query(`DELETE FROM passes WHERE vid IN (${marks(part.length)})`, part); }
   for (let i = 0; i < deeds.length; i += 400) { const part = deeds.slice(i, i + 400).map((d) => d.id); await query(`DELETE FROM agreements WHERE id IN (${marks(part.length)})`, part); }
   if (what === "all") for (const t of ["visit_replays", "visit_steps", "visits", "visitors"]) await query(`DELETE FROM ${t}`);
   else {

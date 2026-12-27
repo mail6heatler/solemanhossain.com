@@ -5,7 +5,7 @@ import type { TalkInfo } from "@/lib/talk";
 import { ShareButton, TalkPanel, TalkRow } from "./Talk";
 import type { PartAttrs } from "./cardParts";
 import { burst } from "./fx";
-import { askName, savedName } from "./askName";
+import { askName, canRename, rename, savedName } from "./askName";
 
 type State = { counts: Record<string, number>; mine: string[]; comments?: number };
 
@@ -112,8 +112,8 @@ export default function Reactions({ id, compact = false, talk, href, attrs }: { 
       })}
       {talk?.total && total > 0 && <span className="r-total" title={`${total} reaction${total === 1 ? "" : "s"}`}>{compact ? `· ${total}` : `${total} reaction${total === 1 ? "" : "s"}`}</span>}
       {talk?.share && <ShareButton href={href} compact={compact} />}
-      {!compact && who && (
-        <button type="button" className="reacts-as" onClick={(ev) => { ev.preventDefault(); askName(); }} title="Change your name">
+      {!compact && who && canRename() && (
+        <button type="button" className="reacts-as" onClick={(ev) => { ev.preventDefault(); rename(); }} title="Change your name">
           as {who} <i className="ti ti-pencil" aria-hidden />
         </button>
       )}

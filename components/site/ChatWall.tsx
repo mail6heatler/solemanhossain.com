@@ -6,9 +6,11 @@ import type { ConnectDesign, ConnectPiece } from "@/lib/connectLook";
 import { AVAILS } from "@/lib/connectLook";
 import { prefersReducedMotion } from "./fx";
 import { partFn } from "./cardParts";
+import { isAv } from "@/lib/avUrl";
+import Av from "./Av";
 
 /** An approved note: on the Wall, and in the chat too if the owner wants. */
-export type ChatNote = { id: number; name: string; body: string; day: string; reply?: string; hearts?: number };
+export type ChatNote = { id: number; name: string; av?: string; body: string; day: string; reply?: string; hearts?: number };
 /** A testimonial (an entry of the section) pinned on the Wall. */
 export type WallPin = { id: number; title: string; body: string; by: string; href: string };
 type Out = { key: number; name: string; body: string; pub: boolean; phase: "sending" | "sent" | "inbox" | "failed"; error?: string; first: boolean };
@@ -19,6 +21,8 @@ type Mine = { id: number; owner: boolean; body: string; at: string; seen: boolea
 const COLORS = ["var(--pop2)", "var(--pop3)", "var(--mint)", "#f2c14e"];
 export const tint = (name: string) => COLORS[Array.from(name).reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const first = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? "?";
+/** a visitor beside their message: the avatar from their pass (the Terms box), or their name's first letter */
+const Ini = ({ name, av }: { name: string; av?: string }) => <i className="cw-ini" style={{ "--c": tint(name) } as React.CSSProperties}>{isAv(av) ? <Av av={av} /> : first(name)}</i>;
 /** How many of the newest notes pop in when the chat is first seen; older ones are above the fold of the thread anyway. */
 const CASCADE = 8;
 /** At most this many hearts and sparks float at once. */
@@ -56,6 +60,7 @@ export default function ChatWall({ c, title, owner, avatar, initials, greet, emo
   const [outs, setOuts] = useState<Out[]>([]);
   const [replies, setReplies] = useState<Reply[]>([]);
   const [who, setWho] = useState({ name: "", email: "" });
+  const [myAv, setMyAv] = useState(""), nameWas = useRef("");
   const [shown, setShown] = useState(greet.length);
   const [ownerTyping, setOwnerTyping] = useState(false);
   const [meTyping, setMeTyping] = useState(false);
@@ -127,9 +132,21 @@ export default function ChatWall({ c, title, owner, avatar, initials, greet, emo
     const had = KEY_RE.test(k);
     if (!had) k = newKey();
     keyRef.current = k; setKey(k); setHasChat(had);
-    const nm = store.get("lc_chat_name");
-    if (nm) { setWho((w) => ({ ...w, name: nm })); if (nameBox.current && !nameBox.current.value) nameBox.current.value = nm; }
     try { setHearted(JSON.parse(store.get("lc_hearts") || "[]").filter((x: unknown) => Number.isInteger(x))); } catch { /* none */ }
+  }, [edit]);
+  // their name and face, now and when they change (they just agreed in the Terms box, or saved My pass); a name they typed here themselves stays
+  useEffect(() => {
+    if (edit) return;
+    const named = () => {
+      const nm = store.get("lc_chat_name"), b = nameBox.current;
+      setMyAv(store.get("lc_av"));
+      if (!nm) return;
+      if (b && (!b.value || b.value === nameWas.current)) b.value = nm;
+      nameWas.current = nm; setWho((w) => ({ ...w, name: nm }));
+    };
+    named();
+    addEventListener("lc-name", named);
+    return () => removeEventListener("lc-name", named);
   }, [edit]);
   // is the chat on screen? (replies count as seen only then)
   useEffect(() => {
@@ -361,7 +378,7 @@ export default function ChatWall({ c, title, owner, avatar, initials, greet, emo
             return (
               <div key={n.id} className={`cw-group${i >= cascadeFrom ? " cw-cas" : ""}`} style={i >= cascadeFrom ? ({ "--i": i - cascadeFrom } as React.CSSProperties) : undefined}>
                 {day && <span className="cw-day">{day}</span>}
-                <div className="cw-msg"><i className="cw-ini" style={{ "--c": tint(n.name) } as React.CSSProperties}>{first(n.name)}</i><div><span className="cw-by">{n.name}</span><p>{n.body}</p></div></div>
+                <div className="cw-msg"><Ini name={n.name} av={n.av} /><div><span className="cw-by">{n.name}</span><p>{n.body}</p></div></div>
               </div>
             );
           })}
@@ -389,7 +406,7 @@ export default function ChatWall({ c, title, owner, avatar, initials, greet, emo
                   </div>
                 ) : (
                   <div className={`cw-msg you${cont ? " cont" : ""}`}>
-                    {cont ? blank : <i className="cw-ini" style={{ "--c": tint(myName) } as React.CSSProperties}>{first(myName)}</i>}
+                    {cont ? blank : <Ini name={myName} av={myAv} />}
                     <div>
                       {!cont && <span className="cw-by">{myName}</span>}
                       <p className={m.react ? "reacted" : undefined} data-r={m.react || undefined}>{m.body}</p>
@@ -406,7 +423,7 @@ export default function ChatWall({ c, title, owner, avatar, initials, greet, emo
             return (
               <div key={o.key} className="cw-group">
                 <div className={`cw-msg you out${o.phase === "failed" ? " failed" : ""}`}>
-                  <i className="cw-ini" style={{ "--c": tint(o.name) } as React.CSSProperties}>{first(o.name)}</i>
+                  <Ini name={o.name} av={myAv} />
                   <div>
                     <span className="cw-by">{o.name}</span>
                     <p>{o.body}</p>
@@ -474,7 +491,7 @@ export default function ChatWall({ c, title, owner, avatar, initials, greet, emo
               return (
                 <div key={n.id} className="cw-nt" style={{ "--i": i, "--r": `${TILT[i % TILT.length]}deg`, "--c": PAPER[i % PAPER.length], "--pin": PINS[i % PINS.length] } as React.CSSProperties} data-m={first(n.name)}>
                   <p>{n.body}</p>
-                  <span className="cw-nt-who">{n.name}{n.day ? ` · ${n.day}` : ""}</span>
+                  <span className="cw-nt-who"><Av av={n.av} />{n.name}{n.day ? ` · ${n.day}` : ""}</span>
                   {c.boardReply && n.reply && <span className="cw-nt-rp"><b>↪ {owner}:</b> {n.reply}</span>}
                   {c.boardHearts && <button type="button" className={`cw-nt-heart${mineH ? " on" : ""}`} aria-pressed={mineH} aria-label={mineH ? "Take back your heart" : "Heart this note"} onClick={() => toggleHeart(n)}>{mineH ? "❤️" : "🤍"}{h > 0 && <b>{h}</b>}</button>}
                 </div>

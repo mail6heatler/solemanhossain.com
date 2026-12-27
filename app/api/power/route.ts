@@ -1,11 +1,12 @@
 import { query, queryOne } from "@/lib/db";
 import { cityFrom, LIGHT_KEYS, POWER_REACTS, type PowerView } from "@/lib/power";
+import { getSettings } from "@/lib/data";
 import { addReact, getPower, noteCrowd, openLogId, syncLog } from "@/lib/powerServer";
 
 /**
  * Load-shedding mode (lib/power.ts): each open page checks in every 5 to 8 seconds with its random id (the same `lc_vid` as "people here now")
  * and gets the switchboard, its own city (the division from the host's location headers, nothing finer), up to three other visitors in the dark
- * (city and light only) and the "Current gese" counts per city. It also says whether it's in the dark and with which light, a reaction,
+ * (city, light, and the name and avatar of their pass) and the "Current gese" counts per city. It also says whether it's in the dark and with which light, a reaction,
  * or its own cut starting or ending (`own`: charger, wifi, gese, back). Pages in the dashboard's frames and the owner send `count: false`.
  */
 export const dynamic = "force-dynamic";
@@ -57,13 +58,14 @@ export async function POST(req: Request) {
 
   const [others, rep] = await Promise.all([
     c.others
-      ? query<{ city: string; light: string }>("SELECT city, light FROM power_live WHERE dark AND at > NOW() - INTERVAL '40 seconds' AND id <> $1 ORDER BY at DESC LIMIT 3", [id || "-"]).catch(() => [])
+      ? query<{ city: string; light: string; name: string | null; av: string | null }>("SELECT v.city, v.light, p.name, p.av FROM power_live v LEFT JOIN passes p ON p.vid = v.id WHERE v.dark AND v.at > NOW() - INTERVAL '40 seconds' AND v.id <> $1 ORDER BY v.at DESC LIMIT 3", [id || "-"]).catch(() => [])
       : Promise.resolve([]),
     query<{ city: string; n: number }>("SELECT city, COUNT(*)::int AS n FROM power_live WHERE gese_at > NOW() - INTERVAL '30 minutes' GROUP BY city").catch(() => []),
   ]);
+  const passes = others.some((o) => o.name) ? (await getSettings()).ops.passes : null, named = !!passes?.on && passes.live;
   const view: PowerView = {
     on: true, cfg: c, now, city,
-    others: others.map((o) => ({ city: o.city, light: o.light })),
+    others: others.map((o) => ({ city: o.city, light: o.light, ...(named && o.name ? { name: o.name, av: o.av ?? "" } : {}) })),
     reports: Object.fromEntries(rep.map((r) => [r.city, Number(r.n)])),
   };
   return Response.json(view, NO_STORE);

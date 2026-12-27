@@ -317,7 +317,7 @@ export const HELP: Record<string, Help> = {
   },
   reactions: {
     title: "Emoji reactions",
-    what: "Every entry gets ❤️ 🔥 😂 🤯 👏 buttons. The first time someone reacts, they have to type their name (it's remembered in their browser after that). New reactions show up in your bell and Inbox → Reactions with that name. Only you can see names; visitors only see the counts.",
+    what: "Every entry gets ❤️ 🔥 😂 🤯 👏 buttons. A reaction carries the name and avatar of the visitor's pass (from the Terms box). New ones show up in your bell and Inbox → Reactions, and go by on the card's LIVE strip. Someone without a pass types a name once, and only you see that one.",
     how: ["Switch on and save.", "On the site, tap an emoji under any card or entry.", "See who reacted to what in Inbox → Reactions."],
     preview: "/?demo=reactions",
   },

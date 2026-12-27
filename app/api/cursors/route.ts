@@ -10,7 +10,8 @@ import type { CursorPt, CursorRemote, CursorView } from "@/lib/cursors";
  * the same page (every 5 s while alone) and gets everyone else's back. A sample is where the pointer is relative to what it's over (a card
  * by its link, a section by its id, the footer, or the page), so it lands on the same thing on a screen of any size. Each row keeps the last
  * ~2.5 s of samples, moved into the server's clock, and readers play them back about 1.5 s behind, smoothly.
- * Nothing personal: the visitor's random id (never sent back; others get a short hash of it), the division or country from the host's
+ * The visitor's random id is never sent back; others get a short hash of it, the name and avatar of their pass (the Terms box, whose rules say
+ * so; Settings, Names and avatars), the division or country from the host's
  * location headers, mouse or phone, the load-shedding light they hold. Rows go 6 s after the last check-in, or at once when the page closes.
  */
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ const clampN = (v: unknown, lo: number, hi: number) => (typeof v === "number" &&
 
 export async function POST(req: Request) {
   const now = Date.now();
-  const cfg = (await getSettings()).ops.cursors;
+  const { cursors: cfg, passes } = (await getSettings()).ops, named = passes.on && passes.live;
   if (!cfg.on) return Response.json({ on: false, now, others: [] } satisfies CursorView, NO_STORE);
   const b = await req.json().catch(() => ({})) as { id?: unknown; page?: unknown; kind?: unknown; now?: unknown; pts?: unknown; light?: unknown; hide?: unknown; gone?: unknown };
   const id = typeof b.id === "string" && /^[a-f0-9]{16,32}$/.test(b.id) ? b.id : "";
@@ -55,15 +56,15 @@ export async function POST(req: Request) {
     if (Math.random() < 0.03) await query("DELETE FROM cursors WHERE at < NOW() - INTERVAL '1 minute'").catch(() => {});
   }
 
-  const rows = await query<{ id: string; city: string; cc: string; kind: string; owner: boolean; light: string; pts: string }>(
-    "SELECT id, city, cc, kind, owner, light, pts FROM cursors WHERE page=$1 AND id<>$2 AND at > NOW() - INTERVAL '6 seconds' ORDER BY at DESC LIMIT 12",
+  const rows = await query<{ id: string; city: string; cc: string; kind: string; owner: boolean; light: string; pts: string; name: string | null; av: string | null }>(
+    "SELECT c.id, c.city, c.cc, c.kind, c.owner, c.light, c.pts, p.name, p.av FROM cursors c LEFT JOIN passes p ON p.vid = c.id WHERE c.page=$1 AND c.id<>$2 AND c.at > NOW() - INTERVAL '6 seconds' ORDER BY c.at DESC LIMIT 12",
     [page, id]).catch(() => []);
   const others: CursorRemote[] = rows
     .filter((r) => (cfg.owner || !r.owner) && (cfg.phones || r.kind !== "phone"))
     .map((r) => {
       let pts: CursorPt[] = [];
       try { pts = JSON.parse(r.pts) as CursorPt[]; } catch { /* */ }
-      return { k: createHash("sha256").update(r.id).digest("hex").slice(0, 10), city: r.city, cc: r.cc, kind: r.kind === "phone" ? "phone" : "mouse", owner: !!r.owner, light: r.light, pts };
+      return { k: createHash("sha256").update(r.id).digest("hex").slice(0, 10), ...(named && !r.owner && r.name ? { name: r.name, av: r.av ?? "" } : {}), city: r.city, cc: r.cc, kind: r.kind === "phone" ? "phone" : "mouse", owner: !!r.owner, light: r.light, pts };
     });
   return Response.json({ on: true, now: Date.now(), others } satisfies CursorView, NO_STORE);
 }
