@@ -1,0 +1,102 @@
+/* The dashboard's sign-in page (2026-12-28, the owner asked for "a new look with animation, liveliness, framework, motion").
+   Everything starts with lgn-, and `.adm-login` in admin.css is no longer used by it. The stage is its own dark world, in the dashboard's
+   Aurora colours; nothing here depends on JavaScript to be seen — GSAP (components/admin/LoginBox.tsx) animates from these finished states.
+   Only transform and opacity move, the aurora included, so a weak computer draws it cheaply; reduced motion stops all of it. */
+.lgn {
+  --ink: #f3f6f4; --soft: #9fb3aa; --faint: #6b7f76; --mint: #7ee8a2; --mint-deep: #2ec27e; --warn: #ffb37a;
+  --line: rgba(255, 255, 255, .11); --glass: rgba(255, 255, 255, .055); --deep: #070b0d;
+  position: relative; min-height: 100svh; display: grid; place-items: center; overflow: hidden;
+  padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom));
+  background: var(--deep); color: var(--ink); font-family: "Space Grotesk", system-ui, sans-serif;
+}
+/* the aurora: three soft lights that drift for ever, and a faint grid that creeps */
+.lgn-sky { position: absolute; inset: -20%; z-index: 0; pointer-events: none; }
+.lgn-sky i { position: absolute; display: block; width: 62vmax; height: 62vmax; border-radius: 50%; opacity: .75; will-change: transform; }
+.lgn-sky i:nth-child(1) { left: -14vmax; top: -16vmax; background: radial-gradient(circle, rgba(126, 232, 162, .5), transparent 62%); animation: lgn-drift1 26s ease-in-out infinite alternate; }
+.lgn-sky i:nth-child(2) { right: -18vmax; top: 2vmax; background: radial-gradient(circle, rgba(132, 160, 255, .42), transparent 62%); animation: lgn-drift2 32s ease-in-out infinite alternate; }
+.lgn-sky i:nth-child(3) { left: 16vmax; bottom: -26vmax; background: radial-gradient(circle, rgba(255, 150, 200, .3), transparent 62%); animation: lgn-drift3 38s ease-in-out infinite alternate; }
+@keyframes lgn-drift1 { to { transform: translate3d(14vmax, 8vmax, 0) scale(1.15); } }
+@keyframes lgn-drift2 { to { transform: translate3d(-12vmax, 12vmax, 0) scale(1.1); } }
+@keyframes lgn-drift3 { to { transform: translate3d(10vmax, -12vmax, 0) scale(1.18); } }
+.lgn-grid { position: absolute; inset: -50%; z-index: 0; pointer-events: none; opacity: .25;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 54px 54px; mask-image: radial-gradient(circle at 50% 45%, #000 20%, transparent 68%); animation: lgn-creep 60s linear infinite; will-change: transform; }
+@keyframes lgn-creep { to { transform: translate3d(54px, 54px, 0); } }
+
+/* the card */
+.lgn-box { position: relative; z-index: 1; width: 100%; max-width: 372px; padding: 26px 24px 20px; border: 1px solid var(--line); border-radius: 22px;
+  background: linear-gradient(170deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .025)); box-shadow: 0 30px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08); }
+.lgn-box.shake { animation: lgn-shake .42s cubic-bezier(.36, .07, .19, .97); }
+@keyframes lgn-shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }
+.lgn-key { position: relative; width: 54px; height: 54px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 17px;
+  background: linear-gradient(145deg, var(--mint), var(--mint-deep)); color: #0a1a12; font-family: "Syne", "Space Grotesk", sans-serif; font-weight: 800; font-size: 20px;
+  box-shadow: 0 10px 26px rgba(126, 232, 162, .3); }
+.lgn-key::after { content: ""; position: absolute; inset: -6px; border-radius: 22px; border: 1px solid rgba(126, 232, 162, .45); opacity: .6; animation: lgn-halo 3.4s ease-out infinite; }
+@keyframes lgn-halo { 0% { transform: scale(.92); opacity: .65; } 70%, 100% { transform: scale(1.22); opacity: 0; } }
+.lgn-box h1 { margin: 0; font-family: "Syne", "Space Grotesk", sans-serif; font-size: 21px; font-weight: 800; letter-spacing: -.01em; text-align: center; }
+.lgn-box h1 span { display: inline-block; white-space: pre; }
+.lgn-live { margin: 5px 0 0; font-size: 11.5px; color: var(--faint); text-align: center; letter-spacing: .04em; }
+.lgn-live b { color: var(--soft); font-weight: 600; }
+.lgn-live i { display: inline-block; width: 5px; height: 5px; margin-right: 6px; border-radius: 50%; background: var(--mint); vertical-align: 2px; animation: lgn-beat 2.4s ease-out infinite; }
+@keyframes lgn-beat { 0% { box-shadow: 0 0 0 0 rgba(126, 232, 162, .5); } 75%, 100% { box-shadow: 0 0 0 6px transparent; } }
+
+/* what this browser is: the greeting, and the note after the dashboard signed itself out */
+.lgn-hi { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 14px 0 0; padding: 7px 12px; border: 1px solid rgba(126, 232, 162, .3);
+  border-radius: 99px; background: rgba(126, 232, 162, .08); font-size: 12px; color: var(--soft); text-align: center; }
+.lgn-hi b { color: var(--ink); font-weight: 600; }
+.lgn-hi i { font-size: 14px; color: var(--mint); }
+.lgn-said { display: flex; gap: 8px; margin: 14px 0 0; padding: 9px 12px; border-radius: 13px; background: rgba(255, 179, 122, .12); font-size: 12px; line-height: 1.45; color: #f0dcc8; }
+.lgn-said i { flex: none; font-size: 15px; color: var(--warn); }
+
+.lgn-f { margin-top: 18px; }
+.lgn-f label { display: block; margin-bottom: 5px; font-size: 11px; color: var(--faint); letter-spacing: .05em; text-transform: uppercase; }
+.lgn-f label.lgn-tick { text-transform: none; letter-spacing: normal; } /* the tick is a label too, and must not wear the field labels' capitals */
+.lgn-iw { position: relative; margin-bottom: 13px; }
+.lgn-iw > i { position: absolute; left: 12px; top: 50%; translate: 0 -50%; font-size: 15px; color: var(--faint); transition: color .2s, scale .2s; }
+.lgn-iw:focus-within > i { color: var(--mint); scale: 1.12; }
+.lgn input { width: 100%; padding: 11px 12px 11px 36px; border: 1px solid var(--line); border-radius: 12px; background: rgba(0, 0, 0, .28); color: var(--ink); font: 14px "Space Grotesk", sans-serif; }
+.lgn input::placeholder { color: #55665f; }
+.lgn input:focus { outline: none; border-color: rgba(126, 232, 162, .55); box-shadow: 0 0 0 3px rgba(126, 232, 162, .14); }
+.lgn input:-webkit-autofill { -webkit-text-fill-color: var(--ink); -webkit-box-shadow: 0 0 0 40px #0d1512 inset; }
+/* the line that sweeps under the field being typed in */
+.lgn-iw::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--mint), transparent);
+  transform: scaleX(0); transform-origin: 50%; transition: transform .35s ease; }
+.lgn-iw:focus-within::after { transform: scaleX(1); }
+.lgn .pw-in > input { padding-right: 42px; }
+.lgn .pw-in button { position: absolute; right: 6px; top: 50%; translate: 0 -50%; border: 0; background: none; color: var(--faint); cursor: pointer; }
+.lgn .pw-in button:hover { color: var(--soft); }
+
+/* remember my details: the browser's own vault keeps the password, this keeps the name */
+.lgn-f label.lgn-tick { display: flex; align-items: flex-start; gap: 9px; margin: 2px 0 14px; font-size: 12px; line-height: 1.45; color: var(--soft); cursor: pointer; }
+.lgn-tick input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+.lgn-tick s { flex: none; width: 18px; height: 18px; margin-top: 1px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: rgba(0, 0, 0, .3); transition: background .18s, border-color .18s; }
+.lgn-tick s::after { content: ""; width: 10px; height: 5.5px; border: 2px solid #0a1a12; border-top: 0; border-right: 0; rotate: -45deg; margin-top: -3px; scale: 0; transition: scale .18s cubic-bezier(.3, 1.6, .5, 1); }
+.lgn-tick input:checked + s { background: var(--mint); border-color: var(--mint); }
+.lgn-tick input:checked + s::after { scale: 1; }
+.lgn-tick input:focus-visible + s { box-shadow: 0 0 0 3px rgba(126, 232, 162, .25); }
+.lgn-tick small { display: block; color: var(--faint); font-size: 11px; }
+
+.lgn-go { position: relative; width: 100%; display: flex; align-items: center; justify-content: center; gap: 7px; overflow: hidden;
+  padding: 12px; border: 0; border-radius: 12px; background: linear-gradient(135deg, var(--mint), var(--mint-deep)); color: #08150e; font: 700 14px "Space Grotesk", sans-serif; cursor: pointer; }
+.lgn-go:hover { filter: brightness(1.06); }
+.lgn-go:active { transform: translateY(1px); }
+.lgn-go[disabled] { cursor: progress; }
+.lgn-go::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent); transform: translateX(-100%); }
+.lgn-go[disabled]::after { animation: lgn-sweep 1.1s linear infinite; }
+@keyframes lgn-sweep { to { transform: translateX(100%); } }
+.lgn-err { margin: 0 0 10px; padding: 9px 12px; border-radius: 11px; background: rgba(255, 122, 122, .14); color: #ffb9ae; font-size: 12.5px; }
+.lgn-forgot { margin: 12px 0 0; text-align: center; }
+.lgn-forgot summary { display: inline; list-style: none; font-size: 11.5px; color: var(--mint); cursor: pointer; }
+.lgn-forgot summary::-webkit-details-marker { display: none; }
+.lgn-forgot p { margin: 9px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--faint); text-align: left; }
+.lgn-forgot b { color: var(--soft); }
+.lgn-foot { margin-top: 16px; font-size: 10.5px; color: #4e5c56; text-align: center; letter-spacing: .04em; }
+.lgn-foot a { color: var(--faint); }
+.lgn-foot a:hover { color: var(--soft); }
+.lgn :focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+
+@media (max-width: 380px) { .lgn-box { padding: 22px 18px 18px; } }
+@media (prefers-reduced-motion: reduce) {
+  .lgn-sky i, .lgn-grid, .lgn-key::after, .lgn-live i, .lgn-go::after, .lgn-box.shake { animation: none; }
+  .lgn-iw::after, .lgn-tick s, .lgn-tick s::after, .lgn-iw > i { transition: none; }
+}

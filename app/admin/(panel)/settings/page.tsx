@@ -6,7 +6,7 @@ import { query } from "@/lib/db";
 import { logout, logoutEverywhere } from "@/app/actions";
 import { PasswordForm } from "@/components/admin/Forms";
 import { ConfirmSubmit } from "@/components/admin/Widgets";
-import { currentSid, requireAdmin } from "@/lib/auth";
+import { currentSid, lockWindowMs, requireAdmin, thisDevice } from "@/lib/auth";
 import { OpsProvider } from "@/components/admin/settings/kit";
 import { BackupsTab, GeneralTab, SecurityTab, StatusTab, VisitorsTab } from "@/components/admin/settings/tabs";
 import { ToolsTab } from "@/components/admin/settings/tools";
@@ -59,13 +59,19 @@ async function Backups() {
 }
 
 async function Security({ twoStep }: { twoStep: boolean }) {
-  const [logins, sessions, sid] = await Promise.all([
+  // with the lock on, a session whose dashboard has been shut longer than the window is over, even before a ping closes its row (lib/auth.ts)
+  const win = await lockWindowMs();
+  const live = win ? ` AND last_seen > NOW() - INTERVAL '${Math.round(win / 1000)} seconds' AND (bye_at IS NULL OR bye_at > NOW() - INTERVAL '35 seconds')` : "";
+  const [logins, sessions, known, sid, here] = await Promise.all([
     listLogins(),
-    query("SELECT sid, device, ip_hint, created_at, last_seen FROM sessions WHERE NOT revoked ORDER BY last_seen DESC LIMIT 30"),
+    query(`SELECT sid, device, ip_hint, created_at, last_seen FROM sessions WHERE NOT revoked${live} ORDER BY last_seen DESC LIMIT 30`),
+    query("SELECT did, name, guess, ip_hint, main, signins, last_at FROM devices ORDER BY main DESC, last_at DESC LIMIT 40"),
     currentSid(),
+    thisDevice(),
   ]);
   return (
-    <SecurityTab twoStep={twoStep} logins={logins} current={sid}
+    <SecurityTab twoStep={twoStep} logins={logins} current={sid} hereDevice={here}
+      known={known.map((r) => ({ did: String(r.did), name: String(r.name), guess: String(r.guess), ip: String(r.ip_hint), main: !!r.main, signins: Number(r.signins), last: new Date(r.last_at).toISOString() }))}
       devices={sessions.map((r) => ({ sid: String(r.sid), device: String(r.device), ip: String(r.ip_hint), created: new Date(r.created_at).toISOString(), seen: new Date(r.last_seen).toISOString() }))}>
       <section className="c f ops-box">
         <div className="ops-h"><i className="ti ti-key" aria-hidden /><b>Password</b></div>

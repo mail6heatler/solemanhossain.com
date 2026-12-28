@@ -9,6 +9,7 @@ import Shell from "@/components/admin/Shell";
 import { layoutIcon } from "@/lib/settings";
 import { Toast } from "@/components/admin/Widgets";
 import OwnerMark from "@/components/admin/OwnerMark";
+import AdminLock from "@/components/admin/AdminLock";
 import { after } from "next/server";
 import { housekeeping } from "@/lib/opsServer";
 
@@ -56,6 +57,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       {children}
       <Suspense><Toast /></Suspense>
       <OwnerMark />
+      <AdminLock on={settings.ops.lock.on} />
     </Shell>
     </>
   );

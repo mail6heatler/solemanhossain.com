@@ -85,6 +85,32 @@ export async function signOutDevice(sid: string): Promise<R> {
   return { ok: true, note: "That device is signed out." };
 }
 
+/* The owner's own browsers (2026-12-28, `devices` in lib/schema.ts, written at sign-in by `markDevice`). One is the default: the sign-in page
+   greets it by name and fills the username in. Each of these is a press, not a form, so it acts at once like Sign out and Delete. */
+const DID = /^[a-f0-9]{24}$/;
+export async function nameDevice(did: string, name: string): Promise<R> {
+  await requireAdmin();
+  if (!DID.test(did)) return fail("That device isn't in the list any more.");
+  await query("UPDATE devices SET name=$2 WHERE did=$1", [did, String(name).replace(/\s+/g, " ").trim().slice(0, 40)]);
+  return { ok: true, note: "Name saved." };
+}
+export async function defaultDevice(did: string): Promise<R> {
+  await requireAdmin();
+  if (!DID.test(did)) return fail("That device isn't in the list any more.");
+  const row = await queryOne("SELECT name, guess FROM devices WHERE did=$1", [did]);
+  if (!row) return fail("That device isn't in the list any more.");
+  await query("UPDATE devices SET main = (did = $1)", [did]);
+  return { ok: true, note: `${row.name || row.guess || "That device"} is your default device.` };
+}
+export async function forgetDevice(did: string): Promise<R> {
+  await requireAdmin();
+  if (!DID.test(did)) return fail("That device isn't in the list any more.");
+  // its sessions go with it, so a browser being forgotten is signed out too
+  await query("UPDATE sessions SET revoked=true WHERE did=$1", [did]);
+  await query("DELETE FROM devices WHERE did=$1", [did]);
+  return { ok: true, note: "Forgotten. It comes back as a new device the next time it signs in." };
+}
+
 // ---------- two-step login ----------
 export async function twoStepStart(): Promise<{ ok: true; secret: string; uri: string } | { ok: false; error: string }> {
   await requireAdmin();

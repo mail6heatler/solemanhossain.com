@@ -3,9 +3,9 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { OPS_LIMITS } from "@/lib/ops";
 import {
-  backupNow, binDelete, binEmpty, binRestore, blockChat, deleteBackup, historyGoBack, pictureList, restoreBackup, saveSiteText, saveSpamWords, saveTimezone,
-  saveUsername, setPrivatePassword, signOutDevice, telegramFindChat, telegramForget, telegramTest, telegramToken, twoStepConfirm, twoStepNewCodes, twoStepOff,
-  twoStepStart, unblock,
+  backupNow, binDelete, binEmpty, binRestore, blockChat, defaultDevice, deleteBackup, forgetDevice, historyGoBack, nameDevice, pictureList, restoreBackup,
+  saveSiteText, saveSpamWords, saveTimezone, saveUsername, setPrivatePassword, signOutDevice, telegramFindChat, telegramForget, telegramTest, telegramToken,
+  twoStepConfirm, twoStepNewCodes, twoStepOff, twoStepStart, unblock,
 } from "@/app/opsActions";
 import { CopyButton, UploadField } from "../Widgets";
 import PasswordInput from "../PasswordInput";
@@ -206,15 +206,56 @@ function Pictures() {
   );
 }
 
+/**
+ * The owner's own browsers (2026-12-28): named, one of them the default, which the sign-in page greets and fills the username in for. Renaming
+ * keeps its own Save, like the login name; Make default and Forget are presses, like Sign out.
+ */
+function MyDevices({ known, here }: { known: Known[]; here: string }) {
+  const a = useAct();
+  const [names, setNames] = useState<Record<string, string>>({});
+  const nameOf = (d: Known) => names[d.did] ?? d.name;
+  return (
+    <Card title="Your devices" icon="device-desktop" state={<span className="ops-count">{known.length}</span>}>
+      <div className="hint">The browsers you sign in from. Your <b>default device</b> is greeted by name on the sign-in page, with your username already in, so getting back in is one tap. A browser is remembered from its first sign-in; Chrome and Edge on the same computer are two browsers, and clearing a browser&apos;s data makes it new again.</div>
+      <a.Msg />
+      <ul className="ops-list">{known.map((d) => (
+        <li key={d.did}>
+          <i className={`ti ti-${/Android|iPhone|iPad/.test(d.guess) ? "device-mobile" : "device-laptop"} ops-li`} aria-hidden />
+          <div className="grow">
+            <b>{d.name || d.guess || "A browser"}{d.main && <span className="ops-tag">Default</span>}{d.did === here && <span className="ops-tag">This one</span>}</b>
+            <small>{d.guess}{d.ip ? ` · ${d.ip}` : ""} · {d.signins} sign-in{d.signins === 1 ? "" : "s"} · last <When at={d.last} /></small>
+            <div className="ops-row">
+              <input className="inp" aria-label={`Name for ${d.guess}`} maxLength={40} placeholder={d.guess} value={nameOf(d)} onChange={(e) => setNames({ ...names, [d.did]: e.target.value })} />
+              <button type="button" className="b-out b-sm" disabled={a.busy === d.did || nameOf(d) === d.name} onClick={() => void a.run(d.did, () => nameDevice(d.did, nameOf(d)))}><i className="ti ti-check" />Save name</button>
+              {!d.main && <button type="button" className="b-mint b-sm" disabled={!!a.busy} onClick={() => void a.run(d.did, () => defaultDevice(d.did))}><i className="ti ti-star" />Make default</button>}
+              <Sure label="Forget" yes="Forget it" icon="trash" disabled={!!a.busy} onYes={() => void a.run(d.did, () => forgetDevice(d.did))} />
+            </div>
+          </div>
+        </li>
+      ))}</ul>
+      {!known.length && <div className="hint">Your browsers appear here from their next sign-in.</div>}
+    </Card>
+  );
+}
+
+export type Known = { did: string; name: string; guess: string; ip: string; main: boolean; signins: number; last: string };
+
 // ================= Login & security =================
-export function SecurityTab({ twoStep, logins, devices, current, children }: {
+export function SecurityTab({ twoStep, logins, devices, known, current, hereDevice, children }: {
   twoStep: boolean; logins: { at: string; ok: boolean; ip: string; device: string; note: string }[];
-  devices: { sid: string; device: string; ip: string; created: string; seen: string }[]; current: string; children: React.ReactNode;
+  devices: { sid: string; device: string; ip: string; created: string; seen: string }[]; known: Known[]; current: string; hereDevice: string; children: React.ReactNode;
 }) {
   const { ops, set } = useOps();
   const dv = useAct();
   return (<>
     {children /* the password form and Log out buttons, drawn by the page */}
+    <Card title="Sign out when the dashboard is closed" icon="clock-hour-4" k="lock" flag={{ value: ops.lock.on, set: (v) => set("lock", { on: v }) }} onLabel="On" offLabel="Off">
+      <Range id="ops-lockm" label="Sign out after" value={ops.lock.minutes} lim={OPS_LIMITS.lockMinutes} unit={` minute${ops.lock.minutes === 1 ? "" : "s"}`} onChange={(v) => set("lock", { minutes: v }, true)} />
+      <div className="hint">{ops.lock.on
+        ? <>Closing the last dashboard tab signs that device out, and so does closing the browser, shutting the computer down or a flat battery &mdash; your default device included. Moving between dashboard pages and saving never sign you out. On a phone, leaving the dashboard for longer than this counts as closing it, so you sign in again when you come back.</>
+        : <>Off: a sign-in lasts 30 days on each device, as it did before, until you log out.</>}</div>
+    </Card>
+    <MyDevices known={known} here={hereDevice} />
     <TwoStep on={twoStep} />
     <Card title="Lock after wrong passwords" icon="lock" k="lockout" flag={{ value: ops.lockout.on, set: (v) => set("lockout", { on: v }) }}>
       <div className="ops-row">
@@ -234,8 +275,8 @@ export function SecurityTab({ twoStep, logins, devices, current, children }: {
         ))}</ul>
       ) : <div className="hint">Nothing yet.</div>}
     </Card>
-    <Card title="Your devices" icon="devices" state={<span className="ops-count">{devices.length}</span>}>
-      <div className="hint">Where you&apos;re signed in to the dashboard. Sign out one you don&apos;t know, then change your password.</div>
+    <Card title="Signed in right now" icon="devices" state={<span className="ops-count">{devices.length}</span>}>
+      <div className="hint">Where the dashboard is open, or was in the last few minutes. Sign out one you don&apos;t know, then change your password.{ops.lock.on && " With the lock above on, a device drops off this list by itself once its dashboard is closed."}</div>
       <dv.Msg />
       <ul className="ops-list">{devices.map((d) => (
         <li key={d.sid}>

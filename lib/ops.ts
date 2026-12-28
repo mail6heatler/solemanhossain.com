@@ -9,6 +9,8 @@ export type OpsSettings = {
   bin: { on: boolean; days: number };
   history: { on: boolean; keep: number };
   lockout: { on: boolean; tries: number; minutes: number };
+  /** the dashboard closed on a device signs that device out (2026-12-28): `minutes` of silence, counted from its last open tab */
+  lock: { on: boolean; minutes: number };
   loginLog: { on: boolean };
   twoStep: { on: boolean };
   maintenance: { on: boolean; title: string; text: string; emoji: string };
@@ -34,7 +36,7 @@ export type OpsSettings = {
 };
 
 export const OPS_LIMITS = {
-  keepBackups: [3, 30], binDays: [7, 90], keepHistory: [10, 100], tries: [3, 10], minutes: [5, 120], perHour: [3, 60], months: [1, 36],
+  keepBackups: [3, 30], binDays: [7, 90], keepHistory: [10, 100], tries: [3, 10], minutes: [5, 120], perHour: [3, 60], months: [1, 36], lockMinutes: [1, 30],
 } as const;
 
 export const DEFAULT_OPS: OpsSettings = {
@@ -42,6 +44,7 @@ export const DEFAULT_OPS: OpsSettings = {
   bin: { on: true, days: 30 },
   history: { on: true, keep: 30 },
   lockout: { on: true, tries: 5, minutes: 15 },
+  lock: { on: true, minutes: 2 },
   loginLog: { on: true },
   twoStep: { on: false },
   maintenance: { on: false, title: "Back soon", text: "I'm making a few changes. Please come back in a little while.", emoji: "🛠️" },
@@ -75,6 +78,7 @@ export function cleanOps(raw: unknown): OpsSettings {
     bin: { on: flag(bin.on, d.bin.on), days: num(bin.days, d.bin.days, OPS_LIMITS.binDays) },
     history: { on: flag(h.on, d.history.on), keep: num(h.keep, d.history.keep, OPS_LIMITS.keepHistory) },
     lockout: { on: flag(lo.on, d.lockout.on), tries: num(lo.tries, d.lockout.tries, OPS_LIMITS.tries), minutes: num(lo.minutes, d.lockout.minutes, OPS_LIMITS.minutes) },
+    lock: { on: flag(obj(o.lock).on, d.lock.on), minutes: num(obj(o.lock).minutes, d.lock.minutes, OPS_LIMITS.lockMinutes) },
     loginLog: { on: flag(obj(o.loginLog).on, d.loginLog.on) },
     twoStep: { on: flag(obj(o.twoStep).on, d.twoStep.on) },
     maintenance: { on: flag(m.on, d.maintenance.on), title: txt(m.title, d.maintenance.title, 80), text: txt(m.text, d.maintenance.text, 300), emoji: txt(m.emoji, d.maintenance.emoji, 8) },

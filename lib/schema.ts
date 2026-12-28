@@ -187,6 +187,11 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS settings_history (id SERIAL PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), label TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '')`,
   `CREATE TABLE IF NOT EXISTS login_log (id SERIAL PRIMARY KEY, at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ok BOOLEAN NOT NULL DEFAULT false, ip_hash TEXT NOT NULL DEFAULT '', ip_hint TEXT NOT NULL DEFAULT '', device TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '')`,
   `CREATE TABLE IF NOT EXISTS sessions (sid TEXT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), device TEXT NOT NULL DEFAULT '', ip_hint TEXT NOT NULL DEFAULT '', revoked BOOLEAN NOT NULL DEFAULT false)`,
+  // 2026-12-28: the dashboard signs itself out when its last tab closes or the device goes off (lib/auth.ts). `bye_at` is the closing word a tab
+  // sends, `did` which known browser the session belongs to, and `devices` is the owner's own browsers, one of them the default.
+  `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS bye_at TIMESTAMPTZ`,
+  `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS did TEXT NOT NULL DEFAULT ''`,
+  `CREATE TABLE IF NOT EXISTS devices (did TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', guess TEXT NOT NULL DEFAULT '', ip_hint TEXT NOT NULL DEFAULT '', main BOOLEAN NOT NULL DEFAULT false, signins INT NOT NULL DEFAULT 0, first_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
   // the visitor log (2026-12-27, lib/visits.ts): a visitor is a browser (or several joined: `main` is the one they were joined into), a visit ends after
   // 30 minutes away, its steps are the sections and entries they were in and what they did, `pl` is one page load. Only the owner deletes from it.
   `CREATE TABLE IF NOT EXISTS visitors (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', auto_name TEXT NOT NULL DEFAULT '', star BOOLEAN NOT NULL DEFAULT false, note TEXT NOT NULL DEFAULT '', device TEXT NOT NULL DEFAULT '{}', ip TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '', loc TEXT NOT NULL DEFAULT '', me BOOLEAN NOT NULL DEFAULT false, main TEXT NOT NULL DEFAULT '', first_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
