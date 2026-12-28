@@ -14,8 +14,15 @@ export type Cx = {
 };
 export const I = ({ n }: { n: string }) => <i className={`ti ti-${n}`} aria-hidden="true" />;
 export const Name = ({ v, cfg }: { v: { id: string; name: string; star?: boolean }; cfg: VlogSettings }) => <>{whoIs({ id: v.id, name: cfg.names ? v.name : "" })}</>;
-/** the avatar they picked in the Terms box, or their code's first letter from before it */
-export const Avatar = ({ v }: { v: { id: string; av: string } }) => (v.av ? <span className="vlg-av" dangerouslySetInnerHTML={{ __html: avSvg(v.av) }} /> : <span className="vlg-av none" aria-hidden="true"><I n="user" /></span>);
+/** the avatar they picked in the Terms box, or their code's first letter from before it; one of the owner's own browsers wears a ring */
+export const Avatar = ({ v }: { v: { id: string; av: string; me?: boolean } }) => (v.av
+  ? <span className={`vlg-av${v.me ? " mine" : ""}`} dangerouslySetInnerHTML={{ __html: avSvg(v.av) }} />
+  : <span className={`vlg-av none${v.me ? " mine" : ""}`} aria-hidden="true"><I n="user" /></span>);
+/**
+ * One of the owner's own browsers. Their rows sit in every list beside the visitors' (2026-12-28, they asked), so each one says whose it is: this
+ * tag, a soft tint on the row (`vlg-mine`) and the ring on the avatar. They are still left out of every chart.
+ */
+export const You = ({ v }: { v: { me?: boolean } }) => (v.me ? <span className="vlg-you" title="One of your own browsers. It stays out of the charts.">You</span> : null);
 /** `mid`: inside a sentence, so “today” instead of “Today” */
 export const Day = ({ at, tz, mid }: { at: string; tz: string; mid?: boolean }) => <span suppressHydrationWarning>{mid ? dayIn(at, tz).replace(/^(T|Y)(?=oday|esterday)/, (c) => c.toLowerCase()) : dayIn(at, tz)}</span>;
 export const Clock = ({ at, tz }: { at: string; tz: string }) => <span suppressHydrationWarning>{clockIn(at, tz)}</span>;

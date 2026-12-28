@@ -58,7 +58,7 @@ export async function browserOf(req: Request, b: Hints, cfg: Seen, spare = "", a
   const h = req.headers, jar = await cookies(), kept = jar.get(VISITOR_COOKIE)?.value ?? "";
   const id = !anew && ID.test(kept) ? kept : !anew && ID.test(String(b.id)) ? String(b.id) : spare || Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, "0")).join("");
   if (kept !== id) jar.set(VISITOR_COOKIE, id, { httpOnly: true, sameSite: "lax", path: "/", maxAge: YEAR, secure: process.env.NODE_ENV === "production" });
-  const was = await queryOne("SELECT id, main, me, device FROM visitors WHERE id=$1", [id]);
+  const was = await queryOne("SELECT id, main, me, notme, device FROM visitors WHERE id=$1", [id]);
   const cc = cfg.ip ? (h.get("x-vercel-ip-country") ?? "").toUpperCase().slice(0, 2) : "";
   const at = { ip: cfg.ip ? ipOf(h).slice(0, 60) : "", city: cfg.ip ? one(dec(h.get("x-vercel-ip-city") ?? ""), 60) : "", country: country(cc) };
   let device: VDevice | null = null;
@@ -122,10 +122,11 @@ export async function recordVisit(req: Request): Promise<{ on: boolean; id?: str
   const boss = await isAdmin().catch(() => false);
 
   const { id, was, at, device, keep } = await browserOf(req, b, cfg, visit + pl);
-  // signed in to the dashboard on this device: the visit is kept, marked "me" (2026-12-28, the owner asked). Every count and chart says NOT me,
-  // so it never reaches their numbers; the log's "me" filter is where they see themselves. The mark comes from isAdmin, never from a cookie a
-  // stranger could copy, and once set it stays (a browser the owner marked by hand keeps it too).
-  if (boss && !was?.me) await query("UPDATE visitors SET me=true WHERE id=$1 OR main=$1", [String(was?.main || id)]);
+  // signed in to the dashboard on this device: the visit is kept, marked "me" (2026-12-28, the owner asked). Every chart says NOT me, so it never
+  // reaches their numbers; the rows themselves are in every list, tinted and tagged "You" (2026-12-28, round two). The mark comes from isAdmin,
+  // never from a cookie a stranger could copy, and once set it stays — unless the owner pressed "they're a visitor again" (`notme`), which must
+  // stick, or this line would mark the device back on its next check-in.
+  if (boss && !was?.me && !was?.notme) await query("UPDATE visitors SET me=true WHERE id=$1 OR main=$1", [String(was?.main || id)]);
   if (settings.terms.on && (await mustAgree(id))) return { on: false, again: true };
   const vid = String(was?.main || id);
   const need = cfg.device && !device && (!was || !String(was.device ?? "").includes("model"));
@@ -282,9 +283,14 @@ const LIST = `
     FROM agreements q JOIN visitors w ON w.id = q.vid ORDER BY COALESCE(NULLIF(w.main, ''), w.id), q.id DESC) g ON g.vid = v.id
   LEFT JOIN (SELECT DISTINCT z.vid, TRUE AS rep FROM visit_replays q JOIN visits z ON z.id = q.visit) p ON p.vid = v.id
   WHERE v.main = ''`;
+/**
+ * The filters. The owner's own rows are in every one of them (2026-12-28, they asked), tinted and tagged "You" in the dashboard; "You" is the
+ * quick way to see only themselves. Each chip's count therefore matches the list it opens. The charts (`visitorCharts`) and the Overview's two
+ * numbers stay `NOT me`, so what they say about visitors stays about visitors.
+ */
 const WHERE: Record<VFilter, string> = {
-  all: "NOT me", now: "NOT me AND now", star: "NOT me AND star", new: "NOT me AND n <= 1", back: "NOT me AND n > 1", phone: `NOT me AND device LIKE '%"type":"phone"%'`,
-  pc: `NOT me AND device LIKE '%"type":"pc"%'`, loc: "NOT me AND loc <> ''", noloc: "NOT me AND loc = '' AND aid IS NOT NULL", read: "NOT me AND aread", me: "me",
+  all: "TRUE", now: "now", star: "star", new: "n <= 1", back: "n > 1", phone: `device LIKE '%"type":"phone"%'`,
+  pc: `device LIKE '%"type":"pc"%'`, loc: "loc <> ''", noloc: "loc = '' AND aid IS NOT NULL", read: "aread", me: "me",
 };
 
 /**
@@ -331,10 +337,10 @@ function toRow(r: Row, m: Places, t: Truth): VRow {
   };
 }
 
-/** the box on the Overview: who's here now and the latest five */
+/** the box on the Overview: who's here now and the latest five, the owner's own browsers among them (tagged "You"); its two numbers are visitors only */
 export async function visitorBox(): Promise<VBox> {
   const [t, m, rows, sum] = await Promise.all([
-    truths(), places(), query(`SELECT * FROM (${LIST}) t WHERE NOT me ORDER BY now DESC, last_at DESC LIMIT 5`),
+    truths(), places(), query(`SELECT * FROM (${LIST}) t ORDER BY now DESC, last_at DESC LIMIT 5`),
     queryOne(`SELECT (SELECT COUNT(DISTINCT z.vid) FROM visits z JOIN visitors v ON v.id = z.vid WHERE NOT v.me AND z.open AND z.last_at > NOW() - INTERVAL '50 seconds')::int AS now, (SELECT COUNT(*) FROM visitors WHERE main = '' AND NOT me)::int AS total`),
   ]);
   return { now: Number(sum?.now ?? 0), total: Number(sum?.total ?? 0), rows: rows.map((r) => toRow(r, m, t)) };
@@ -513,7 +519,8 @@ export async function alikeVisitors(id: string, q: string): Promise<VAlike[]> {
   const v = ID.test(id) ? await queryOne("SELECT * FROM visitors WHERE id=$1", [id]) : null;
   if (!v) return [];
   const cfg = (await getSettings()).ops.vlog, t = await truths(), town = (r: Row) => townOf(t, String(r.id), String(r.ip), String(r.city)).city, d = deviceOf(v.device), find = one(q, 60).replace(/^#/, "").replace(/[\\%_]/g, "\\$&");
-  const rows = await query(`SELECT * FROM visitors WHERE main = '' AND NOT me AND id <> $1 AND ($2 = '' OR (name || ' ' || auto_name || ' ' || funny || ' ' || device || ' ' || city || ' ' || country || ' ' || ip) ILIKE '%' || $2 || '%' OR id LIKE LOWER($2) || '%') ORDER BY last_at DESC LIMIT 400`, [id, find]);
+  // one of the owner's own browsers is offered the owner's other browsers, a visitor the other visitors
+  const rows = await query(`SELECT * FROM visitors WHERE main = '' AND me = $3 AND id <> $1 AND ($2 = '' OR (name || ' ' || auto_name || ' ' || funny || ' ' || device || ' ' || city || ' ' || country || ' ' || ip) ILIKE '%' || $2 || '%' OR id LIKE LOWER($2) || '%') ORDER BY last_at DESC LIMIT 400`, [id, find, !!v.me]);
   const score = (r: Row) => {
     const o = deviceOf(r.device), net = cfg.ip && !!v.ip && r.ip === v.ip, model = cfg.device && !!d.model && (d.code ? o.code === d.code : o.model === d.model && o.scr === d.scr), city = cfg.ip && !!town(v) && town(r) === town(v);
     return { n: (net ? 4 : 0) + (model ? 2 : 0) + (city ? 1 : 0), same: net && model ? "Same internet and device" : net ? "Same internet connection" : model ? `Same kind of ${d.type === "pc" ? "computer" : "phone"}` : city ? "Same city" : "" };
@@ -594,9 +601,12 @@ export async function deleteVisitors(what: { ids: string[] } | { visit: string }
   await askAgain(people.map((p) => String(p.id)), true);
   return { bin, n: people.filter((p) => !p.main).length };
 }
-/** "This is me": a browser of the owner's own that isn't signed in is left out from then on */
+/**
+ * "This is me": a browser of the owner's own is tagged "You" and kept out of the charts from then on. Taking it back sets `notme`, which the
+ * dashboard's own check-in reads, so a browser signed in to the dashboard isn't marked again on its next visit (2026-12-28).
+ */
 export async function markMine(id: string, me: boolean) {
-  if (ID.test(id)) await query("UPDATE visitors SET me=$2 WHERE id=$1 OR main=$1", [id, me]);
+  if (ID.test(id)) await query("UPDATE visitors SET me=$2, notme=NOT $2 WHERE id=$1 OR main=$1", [id, me]);
 }
 export const forgetPlace = (id: string) => (ID.test(id) ? query("UPDATE visitors SET loc='' WHERE id=$1", [id]) : Promise.resolve([]));
 export const nameVisitor = (id: string, name: string) => (ID.test(id) ? query("UPDATE visitors SET name=$2 WHERE id=$1", [id, one(name, VLOG_MAX.name)]) : Promise.resolve([]));

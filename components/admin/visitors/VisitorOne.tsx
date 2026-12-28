@@ -5,7 +5,7 @@ import { dur, shortId, srcSay, VLOG_MAX, whoIs, type VFull, type VVisit } from "
 import { agDrop, agOne } from "@/app/termsActions";
 import MergeBox from "./MergeBox";
 import ReplayBox from "./ReplayBox";
-import { Avatar, Bars, binNote, Clock, Day, I, useEvery, type Cx } from "./parts";
+import { Avatar, Bars, binNote, Clock, Day, I, useEvery, You, type Cx } from "./parts";
 
 /** a visit as a list of steps: when, where or what, and how long */
 function Steps({ v, cx }: { v: VVisit; cx: Cx }) {
@@ -44,9 +44,9 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
       if (!visit || r.gone) go("list", true);
     },
   });
-  const mine = () => (v.me ? act(() => vlMine(v.id, false), "They're a visitor again") : ask({
-    h: "Is this one of your own browsers?", p: "It's left out of the log and its numbers from now on. You find it again under You, in the list's filters, and can take it back.", yes: "Yes, it's me",
-    run: async () => { await act(() => vlMine(v.id, true), "Left out from now on"); },
+  const mine = () => (v.me ? act(() => vlMine(v.id, false), "A visitor again, counted like anyone") : ask({
+    h: "Is this one of your own browsers?", p: "It stays in the log, tagged You and shaded, and is left out of your visitor counts and charts from now on. The You filter shows only your own, and you can take this back any time.", yes: "Yes, it's me",
+    run: async () => { await act(() => vlMine(v.id, true), "Tagged You, and out of the charts"); },
   }));
 
   const paper = async () => {
@@ -69,11 +69,11 @@ export default function VisitorOne({ id, cx }: { id: string; cx: Cx }) {
   return (
     <div>
       {Back}
-      <div className="vlg-head">
+      <div className={`vlg-head${v.me ? " vlg-mine" : ""}`}>
         {cfg.names && <Avatar v={v} />}
         <div>
-          <h2>{who}{cfg.names && v.star && <span className="vlg-star" title="Starred"><I n="star-filled" /></span>}</h2>
-          <p>{v.now ? <><i className="vlg-dot" />Here now{v.here && `, in ${v.here}`}</> : <>Last here <Day mid at={v.last} tz={tz} /> at <Clock at={v.last} tz={tz} /></>}{cfg.names && v.name ? ` · ${shortId(v.id)}` : ""}{v.me ? " · this is you, left out of the log" : ""}</p>
+          <h2>{who}<You v={v} />{cfg.names && v.star && <span className="vlg-star" title="Starred"><I n="star-filled" /></span>}</h2>
+          <p>{v.now ? <><i className="vlg-dot" />Here now{v.here && `, in ${v.here}`}</> : <>Last here <Day mid at={v.last} tz={tz} /> at <Clock at={v.last} tz={tz} /></>}{cfg.names && v.name ? ` · ${shortId(v.id)}` : ""}{v.me ? " · one of your own browsers, left out of the charts" : ""}</p>
         </div>
         <div className="vlg-row">
           {cfg.names && <button type="button" className="b-out b-sm" onClick={() => act(() => vlStar([v.id], !v.star), v.star ? "Star removed" : "Starred")}><I n={v.star ? "star-filled" : "star"} />{v.star ? "Starred" : "Star"}</button>}

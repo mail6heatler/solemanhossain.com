@@ -159,3 +159,15 @@ html[data-adm="aurora"] .vlg { background: radial-gradient(60vmax 40vmax at 12% 
 .vlg-no { display: block; margin-top: 2px; } .vlg-no i { margin-right: 4px; vertical-align: -1px; }
 .vlg .vlg-pdf { min-height: 32px; margin-top: 5px; padding: 0 10px; font-size: 12.5px; }
 .vlg-tick { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; font-size: 13.5px; line-height: 1.4; text-align: left; cursor: pointer; } .vlg-tick input { flex: none; width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--mint); }
+
+/* The owner's own browsers (2026-12-28, they asked): in every list beside the visitors', told apart by a soft tint, the You tag and a ring on the
+   avatar. The tint is written at one class and one tag, below the list's own :hover and .sel rules, so pointing at the row and selecting it still show.
+   `.me` was taken (chat bubbles in admin.css), hence vlg-mine. One blue (--vb) in all four dashboard looks. */
+tr.vlg-mine, li.vlg-mine { background: color-mix(in srgb, var(--vb) 10%, transparent); }
+.adm.dark :is(tr.vlg-mine, li.vlg-mine) { background: color-mix(in srgb, var(--vb) 15%, transparent); }
+.vlg-you { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--vb) 24%, transparent); color: var(--text-strong); font: 700 11px/1.55 "Space Grotesk", sans-serif; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; vertical-align: 1px; }
+.vlg-head h2 .vlg-you { font-size: 13px; vertical-align: 6px; }
+.vlg-head.vlg-mine { padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--vb) 10%, transparent); }
+.adm.dark .vlg-head.vlg-mine { background: color-mix(in srgb, var(--vb) 15%, transparent); }
+.vlg-av.mine { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vb) 62%, transparent); }
+.vlg-head > .vlg-av.mine { box-shadow: 0 0 0 4px color-mix(in srgb, var(--vb) 62%, transparent); }

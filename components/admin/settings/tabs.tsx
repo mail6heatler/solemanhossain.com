@@ -367,7 +367,7 @@ export function VisitorsTab({ week, bot, chat, words, blocked }: { week: number;
   return (<>
     <VisitorCards tg={!!bot && chat} />
     <Card title="Your own visits" icon="user-check" k="countMe" flag={{ value: ops.countMe, set: (v) => set("countMe", v) }} onLabel="Counted" offLabel="Not counted">
-      <div className="hint">{week} visitors in the last 7 days{ops.countMe ? ", including you." : ". Browsers you've signed in to the dashboard on aren't counted as visitors or as people here now."} Either way your own visits are kept in the visitor log under <b>Me</b>, and they never reach the charts.</div>
+      <div className="hint">{week} visitors in the last 7 days{ops.countMe ? ", including you." : ". Browsers you've signed in to the dashboard on aren't counted as visitors or as people here now."} Either way your own visits are kept in the visitor log, shaded and tagged <b>You</b> in every list, and they never reach the charts.</div>
     </Card>
     <Card title="Names and avatars on the site" icon="id-badge" waits={ops.passes.on !== base.passes.on || ops.passes.live !== base.passes.live} flag={{ value: ops.passes.on, set: (v) => set("passes", { on: v }) }} onLabel="Showing" offLabel="Hidden">
       <div className="hint">Visitors see each other&apos;s name and avatar from the Terms box beside reactions, shares, comments, chats and notes on the Wall. Hidden: reactions and shares say &ldquo;Someone&rdquo; again and the avatars go. Your Inbox shows them either way. Reactions from before passes always say &ldquo;Someone&rdquo;, because those people were told only you would see their name.</div>

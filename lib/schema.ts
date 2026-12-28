@@ -199,6 +199,8 @@ export const SCHEMA = [
   // the records of agreement: `data` is the record as it was at that moment, `loc` how the location question ended, `hash` a fingerprint of both
   `ALTER TABLE visitors ADD COLUMN IF NOT EXISTS funny TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE visitors ADD COLUMN IF NOT EXISTS av TEXT NOT NULL DEFAULT ''`,
+  // 2026-12-28: the owner pressed "they're a visitor again" on one of their own browsers, so signing in to the dashboard on it must not mark it "me" again
+  `ALTER TABLE visitors ADD COLUMN IF NOT EXISTS notme BOOLEAN NOT NULL DEFAULT false`,
   `CREATE TABLE IF NOT EXISTS pass_names (name TEXT PRIMARY KEY)`,
   `CREATE TABLE IF NOT EXISTS agreements (id SERIAL PRIMARY KEY, vid TEXT NOT NULL DEFAULT '', at TIMESTAMPTZ NOT NULL DEFAULT NOW(), name TEXT NOT NULL DEFAULT '', funny TEXT NOT NULL DEFAULT '', av TEXT NOT NULL DEFAULT '', ver INT NOT NULL DEFAULT 1, full_read BOOLEAN NOT NULL DEFAULT false, secs INT NOT NULL DEFAULT 0, loc TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '', hash TEXT NOT NULL DEFAULT '')`,
   `CREATE INDEX IF NOT EXISTS agreements_vid ON agreements (vid, id DESC)`,

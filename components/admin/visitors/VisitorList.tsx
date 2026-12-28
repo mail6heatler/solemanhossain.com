@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { vlDelete, vlList, vlStar } from "@/app/visitorActions";
 import { clockIn, dayIn, dur, shortId, srcCap, whoIs, type VFilter, type VList, type VlogSettings, type VRow } from "@/lib/visits";
 import { agOne } from "@/app/termsActions";
-import { Avatar, binNote, Clock, Day, HereNow, I, Name, Town, useEvery, type Cx } from "./parts";
+import { Avatar, binNote, Clock, Day, HereNow, I, Name, Town, useEvery, You, type Cx } from "./parts";
 
 type Col = "dev" | "ip" | "last" | "time" | "did" | "first" | "from" | "ag";
 const COLS: [Col, string][] = [["dev", "Device"], ["ip", "Place and IP"], ["last", "Last visit"], ["time", "Time spent"], ["did", "What they did"], ["ag", "Agreed"], ["first", "First seen"], ["from", "Came from"]];
@@ -118,9 +118,9 @@ export default function VisitorList({ cx, on }: { cx: Cx; on: boolean }) {
           <table>
             <thead><tr><th className="t-sel"><span className="vlg-sr">Select</span></th><th>Visitor</th>{shown.map(([c, l]) => <th key={c}>{l}</th>)}</tr></thead>
             <tbody>{rows.map((v) => (
-              <tr key={v.id} className={sel.includes(v.id) ? "sel" : ""} onClick={(e) => { if (!(e.target as Element).closest("button,input,.t-sel")) go(v.id); }}>
+              <tr key={v.id} className={`${v.me ? "vlg-mine" : ""}${sel.includes(v.id) ? " sel" : ""}`} onClick={(e) => { if (!(e.target as Element).closest("button,input,.t-sel")) go(v.id); }}>
                 <td className="t-sel"><input type="checkbox" aria-label={`Select ${whoIs(v)}`} checked={sel.includes(v.id)} onChange={(e) => setSel(e.target.checked ? [...sel, v.id] : sel.filter((x) => x !== v.id))} /></td>
-                <td className="t-name"><div className="vlg-who">{cfg.names && <Avatar v={v} />}<div><button type="button" onClick={() => go(v.id)}><Name v={v} cfg={cfg} /></button>{cfg.names && v.star && <span className="vlg-star" title="Starred"><I n="star-filled" /></span>}<small>{cfg.names && v.name ? `${shortId(v.id)}${v.funny && v.funny !== v.name ? ` · was ${v.funny}` : ""}` : v.n === 1 ? "first visit" : `came ${v.n} times`}</small></div></div></td>
+                <td className="t-name"><div className="vlg-who">{cfg.names && <Avatar v={v} />}<div><button type="button" onClick={() => go(v.id)}><Name v={v} cfg={cfg} /></button><You v={v} />{cfg.names && v.star && <span className="vlg-star" title="Starred"><I n="star-filled" /></span>}<small>{cfg.names && v.name ? `${shortId(v.id)}${v.funny && v.funny !== v.name ? ` · was ${v.funny}` : ""}` : v.n === 1 ? "first visit" : `came ${v.n} times`}</small></div></div></td>
                 {shown.map(([c]) => <td key={c} className={`t-${c}`}>{cell[c](v)}</td>)}
               </tr>
             ))}</tbody>
@@ -128,7 +128,7 @@ export default function VisitorList({ cx, on }: { cx: Cx; on: boolean }) {
         )}
       </div>
       {data && data.total > rows.length && <div className="vlg-more"><button type="button" className="b-out" onClick={() => setLimit((n) => n + 50)}><I n="chevron-down" />Show more ({data.total - rows.length} left)</button></div>}
-      <div className="vlg-foot"><span>Nothing is deleted unless you delete it.{(data?.no ?? 0) > 0 && ` ${data?.no} ${data?.no === 1 ? "person" : "people"} pressed Reject. Only the number is kept.`}</span>{(data?.counts.all ?? 0) + (data?.counts.me ?? 0) > 0 && <button type="button" className="b-danger b-sm" onClick={() => del("all")}><I n="trash" />Delete everything</button>}</div>
+      <div className="vlg-foot"><span>Nothing is deleted unless you delete it.{(data?.no ?? 0) > 0 && ` ${data?.no} ${data?.no === 1 ? "person" : "people"} pressed Reject. Only the number is kept.`}</span>{(data?.counts.all ?? 0) > 0 && <button type="button" className="b-danger b-sm" onClick={() => del("all")}><I n="trash" />Delete everything</button>}</div>
     </div>
   );
 }

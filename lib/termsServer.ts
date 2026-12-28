@@ -117,8 +117,9 @@ export async function agree(req: Request, b: { funny?: unknown; typed?: unknown;
   if (s.ops.vlog.on) {
     await who.keep();
     await query("UPDATE visitors SET funny=$2, av=$3, auto_name=$4 WHERE id=$1", [who.id, funny, av, s.ops.vlog.names ? own : ""]);
-    // signed in to the dashboard on this device: marked "me" from this very moment, so it never shows in the log as a stranger first
-    if (await isAdmin().catch(() => false)) await query("UPDATE visitors SET me=true WHERE id=$1 OR main=$1", [String(who.was?.main || who.id)]);
+    // signed in to the dashboard on this device: marked "me" from this very moment, so it never shows in the log as a stranger first. A browser
+    // the owner has said is not theirs (`notme`) keeps that, as in recordVisit.
+    if (!who.was?.notme && (await isAdmin().catch(() => false))) await query("UPDATE visitors SET me=true WHERE id=$1 OR main=$1", [String(who.was?.main || who.id)]);
     // a browser joined into another visitor: the one the list shows wears the same face
     if (who.was?.main) await query("UPDATE visitors SET av=$2, funny=CASE WHEN funny='' THEN $3 ELSE funny END WHERE id=$1", [String(who.was.main), av, funny]);
   }

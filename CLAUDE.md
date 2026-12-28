@@ -492,6 +492,7 @@ The owner asked who visits, for how long, on what and from where, and approved a
 - **Light replay** (`visitReplay.ts`, `ReplayBox.tsx`): only the pointer, taps (and which card) and the middle of the screen as a place in its section, as whole numbers, at most 8 a second, gzipped, up to about 900 KB a visit. The player shows the real page of today in a frame at the visitor's screen size and moves it; pauses are cut to 1.5 s.
 - **Deleting** goes through the recycle bin (kind `visitor`) with Undo in the message. Replays over 8 MB aren't kept there.
 - Charts leave the owner's own browsers out, use one blue (`--vb`, validated in both modes), and only claim a "busiest" anything from 10 visits up.
+- **The owner's own rows are in every list (2026-12-28, they asked).** No filter in the `WHERE` map says `NOT me` any more, so each chip's count matches the list it opens, and `visitorBox`'s latest five shows them too; they are tinted, tagged **You** and ringed (`vlg-mine`, `.vlg-you`, `.vlg-av.mine`; `.me` is taken by chat bubbles in `admin.css`, and the tint is written at one class so the list's `:hover` and `.sel` still win). **What must stay `NOT me`:** `visitorCharts`, and the Overview box's two numbers, which agree with the banner's "N on your site right now". Anything new that counts visitors does the same. `visitors.notme` is the owner pressing "Not me" on a signed-in device: both places that mark from `isAdmin` (`recordVisit`, `agree`) must respect it, or the next check-in marks it back.
 
 ## The Terms box (2026-12-27)
 
