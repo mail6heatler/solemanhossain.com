@@ -8,12 +8,11 @@ import { query, queryOne, type Row } from "@/lib/db";
 import { getSections, getSettings } from "@/lib/data";
 import { isAdmin } from "@/lib/auth";
 import { layoutIcon, type SiteSettings } from "@/lib/settings";
-import { avSay } from "@/lib/avatars";
 import { linkBrand } from "@/lib/connectLook";
 import { RESERVED_SLUGS, SLUG_RE } from "@/lib/ops";
-import { getSecret, ipOf, telegram, toBin } from "@/lib/opsServer";
+import { getSecret, ipOf, toBin } from "@/lib/opsServer";
 import {
-  nearTown, NO_DEVICE, readDevice, shortId, sourceOf, srcSay, VLOG_MAX,
+  nearTown, NO_DEVICE, readDevice, shortId, sourceOf, VLOG_MAX,
   type VSure, type VAlike, type VBox, type VCharts, type VChunk, type VDevice, type VFilter, type VFull, type VKind, type VLinks, type VList, type VPlay, type VRow, type VStep, type VVisit,
 } from "@/lib/visits";
 
@@ -157,15 +156,13 @@ export async function recordVisit(req: Request): Promise<{ on: boolean; id?: str
   const slug = String(b.link ?? ""), own = cfg.links && SLUG_RE.test(slug) ? await queryOne("SELECT slug, name FROM vlinks WHERE slug=$1", [slug]) : null;
   const src = own ? `your link for ${String(own.name)}` : sourceOf(one(b.ref, 500), one(b.q, 300), ua, host);
   const dev = device ? [device.model, device.br].filter(Boolean).join(", ") : "";
-  const [row] = await query(
+  await query(
     `INSERT INTO visits (id, vid, bid, started_at, src, ip, city, country, dev, here, pl, open, link) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
      ON CONFLICT (id) DO UPDATE SET last_at = NOW(), vid = EXCLUDED.vid, src = CASE WHEN EXCLUDED.link = '' THEN visits.src ELSE EXCLUDED.src END, link = CASE WHEN EXCLUDED.link = '' THEN visits.link ELSE EXCLUDED.link END, dev = CASE WHEN EXCLUDED.dev = '' THEN visits.dev ELSE EXCLUDED.dev END,
        here = CASE WHEN EXCLUDED.here IN ('', 'o:') THEN visits.here ELSE EXCLUDED.here END,
        pl = CASE WHEN EXCLUDED.open THEN EXCLUDED.pl ELSE visits.pl END,
-       open = CASE WHEN EXCLUDED.open THEN TRUE WHEN visits.pl = EXCLUDED.pl THEN FALSE ELSE visits.open END
-     RETURNING (xmax = 0) AS fresh`,
+       open = CASE WHEN EXCLUDED.open THEN TRUE WHEN visits.pl = EXCLUDED.pl THEN FALSE ELSE visits.open END`,
     [visit, vid, id, steps[0]?.at ?? new Date(now).toISOString(), src, at.ip, at.city, at.country, dev, hereIs, pl, open, own ? slug : ""]);
-  if (row?.fresh && cfg.alerts) after(async () => { const p = townOf(await truths(), vid, at.ip, at.city); await tellOwner(vid, !was, cfg, { dev, place: [p.city, at.country].filter(Boolean).join(", ") + (p.city && p.sure === "guess" ? " (a guess)" : ""), src }); });
   if (steps.length) {
     const vals: unknown[] = [visit, pl];
     const rows = steps.map((s) => { const i = vals.length; vals.push(s.n, s.k, s.label, s.ref, s.at, s.secs); return `($1,$2,$${i + 1},$${i + 2},$${i + 3},$${i + 4},$${i + 5},$${i + 6})`; });
@@ -229,21 +226,6 @@ function clickOf(url: string, s: SiteSettings, host: string): { k: VKind; label:
   let site = "", file = "";
   try { const x = new URL(at); site = x.hostname.replace(/^www\./, ""); if (x.host === host || /blob\.vercel-storage\.com$/.test(x.host)) file = dec(x.pathname.split("/").pop() ?? ""); } catch { /* */ }
   return { k: "l", label: file ? `Opened a file, ${one(file, 80)}` : `Opened a link to ${b.icon === "world" ? site.slice(0, 80) : b.label}` };
-}
-
-/** Telegram, when a visit begins: a starred visitor who's back, or (if the owner asked for it) someone new. Names and details that are switched off stay out of it. */
-async function tellOwner(vid: string, first: boolean, cfg: SiteSettings["ops"]["vlog"], z: { dev: string; place: string; src: string }) {
-  try {
-    const v = await queryOne("SELECT name, auto_name, funny, av, star, (SELECT COUNT(*) FROM visits WHERE vid=$1)::int AS n FROM visitors WHERE id=$1", [vid]);
-    if (!v || !((cfg.names && v.star) || (first && cfg.alertNew))) return;
-    // a crowd of new visitors (a post that takes off) shouldn't ring the phone all day
-    if (!v.star && Number((await queryOne("SELECT COUNT(*)::int AS n FROM visits WHERE started_at > NOW() - INTERVAL '1 hour'"))?.n ?? 0) > 40) return;
-    const [token, chat] = await Promise.all([getSecret("tg_token"), getSecret("tg_chat")]);
-    if (!token || !chat) return;
-    const called = cfg.names && String(v.name || v.auto_name || v.funny), who = called ? avSay(String(v.av ?? ""), called) : shortId(vid);
-    const lines = [v.star && cfg.names ? `⭐ ${who} is back on your site` : `👀 Someone new is on your site: ${who}`, [z.dev, z.place].filter(Boolean).join(", "), `Came from ${srcSay(z.src)}${Number(v.n) > 1 ? `, visit ${Number(v.n)}` : ""}`];
-    await telegram(token, "sendMessage", { chat_id: chat, text: lines.filter(Boolean).join("\n"), disable_web_page_preview: true });
-  } catch (e) { console.error("tellOwner", e); }
 }
 
 /**

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { OPS_LIMITS } from "@/lib/ops";
 import {
   backupNow, binDelete, binEmpty, binRestore, blockChat, defaultDevice, deleteBackup, forgetDevice, historyGoBack, nameDevice, pictureList, restoreBackup,
-  saveSiteText, saveSpamWords, saveTimezone, saveUsername, setPin, setPrivatePassword, signOutDevice, stopRemembering, stopRememberingAll, telegramFindChat, telegramForget, telegramTest, telegramToken,
+  saveSiteText, saveSpamWords, saveTimezone, saveUsername, setPin, setPrivatePassword, signOutDevice, stopRemembering, stopRememberingAll,
   twoStepConfirm, twoStepNewCodes, twoStepOff, twoStepStart, unblock,
 } from "@/app/opsActions";
 import { CopyButton, UploadField } from "../Widgets";
@@ -429,12 +429,12 @@ export function StatusTab({ useBlob, siteTitle, siteText, auto, links, host, has
 }
 
 // ================= Visitors & messages =================
-export function VisitorsTab({ week, bot, chat, words, blocked }: { week: number; bot: string; chat: boolean; words: string; blocked: { key: string; name: string }[] }) {
+export function VisitorsTab({ week, words, blocked }: { week: number; words: string; blocked: { key: string; name: string }[] }) {
   const { ops, base, set } = useOps();
-  const tg = useAct(), sp = useAct();
-  const [token, setToken] = useState(""), [w, setW] = useState(words);
+  const sp = useAct();
+  const [w, setW] = useState(words);
   return (<>
-    <VisitorCards tg={!!bot && chat} />
+    <VisitorCards />
     <Card title="Your own visits" icon="user-check" k="countMe" flag={{ value: ops.countMe, set: (v) => set("countMe", v) }} onLabel="Counted" offLabel="Not counted">
       <div className="hint">{week} visitors in the last 7 days{ops.countMe ? ", including you." : ". Browsers you've signed in to the dashboard on aren't counted as visitors or as people here now."} Either way your own visits are kept in the visitor log, shaded and tagged <b>You</b> in every list, and they never reach the charts.</div>
     </Card>
@@ -453,28 +453,6 @@ export function VisitorsTab({ week, bot, chat, words, blocked }: { week: number;
         <Sw checked={ops.cursors.owner} onChange={(v) => set("cursors", { owner: v })}>Show my own pointer to visitors, with my name and a crown 👑 (only while I&apos;m signed in on that browser)</Sw>
         <Sw checked={ops.cursors.phones} onChange={(v) => set("cursors", { phones: v })}>Show phone visitors as a dot on the right edge, where they&apos;re reading</Sw>
       </div>
-    </Card>
-    <Card title="Phone alerts on Telegram" icon="brand-telegram" k="alerts" flag={{ value: ops.alerts.on, set: (v) => set("alerts", { on: v }) }} state={<span className={`ops-count${bot && chat ? " on" : ""}`}>{bot && chat ? "Connected" : bot ? "Half way" : "Not connected"}</span>}>
-      <div className="stu-switches ops-sub">
-        <Sw checked={ops.alerts.chat} onChange={(v) => set("alerts", { chat: v })}>When someone writes in the chat</Sw>
-        <Sw checked={ops.alerts.comments} onChange={(v) => set("alerts", { comments: v })}>When someone comments on an entry</Sw>
-        <Sw checked={ops.alerts.reactions} onChange={(v) => set("alerts", { reactions: v })}>When someone reacts (can be a lot)</Sw>
-      </div>
-      {!bot ? (<>
-        <ol className="ops-steps">
-          <li>In Telegram, open <b>@BotFather</b>, send <code>/newbot</code>, and give your bot any name (only you use it).</li>
-          <li>BotFather replies with a token like <code>123456789:AAH…</code>. Paste it here:</li>
-        </ol>
-        <div className="btns"><input className="inp" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Bot token" autoComplete="off" style={{ maxWidth: 360 }} aria-label="Bot token" /><button type="button" className="b-mint b-sm" disabled={!token.trim() || !!tg.busy} onClick={() => tg.run("tok", () => telegramToken(token))}>Connect</button></div>
-      </>) : (<>
-        <div className="hint">Your bot: <b>@{bot}</b>{chat ? ". Alerts go to your Telegram." : ". Open it in Telegram, press Start (or send it any message), then press Find my chat."}</div>
-        <div className="btns">
-          <button type="button" className={chat ? "b-out b-sm" : "b-mint b-sm"} disabled={!!tg.busy} onClick={() => tg.run("find", telegramFindChat)}><i className="ti ti-search" />Find my chat</button>
-          <button type="button" className="b-out b-sm" disabled={!chat || !!tg.busy} onClick={() => tg.run("test", telegramTest)}><i className="ti ti-send" />Send a test</button>
-          <Sure label="Disconnect" yes="Yes, disconnect" icon="plug-off" onYes={() => tg.run("forget", telegramForget)} />
-        </div>
-      </>)}
-      <tg.Msg />
     </Card>
     <Card title="Spam control" icon="shield-x" k="spam" flag={{ value: ops.spam.on, set: (v) => set("spam", { on: v }) }}>
       <Range id="ops-ph" label="At most" value={ops.spam.perHour} lim={OPS_LIMITS.perHour} unit=" chat messages an hour from one visitor" onChange={(v) => set("spam", { perHour: v }, true)} />

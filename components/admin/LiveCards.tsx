@@ -212,7 +212,6 @@ export default function LiveCards({ first }: { first: OverviewLive }) {
         <ul>
           <Row l={st.noindex || st.private ? "warn" : "ok"} k="Google" v={st.noindex || st.private ? "asked to stay away" : "can list it"} href="/admin/settings?tab=status" />
           <Row l={d.unanswered ? "warn" : "ok"} k="Chats waiting for your reply" v={String(d.unanswered)} href="/admin/inbox?f=chats" />
-          <Row l={!d.alerts.on ? "none" : d.alerts.connected ? "ok" : "warn"} k="Telegram alerts" v={!d.alerts.on ? "off" : d.alerts.connected ? `on · last ${ago(d.alerts.last)}` : "on, not connected"} href="/admin/settings?tab=visitors" />
         </ul>
       </section>
 

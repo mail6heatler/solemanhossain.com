@@ -176,7 +176,7 @@ export const SCHEMA = [
   )`,
   // Changes to live content that must happen only once, however many times this list runs, so a later choice in the dashboard stands.
   `CREATE TABLE IF NOT EXISTS done_once (key TEXT PRIMARY KEY)`,
-  // Settings → safety and security (lib/opsServer.ts, 2026-11-27): private values (Telegram, two-step login, the private-mode password,
+  // Settings → safety and security (lib/opsServer.ts, 2026-11-27): private values (two-step login, the private-mode password,
   // spam words, blocked visitors) never go in the settings document, which pages can show; backups, the recycle bin, settings history,
   // the login history and signed-in devices each have a table.
   `CREATE TABLE IF NOT EXISTS secrets (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')`,
@@ -702,6 +702,9 @@ export const SCHEMA = [
   `WITH first AS (INSERT INTO done_once (key) VALUES ('scrollhint-hero-only') ON CONFLICT DO NOTHING RETURNING key)
    UPDATE settings SET data = (data::jsonb || jsonb_build_object('effects', COALESCE(data::jsonb -> 'effects', '{}'::jsonb) || '{"scrollhint": false}'::jsonb))::text
    WHERE id = 1 AND data LIKE '{%' AND EXISTS (SELECT 1 FROM first)`,
+  // 2026-12-29, the owner: "remove the telegram system from settings now". The bot's token, its name, the owner's chat and the last alert's time go with it
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('telegram-out') ON CONFLICT DO NOTHING RETURNING key)
+   DELETE FROM secrets WHERE key IN ('tg_token', 'tg_bot', 'tg_chat', 'tg_last') AND EXISTS (SELECT 1 FROM first)`,
 ];
 
 type SeedItem = {

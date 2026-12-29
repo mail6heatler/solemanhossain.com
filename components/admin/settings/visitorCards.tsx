@@ -1,7 +1,7 @@
 "use client";
 import type { VlogSettings } from "@/lib/visits";
 import { DEFAULT_VLOG, VLOG_MAX } from "@/lib/visits";
-import { Card, Sw, Txt, useOps } from "./kit";
+import { Card, Txt, useOps } from "./kit";
 
 type Flag = { [K in keyof VlogSettings]: VlogSettings[K] extends boolean ? K : never }[keyof VlogSettings];
 /** one box per feature (the owner's rule), each with its own switch: what it is, and what stays when it's off */
@@ -19,7 +19,7 @@ const BOXES: { k: Flag; icon: string; title: string; text: string; off?: string 
 ];
 
 /** Settings → Visitors: the visitor log's boxes, above the ones that were already there. They share one group of settings (ops.vlog), so each works out for itself whether it has something unsaved. */
-export default function VisitorCards({ tg }: { tg: boolean }) {
+export default function VisitorCards() {
   const { ops, base, set } = useOps(), v = ops.vlog;
   const waits = (...ks: (keyof VlogSettings)[]) => ks.some((k) => v[k] !== base.vlog[k]);
   const put = (p: Partial<VlogSettings>) => set("vlog", p);
@@ -39,10 +39,6 @@ export default function VisitorCards({ tg }: { tg: boolean }) {
         <div className="hint">{b.text}{b.off ? ` ${b.off}` : ""}</div>
       </Card>
     ))}
-    <Card title="Telegram alerts" icon="brand-telegram" waits={waits("alerts", "alertNew")} flag={{ value: v.alerts, set: (alerts) => put({ alerts }) }} state={<span className={`ops-count${tg ? " on" : ""}`}>{tg ? "Telegram connected" : "Telegram not connected"}</span>}>
-      <div className="hint">A message on your phone when a visitor you starred comes back.{!v.names && " Stars are switched off (Names, stars and notes), so none are sent now."}{!tg && " It needs Telegram: connect it in “Phone alerts on Telegram”, further down this page."}</div>
-      <Sw checked={v.alertNew} onChange={(alertNew) => put({ alertNew })}>Also tell me about every new visitor</Sw>
-    </Card>
     <Card title="Exact location" icon="map-pin" waits={waits("loc", "locBtn")} flag={{ value: v.loc, set: (loc) => put({ loc }) }}>
       <div className="hint">Asked right after someone agrees in the Terms box, and by a small button beside the footer note. Only when they say yes in their own browser do you get their exact spot. Nobody else sees it.</div>
       <Txt id="ops-vl" label="Words on the button" value={v.locBtn} max={VLOG_MAX.locBtn} placeholder={DEFAULT_VLOG.locBtn} onChange={(locBtn) => put({ locBtn })} />

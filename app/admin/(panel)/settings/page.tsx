@@ -97,15 +97,15 @@ async function otherLinks(s: SiteSettings) {
 }
 
 async function Visitors() {
-  const [stats, bot, chat, words, blockedRaw, namesRaw] = await Promise.all([
-    getStats(), getSecret("tg_bot"), getSecret("tg_chat"), getSecret("spam_words"), getSecret("blocked"), getSecret("blocked_names"),
+  const [stats, words, blockedRaw, namesRaw] = await Promise.all([
+    getStats(), getSecret("spam_words"), getSecret("blocked"), getSecret("blocked_names"),
   ]);
   let keys: string[] = [], names: Record<string, string> = {};
   try { keys = JSON.parse(blockedRaw || "[]"); names = JSON.parse(namesRaw || "{}"); } catch { /* */ }
   // one row per person: their chat and their address are blocked together
   const seen = new Set<string>(), blocked: { key: string; name: string }[] = [];
   for (const k of keys) { const n = names[k] || ""; if (n && seen.has(n)) continue; if (n) seen.add(n); blocked.push({ key: k, name: n }); }
-  return <VisitorsTab week={stats.visitorsWeek} bot={bot} chat={!!chat} words={words} blocked={blocked} />;
+  return <VisitorsTab week={stats.visitorsWeek} words={words} blocked={blocked} />;
 }
 
 async function Tools() {

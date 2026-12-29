@@ -48,7 +48,7 @@ const AV: Record<string, Draw> = {
 };
 
 export const AV_KEYS = Object.keys(AV);
-/** the nearest emoji, for places that only take text (Telegram) */
+/** the nearest emoji, for places that only take text (no use for it now; phone notifications will, see PROGRESS.md) */
 const EMO: Record<string, string> = {
   Bunny: "🐰", Robot: "🤖", Cat: "🐱", Tiger: "🐯", Duck: "🦆", Ghost: "👻", Alien: "👽", Frog: "🐸", Bear: "🐻", Panda: "🐼", Fox: "🦊", Owl: "🦉", Octopus: "🐙", Penguin: "🐧", Monkey: "🐵",
   Elephant: "🐘", Lion: "🦁", Dino: "🦖", Unicorn: "🦄", Ilish: "🐟", Mango: "🥭", Teacup: "🍵", Rickshaw: "🛺", Cactus: "🌵", Pizza: "🍕", Moon: "🌙", Ninja: "🥷", Astronaut: "🚀", Cloud: "⛅", Toaster: "🍞",

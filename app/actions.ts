@@ -1,12 +1,11 @@
 "use server";
 
 import { after } from "next/server";
-import { alertOwner, binItems, binSection, binWhere, historyPush, ipHash, ipOf, loginBlocked, logLogin, spamVerdict, totpOk, useRecoveryCode, getSecret, WRONG_PIN } from "@/lib/opsServer";
+import { binItems, binSection, binWhere, historyPush, ipHash, ipOf, loginBlocked, logLogin, spamVerdict, totpOk, useRecoveryCode, getSecret, WRONG_PIN } from "@/lib/opsServer";
 import { noteAct } from "@/lib/visitsServer";
 import { deviceName } from "@/lib/ops";
 import { cleanLaunch } from "@/lib/launch";
 import { cleanTerms, termsSig } from "@/lib/terms";
-import { avSay } from "@/lib/avatars";
 import { myPass } from "@/lib/termsServer";
 import { cleanPopnews } from "@/lib/popnews";
 import { BAR_BOXES, cleanCardBar, cleanSectionBar } from "@/lib/cardBar";
@@ -766,9 +765,6 @@ ${body}`, ipH, conv);
   await query("INSERT INTO messages (name, email, body, wants_public, conv, ip_hash, av) VALUES ($1,$2,$3,$4,$5,$6,$7)",
     [name, email, body, bool(fd, "public"), conv, ipH, av]);
   after(() => noteAct("c", "Sent you a message", conv ?? "", name));
-  after(() => alertOwner("chat", `💬 New message from ${avSay(av, name)}${email ? ` (${email})` : ""}:
-
-${body}`));
   return { ok: true };
 }
 

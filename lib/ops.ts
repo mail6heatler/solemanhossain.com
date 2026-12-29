@@ -1,5 +1,5 @@
 // Settings → safety, security, site status, visitors and tools (2026-11-27). Stored in settings.ops and cleaned on read and save.
-// Only switches and words live here, because pages can show the settings document; anything private (Telegram, two-step login,
+// Only switches and words live here, because pages can show the settings document; anything private (two-step login,
 // the private-mode password, spam words, blocked visitors) is in the `secrets` table (lib/opsServer.ts).
 
 import { cleanVlog, DEFAULT_VLOG, type VlogSettings } from "./visits";
@@ -24,7 +24,6 @@ export type OpsSettings = {
   icons: { tab: string; app: string; appName: string };
   /** false: the owner's own browsing isn't counted as visits */
   countMe: boolean;
-  alerts: { on: boolean; chat: boolean; comments: boolean; reactions: boolean };
   spam: { on: boolean; perHour: number };
   cleanup: { on: boolean; months: number };
   /** live cursors (2026-11-30): visitors and the owner see each other's pointers (and lights in load shedding) with their city;
@@ -59,7 +58,6 @@ export const DEFAULT_OPS: OpsSettings = {
   share: { on: false, image: "", title: "", text: "" },
   icons: { tab: "", app: "", appName: "" },
   countMe: false,
-  alerts: { on: false, chat: true, comments: true, reactions: false },
   spam: { on: true, perHour: 12 },
   cleanup: { on: false, months: 12 },
   cursors: { on: true, owner: true, phones: true },
@@ -78,7 +76,7 @@ export function cleanOps(raw: unknown): OpsSettings {
   const o = obj(raw), d = DEFAULT_OPS;
   const b = obj(o.backups), bin = obj(o.bin), h = obj(o.history), lo = obj(o.lockout), m = obj(o.maintenance), pr = obj(o.private);
   const cu = obj(o.cursors), pa = obj(o.passes);
-  const sh = obj(o.share), ic = obj(o.icons), al = obj(o.alerts), sp = obj(o.spam), cl = obj(o.cleanup);
+  const sh = obj(o.share), ic = obj(o.icons), sp = obj(o.spam), cl = obj(o.cleanup);
   return {
     backups: { on: flag(b.on, d.backups.on), every: b.every === "week" ? "week" : "day", keep: num(b.keep, d.backups.keep, OPS_LIMITS.keepBackups) },
     bin: { on: flag(bin.on, d.bin.on), days: num(bin.days, d.bin.days, OPS_LIMITS.binDays) },
@@ -95,7 +93,6 @@ export function cleanOps(raw: unknown): OpsSettings {
     share: { on: flag(sh.on, d.share.on), image: url(sh.image), title: txt(sh.title, "", 90), text: txt(sh.text, "", 200) },
     icons: { tab: url(ic.tab), app: url(ic.app), appName: txt(ic.appName, "", 30) },
     countMe: flag(o.countMe, d.countMe),
-    alerts: { on: flag(al.on, d.alerts.on), chat: flag(al.chat, d.alerts.chat), comments: flag(al.comments, d.alerts.comments), reactions: flag(al.reactions, d.alerts.reactions) },
     spam: { on: flag(sp.on, d.spam.on), perHour: num(sp.perHour, d.spam.perHour, OPS_LIMITS.perHour) },
     cleanup: { on: flag(cl.on, d.cleanup.on), months: num(cl.months, d.cleanup.months, OPS_LIMITS.months) },
     cursors: { on: flag(cu.on, d.cursors.on), owner: flag(cu.owner, d.cursors.owner), phones: flag(cu.phones, d.cursors.phones) },

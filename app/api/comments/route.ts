@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { alertOwner, spamVerdict } from "@/lib/opsServer";
+import { spamVerdict } from "@/lib/opsServer";
 import { noteAct } from "@/lib/visitsServer";
 import { createHash, randomBytes } from "crypto";
 import { cookies, headers } from "next/headers";
@@ -7,7 +7,6 @@ import { query, queryOne } from "@/lib/db";
 import { getComments, getSettings } from "@/lib/data";
 import { cleanName } from "@/lib/names";
 import { cleanTalk, COMMENT_MAX } from "@/lib/talk";
-import { avSay } from "@/lib/avatars";
 import { myPass } from "@/lib/termsServer";
 
 // Comments on entries, for entries whose comments are switched on. They appear straight away (the owner's choice) and the owner can hide
@@ -76,8 +75,6 @@ ${body}`, ip, null);
   if (verdict === "blocked") return Response.json(await listFor(itemId, talk.replies));
   if (verdict === "words") return Response.json({ error: "This comment couldn't be posted." }, { status: 400 });
   await query("INSERT INTO comments (item_id, voter, ip, name, body, seen, av) VALUES ($1,$2,$3,$4,$5,$6,$7)", [itemId, voter, ip, name, body, !talk.notify, av]);
-  after(async () => { const it = await queryOne("SELECT title FROM items WHERE id=$1", [itemId]); await noteAct("c", `Commented on “${it?.title ?? "an entry"}”`, String(itemId), name); await alertOwner("comments", `💭 ${avSay(av, name)} commented on “${it?.title ?? "an entry"}”:
-
-${body}`); });
+  after(async () => { const it = await queryOne("SELECT title FROM items WHERE id=$1", [itemId]); await noteAct("c", `Commented on “${it?.title ?? "an entry"}”`, String(itemId), name); });
   return Response.json(await listFor(itemId, talk.replies));
 }

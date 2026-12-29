@@ -6,14 +6,13 @@ export type VlogSettings = {
   /** the main switch: off records nothing (what's already there stays) */
   on: boolean;
   ip: boolean; device: boolean; loc: boolean; replay: boolean; links: boolean;
-  alerts: boolean; /** also a message for every new visitor */ alertNew: boolean;
   names: boolean; time: boolean; charts: boolean; clicks: boolean; merge: boolean; find: boolean;
   /** the box on the Overview */ box: boolean;
   /** the footer's line, shown whenever the log is on */ note: string;
   /** the words on the footer's location button */ locBtn: string;
 };
 export const DEFAULT_VLOG: VlogSettings = {
-  on: true, ip: true, device: true, loc: true, replay: true, links: true, alerts: true, alertNew: false, names: true, time: true, charts: true,
+  on: true, ip: true, device: true, loc: true, replay: true, links: true, names: true, time: true, charts: true,
   clicks: true, merge: true, find: true, box: true,
   note: "This site records visits, including scrolling and taps.", locBtn: "Share my location with Shourobh",
 };

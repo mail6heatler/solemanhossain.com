@@ -7,7 +7,7 @@ import { checkCurrentPassword, currentSid, forgetAllBrowsers, hashPassword, pinT
 import { cleanOps, type OpsSettings } from "@/lib/ops";
 import {
   allPictures, delSecret, getSecret, hashCodes, healthCheck, historyPush, makeBackup, newRecoveryCodes, newTotpSecret, readSnapshot,
-  restoreBin, restoreHistory, restoreSnapshot, setSecret, telegram, totpOk,
+  restoreBin, restoreHistory, restoreSnapshot, setSecret, totpOk,
 } from "@/lib/opsServer";
 import { chatWhere } from "@/lib/chat";
 import { overviewLive as overviewLiveData, scanHealth as scanHealthNow, speedTest as speedTestNow } from "@/lib/opsServer";
@@ -184,43 +184,6 @@ export async function setPrivatePassword(pw: string): Promise<R> {
   await setSecret("private_pw", hashPassword(p));
   refresh();
   return { ok: true, note: "Saved. Visitors who unlocked the site before need the new password." };
-}
-
-// ---------- Telegram alerts ----------
-export async function telegramToken(token: string): Promise<R> {
-  await requireAdmin();
-  const t = String(token ?? "").trim();
-  if (!/^\d{5,}:[\w-]{20,}$/.test(t)) return fail("That doesn't look like a bot token. It looks like 123456789:AAH… and comes from @BotFather.");
-  const me = await telegram(t, "getMe", {}).catch(() => ({ ok: false } as { ok?: boolean; result?: unknown }));
-  if (!me.ok) return fail("Telegram didn't accept that token. Copy it again from @BotFather.");
-  await setSecret("tg_token", t);
-  const name = (me.result as { username?: string })?.username ?? "your bot";
-  await setSecret("tg_bot", name);
-  return { ok: true, note: `Connected to @${name}. Now open it in Telegram, press Start (or send any message), then press Find my chat.` };
-}
-export async function telegramFindChat(): Promise<R> {
-  await requireAdmin();
-  const t = await getSecret("tg_token");
-  if (!t) return fail("Add the bot's token first.");
-  const u = await telegram(t, "getUpdates", { limit: 20 }).catch(() => ({ ok: false } as { ok?: boolean; result?: unknown }));
-  const list = (Array.isArray(u.result) ? u.result : []) as { message?: { chat?: { id?: number; first_name?: string } } }[];
-  const chat = [...list].reverse().find((x) => x.message?.chat?.id)?.message?.chat;
-  if (!chat?.id) return fail("No message found yet. Open your bot in Telegram, press Start, then try again.");
-  await setSecret("tg_chat", String(chat.id));
-  await telegram(t, "sendMessage", { chat_id: chat.id, text: "✅ Your website will tell you here when someone writes, comments or reacts (whichever you switched on)." });
-  return { ok: true, note: `Found your chat${chat.first_name ? ` (${chat.first_name})` : ""}. A welcome message is on its way.` };
-}
-export async function telegramTest(): Promise<R> {
-  await requireAdmin();
-  const [t, c] = await Promise.all([getSecret("tg_token"), getSecret("tg_chat")]);
-  if (!t || !c) return fail("Connect your bot and find your chat first.");
-  const r = await telegram(t, "sendMessage", { chat_id: c, text: "🔔 Test from your website's dashboard. Alerts work!" }).catch(() => ({ ok: false }));
-  return r.ok ? { ok: true, note: "Sent. Check Telegram." } : fail("Telegram didn't take it. Try Find my chat again.");
-}
-export async function telegramForget(): Promise<R> {
-  await requireAdmin();
-  for (const k of ["tg_token", "tg_chat", "tg_bot"]) await delSecret(k);
-  return { ok: true, note: "Telegram is disconnected." };
 }
 
 // ---------- spam control ----------

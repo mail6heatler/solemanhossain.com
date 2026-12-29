@@ -1,4 +1,4 @@
-// Settings → backups, recycle bin, settings history, login protection, two-step login, Telegram alerts, spam control,
+// Settings → backups, recycle bin, settings history, login protection, two-step login, spam control,
 // clean-up and the health check (2026-11-27). Server only. The switches are settings.ops (lib/ops.ts); private values are
 // in the `secrets` table, never in the settings document.
 import { createHash, createHmac, randomBytes } from "crypto";
@@ -261,23 +261,6 @@ export async function useRecoveryCode(code: string) {
   return true;
 }
 
-// ---------- Telegram alerts ----------
-/** a message to the owner's Telegram, when that kind of alert is on; never slows down or breaks what called it */
-export async function alertOwner(kind: "chat" | "comments" | "reactions", text: string) {
-  try {
-    const a = (await getSettings()).ops.alerts;
-    if (!a.on || !a[kind]) return;
-    const [token, chat] = await Promise.all([getSecret("tg_token"), getSecret("tg_chat")]);
-    if (!token || !chat) return;
-    await telegram(token, "sendMessage", { chat_id: chat, text: text.slice(0, 3500), disable_web_page_preview: true });
-    await setSecret("tg_last", new Date().toISOString());
-  } catch { /* an alert that can't be sent is skipped */ }
-}
-export async function telegram(token: string, method: string, body: object) {
-  const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
-  return (await r.json().catch(() => ({}))) as { ok?: boolean; result?: unknown; description?: string };
-}
-
 // ---------- spam control ----------
 export async function spamVerdict(text: string, ipH: string, conv: string | null): Promise<"ok" | "blocked" | "words" | "busy"> {
   const s = (await getSettings()).ops.spam;
@@ -405,14 +388,14 @@ export async function overviewLive() {
   const t0 = Date.now();
   await queryOne("SELECT 1");
   const dbMs = Date.now() - t0;
-  const [files, last, bin, failed, unanswered, bot, chat, tgLast, health, speed] = await Promise.all([
+  const [files, last, bin, failed, unanswered, health, speed] = await Promise.all([
     queryOne("SELECT COALESCE(SUM(size),0)::bigint AS bytes FROM files"),
     queryOne("SELECT created_at FROM backups ORDER BY id DESC LIMIT 1"),
     queryOne("SELECT COUNT(*)::int AS n FROM bin"),
     queryOne("SELECT COUNT(*)::int AS n FROM login_log WHERE NOT ok AND at > NOW() - INTERVAL '1 day'"),
     // chats where the visitor wrote last (older messages from before replies existed can't be answered on the site)
     queryOne("SELECT COUNT(*)::int AS n FROM (SELECT DISTINCT ON (conv) from_owner FROM messages WHERE conv IS NOT NULL ORDER BY conv, created_at DESC) t WHERE NOT from_owner"),
-    getSecret("tg_bot"), getSecret("tg_chat"), getSecret("tg_last"), getSecret("health_last"), getSecret("speed_last"),
+    getSecret("health_last"), getSecret("speed_last"),
   ]);
   const days14 = "generate_series(CURRENT_DATE - 13, CURRENT_DATE, '1 day') d";
   const day = "to_char(d::date, 'YYYY-MM-DD')";
@@ -441,7 +424,6 @@ export async function overviewLive() {
     twoStep: o.twoStep.on, lockout: o.lockout.on, bin: Number(bin?.n ?? 0), failed: Number(failed?.n ?? 0),
     status: { maintenance: o.maintenance.on, private: o.private.on, noindex: o.noindex },
     unanswered: Number(unanswered?.n ?? 0),
-    alerts: { on: o.alerts.on, connected: !!(bot && chat), last: tgLast || null },
     health: readJson<HealthLast>(health), speed: readJson<SpeedLast>(speed),
   };
 }

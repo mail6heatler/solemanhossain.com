@@ -1,12 +1,10 @@
 import { after } from "next/server";
-import { alertOwner } from "@/lib/opsServer";
 import { noteAct } from "@/lib/visitsServer";
 import { randomBytes } from "crypto";
 import { cookies } from "next/headers";
 import { query, queryOne } from "@/lib/db";
 import { getCommentCountsFor, getFeedFor, getMyReactionsFor, getReactionCountsFor, getSettings } from "@/lib/data";
 import { REACTION_EMOJIS } from "@/lib/settings";
-import { avSay } from "@/lib/avatars";
 import { myPass } from "@/lib/termsServer";
 
 // Emoji reactions on entries. Each browser (random cookie id, like poll votes) can add each emoji once, and has to
@@ -57,7 +55,7 @@ export async function POST(req: Request) {
   if (!removed) {
     if (!name) return Response.json({ error: "Your name is needed to react", needName: true }, { status: 400 });
     await query("INSERT INTO reactions (item_id, voter, emoji, name, av, shown) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING", [itemId, voter, emoji, name, av, !!pass]);
-    after(async () => { const it = await queryOne("SELECT title FROM items WHERE id=$1", [itemId]); await noteAct("r", `Reacted ${emoji} to “${it?.title ?? "an entry"}”`, String(itemId), name); await alertOwner("reactions", `${emoji} ${avSay(av, name || "Someone")} reacted to “${it?.title ?? "an entry"}”`); });
+    after(async () => { const it = await queryOne("SELECT title FROM items WHERE id=$1", [itemId]); await noteAct("r", `Reacted ${emoji} to “${it?.title ?? "an entry"}”`, String(itemId), name); });
   }
   // the same browser is the same person: their earlier reactions pick up the name too. A name only the owner may see never lands on one visitors see.
   if (name) await query(`UPDATE reactions SET name=$1, av=CASE WHEN $3::text='' THEN av ELSE $3 END WHERE voter=$2 AND (name <> $1 OR av <> $3)${pass ? "" : " AND NOT shown"}`, [name, voter, av]);
