@@ -1,7 +1,8 @@
 "use server";
 
 import { after } from "next/server";
-import { binItems, binSection, binWhere, historyPush, ipHash, ipOf, loginBlocked, logLogin, spamVerdict, totpOk, useRecoveryCode, getSecret, WRONG_PIN } from "@/lib/opsServer";
+import { binItems, binSection, binWhere, historyPush, ipHash, ipOf, loginBlocked, logLogin, spamVerdict, totpOk, useRecoveryCode, getSecret, WRONG_FINGER, WRONG_PIN } from "@/lib/opsServer";
+import { tryFinger } from "@/lib/fingerprint";
 import { noteAct } from "@/lib/visitsServer";
 import { deviceName } from "@/lib/ops";
 import { cleanLaunch } from "@/lib/launch";
@@ -116,14 +117,16 @@ async function saveSettingsData(patch: Partial<SiteSettings>, label = "Settings 
 
 // ---------- auth ----------
 type LoginStep = "pw" | "browser" | "code" | "pin";
-/** `at` is the step an error belongs to; `step` moves the page on; `usePw`: this browser's own way in is closed, so ask for the password */
-type LoginState = { at?: LoginStep; error?: string; username?: string; step?: "code" | "pin"; ticket?: string; remember?: string; usePw?: boolean };
+/** `at` is the step an error belongs to; `step` moves the page on; `usePw`: this browser's own way in is closed, so ask for the password; `pinShut`:
+ *  only its PIN is, and the finger or face still works; `miss`: something wrong was typed, which brings Mini Shourobh out (LoginGuard.tsx); `wait`:
+ *  the minutes this place is locked out for */
+type LoginState = { at?: LoginStep; error?: string; username?: string; step?: "code" | "pin"; ticket?: string; remember?: string; usePw?: boolean; pinShut?: boolean; miss?: boolean; wait?: number };
 /**
  * Signing in: a lockout after too many wrong tries from one place (Settings → Login protection) and every try in the login history.
  * The steps, by the form's `how`:
  *  - `pw`: username and password. With two-step login on, then `code` (the owner's app, or a recovery code once). With Remember this browser
  *    ticked and no PIN chosen yet, then `pin`.
- *  - `browser`: a remembered browser (lib/auth.ts), with the PIN if that's on, then `code` as above.
+ *  - `browser`: a remembered browser (lib/auth.ts), with its finger or face (`finger`, lib/fingerprint.ts) or the PIN if that's on, then `code` as above.
  * A ticket proves the steps before were right for the next 5 minutes.
  */
 export async function login(_prev: LoginState | undefined, fd: FormData): Promise<LoginState> {
@@ -153,17 +156,29 @@ export async function login(_prev: LoginState | undefined, fd: FormData): Promis
   if (how === "browser") {
     const here = await rememberedHere();
     if (!here) return { at: "pw", usePw: true, error: "This browser isn't remembered any more, so sign in with your password." };
-    if (ops.pin.on) {
+    const scan = String(fd.get("finger") ?? "").slice(0, 8000), scans = ops.finger.on && here.finger;
+    if (scan && scans) {
+      const r = await tryFinger(here.did, scan);
+      if (r === "old") return { at: "browser", error: "That took a while. Press it once more." };
+      if (r === "no") {
+        await logLogin(false, ip, device, WRONG_FINGER);
+        await slow();
+        return { at: "browser", miss: true, error: "That fingerprint or face wasn't accepted. Try again, or sign in another way." };
+      }
+    } else if (scans && !ops.pin.on) {
+      return { at: "browser", error: "This browser asks for your finger or face, or your password." };
+    } else if (ops.pin.on) {
       const left = (await hasPin()) ? await tryPin(here.did, str(fd, "pin", 12)) : 0;
       if (left !== "ok") {
         await logLogin(false, ip, device, WRONG_PIN);
         await slow();
-        return left ? { at: "browser", error: `Wrong PIN. ${left} ${left === 1 ? "try" : "tries"} left, then it asks for your password.` }
-          : { at: "pw", usePw: true, error: "Too many wrong PINs on this browser, so it needs your password this time." };
+        return left ? { at: "browser", miss: true, error: `Wrong PIN. ${left} ${left === 1 ? "try" : "tries"} left, then it asks for your password.` }
+          : scans ? { at: "browser", miss: true, pinShut: true, error: "Too many wrong PINs on this browser. Use your finger or face, or your password." }
+          : { at: "pw", usePw: true, miss: true, error: "Too many wrong PINs on this browser, so it needs your password this time." };
       }
     }
     if (twoStep) return { step: "code", ticket: await makeTicket("2fa"), remember: "keep" };
-    return enter("remembered browser", "keep");
+    return enter(scan && scans ? "remembered browser, fingerprint or face" : "remembered browser", "keep");
   }
 
   if (how === "pin") {
@@ -175,8 +190,13 @@ export async function login(_prev: LoginState | undefined, fd: FormData): Promis
     return enter("this browser is remembered now", "yes");
   }
 
-  const wait = await loginBlocked(ipHash(ip));
-  if (wait) return { at: how === "code" ? "code" : "pw", ...(how === "code" ? { step: "code" as const, ticket, remember } : {}), error: `Too many wrong tries. Try again in ${wait} minute${wait === 1 ? "" : "s"}.`, username };
+  /** this place is locked out: said before anything is checked, and right after the wrong try that locked it */
+  const locked = async (): Promise<LoginState | null> => {
+    const wait = await loginBlocked(ipHash(ip));
+    return wait ? { at: how === "code" ? "code" : "pw", ...(how === "code" ? { step: "code" as const, ticket, remember } : {}), wait, error: `Too many wrong tries. Try again in ${wait} minute${wait === 1 ? "" : "s"}.`, username } : null;
+  };
+  const shut = await locked();
+  if (shut) return shut;
 
   if (how === "code") {
     if (!(await checkTicket(ticket, "2fa"))) return { at: "pw", usePw: true, error: "That took a while, so sign in again from the start.", username };
@@ -184,7 +204,7 @@ export async function login(_prev: LoginState | undefined, fd: FormData): Promis
     if (!(twoStep && totpOk(twoStep, code)) && !(code.length > 6 && (await useRecoveryCode(code)))) {
       await logLogin(false, ip, device, "wrong code");
       await slow();
-      return { at: "code", step: "code", ticket, username, remember, error: "That code didn't work. Type the one showing now." };
+      return (await locked()) ?? { at: "code", step: "code", ticket, username, remember, miss: true, error: "That code didn't work. Type the one showing now." };
     }
     return passed(code.length > 6 ? "with a recovery code" : "with a code from the app");
   }
@@ -192,7 +212,7 @@ export async function login(_prev: LoginState | undefined, fd: FormData): Promis
   if (!(await checkLogin(username, String(fd.get("word") ?? "")))) {
     await logLogin(false, ip, device, "wrong password");
     await slow();
-    return { at: "pw", error: "Wrong username or password.", username };
+    return (await locked()) ?? { at: "pw", miss: true, error: "Wrong username or password.", username };
   }
   if (twoStep) return { step: "code", ticket: await makeTicket("2fa"), username, remember };
   return passed();

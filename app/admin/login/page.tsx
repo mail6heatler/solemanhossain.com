@@ -1,7 +1,10 @@
 import "../../login.css";
+import "../../loginGuard.css";
 import { redirect } from "next/navigation";
 import { hasPin, isAdmin, knownDevice, PIN_TRIES, rememberedHere } from "@/lib/auth";
+import { headers } from "next/headers";
 import { getSettings } from "@/lib/data";
+import { ipHash, ipOf, loginBlocked } from "@/lib/opsServer";
 import LoginBox from "@/components/admin/LoginBox";
 import { LOOK_SCRIPT } from "@/lib/adminLook";
 
@@ -12,9 +15,10 @@ export const viewport = { colorScheme: "dark" as const, themeColor: "#070b0d" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ gone?: string }> }) {
   if (await isAdmin()) redirect("/admin");
-  const [s, device, { gone }, mine, pin] = await Promise.all([getSettings(), knownDevice(), searchParams, rememberedHere(), hasPin()]);
-  // a remembered browser's own way in is closed after too many wrong PINs, and while the PIN is on but none is chosen yet
-  const here = mine && { pin: s.ops.pin.on, closed: s.ops.pin.on && (!pin || mine.tries >= PIN_TRIES), username: s.adminUsername };
+  const [s, device, { gone }, mine, pin, wait] = await Promise.all([getSettings(), knownDevice(), searchParams, rememberedHere(), hasPin(), headers().then((h) => loginBlocked(ipHash(ipOf(h))))]);
+  // a remembered browser's PIN is closed after too many wrong ones, and while it's on but none is chosen yet; a finger or face there still works
+  const pinOk = s.ops.pin.on && pin && !!mine && mine.tries < PIN_TRIES, finger = s.ops.finger.on && !!mine?.finger;
+  const here = mine && { pin: pinOk, finger, closed: s.ops.pin.on && !pinOk && !finger, username: s.adminUsername };
   const nick = (s.nickname || s.fullName).split(" ")[0];
   return (
     <main className="lgn">
@@ -31,6 +35,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         device={device}
         here={here}
         canRemember={s.ops.remember.on}
+        guard={s.ops.guard.on ? { m: s.mascot, lines: s.ops.guard } : null}
+        wait={wait}
         /* "you were signed out" is only true for a browser that has signed in before; a stranger landing on /admin sees nothing about it */
         gone={gone === "1" && !!device}
       />

@@ -2,6 +2,7 @@ import "../../studio.css";
 import "../../adminThemes.css";
 import "../../adminOverview.css";
 import "../../visitorlog.css";
+import "../../loginGuard.css";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getSections, getSettings, getMessages, countUnread, getCommentTotals, getReactionTotals, getRecentComments, getRecentReactions } from "@/lib/data";
@@ -10,6 +11,7 @@ import { layoutIcon } from "@/lib/settings";
 import { Toast } from "@/components/admin/Widgets";
 import OwnerMark from "@/components/admin/OwnerMark";
 import AdminLock from "@/components/admin/AdminLock";
+import GuardHello from "@/components/admin/GuardHello";
 import { LOOK_SCRIPT } from "@/lib/adminLook";
 import { after } from "next/server";
 import { housekeeping } from "@/lib/opsServer";
@@ -55,6 +57,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <Suspense><Toast /></Suspense>
       <OwnerMark />
       <AdminLock on={settings.ops.lock.on} />
+      {settings.ops.guard.on && <GuardHello m={settings.mascot} line={settings.ops.guard.hi} />}
     </Shell>
     </>
   );

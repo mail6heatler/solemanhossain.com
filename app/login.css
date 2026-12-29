@@ -5,8 +5,8 @@
 .lgn {
   --ink: #f3f6f4; --soft: #9fb3aa; --faint: #6b7f76; --mint: #7ee8a2; --mint-deep: #2ec27e; --warn: #ffb37a;
   --line: rgba(255, 255, 255, .11); --glass: rgba(255, 255, 255, .055); --deep: #070b0d;
-  position: relative; min-height: 100svh; display: grid; grid: 1fr auto 1fr / minmax(0, 1fr); place-items: center; overflow: hidden; /* equal room above and below, so the card is in the exact middle */
-  padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom));
+  position: relative; min-height: 100svh; display: grid; grid: 1fr auto 1fr / minmax(0, 1fr); place-items: center; overflow: clip; /* clip, never hidden: a hidden box can still be scrolled, and the whole page once slid aside. Equal room above and below, so the card is in the exact middle */
+  padding: max(20px, env(safe-area-inset-top), var(--lgg-room, 0px)) 18px max(20px, env(safe-area-inset-bottom)); /* --lgg-room: Mini Shourobh on a small phone (LoginGuard.tsx) */
   background: var(--deep); color: var(--ink); font-family: "Space Grotesk", system-ui, sans-serif;
 }
 /* the aurora: three soft lights that drift for ever, and a faint grid that creeps */

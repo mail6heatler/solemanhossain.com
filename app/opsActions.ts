@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { query, queryOne } from "@/lib/db";
 import { getSettings } from "@/lib/data";
-import { checkCurrentPassword, currentSid, forgetAllBrowsers, hashPassword, pinTrouble, requireAdmin, savePin, thisDevice } from "@/lib/auth";
+import { checkCurrentPassword, currentSid, FORGET_KEY, forgetAllBrowsers, hashPassword, pinTrouble, requireAdmin, savePin, thisDevice } from "@/lib/auth";
 import { cleanOps, type OpsSettings } from "@/lib/ops";
 import {
   allPictures, delSecret, getSecret, hashCodes, healthCheck, historyPush, makeBackup, newRecoveryCodes, newTotpSecret, readSnapshot,
@@ -82,7 +82,7 @@ export async function signOutDevice(sid: string): Promise<R> {
   await requireAdmin();
   if (sid === (await currentSid())) return fail("That's this device. Use Log out instead.");
   // and if it was a remembered browser it isn't any more, or it would be back with one press
-  await query("UPDATE devices SET key_hash='', key_at=NULL WHERE did=(SELECT did FROM sessions WHERE sid=$1) AND did <> $2", [String(sid), await thisDevice()]);
+  await query(`UPDATE devices SET ${FORGET_KEY} WHERE did=(SELECT did FROM sessions WHERE sid=$1) AND did <> $2`, [String(sid), await thisDevice()]);
   await query("UPDATE sessions SET revoked=true WHERE sid=$1", [String(sid)]);
   return { ok: true, note: "That device is signed out, and needs your password next time." };
 }
@@ -118,7 +118,7 @@ export async function stopRemembering(did: string): Promise<R> {
   await requireAdmin();
   if (!DID.test(did)) return fail("That device isn't in the list any more.");
   const here = did === (await thisDevice());
-  await query("UPDATE devices SET key_hash='', key_at=NULL, pin_tries=0 WHERE did=$1", [did]);
+  await query(`UPDATE devices SET ${FORGET_KEY} WHERE did=$1`, [did]);
   if (!here) await query("UPDATE sessions SET revoked=true WHERE did=$1", [did]);
   return { ok: true, note: here ? "This browser isn't remembered any more. You stay signed in now; next time it asks for your password." : "That browser is signed out and isn't remembered any more. It needs your password." };
 }

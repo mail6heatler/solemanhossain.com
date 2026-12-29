@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { OverviewLive } from "@/lib/opsServer";
 import { backupNow, healthNow, liveOverview, speedNow } from "@/app/opsActions";
+import SafetyRing from "./SafetyRing";
 
 // The Overview's live cards (2026-11-27; the owner asked for charts, graphs and diagrams beside the words): site health, safety,
 // activity, site status, the most viewed sections and speed. They check in every 20 seconds while the page is open and visible,
@@ -217,7 +218,11 @@ export default function LiveCards({ first }: { first: OverviewLive }) {
 
       {/* ---------- safety ---------- */}
       <section className={`c lv-card lv-${d.failed >= 5 ? "bad" : !d.twoStep || d.failed ? "warn" : "ok"}`}>
-        <div className="lv-h"><i className="ti ti-shield-check" /><b>Safety</b><small>sign-ins, last 14 days</small></div>
+        <div className="lv-h"><i className="ti ti-shield-check" /><b>Safety</b><small>score, and sign-ins in 14 days</small></div>
+        <div className="sfs-top">
+          <SafetyRing score={d.safety.score} level={d.safety.level} />
+          <div><b>{d.safety.word}</b>{d.safety.next ? <small>Next: <a href={d.safety.next.tab === "backups" ? "/admin/settings?tab=backups" : `/admin/settings?tab=security#box-${d.safety.next.k}`}>{d.safety.next.name}</a>, +{d.safety.next.points} points</small> : <small>Everything is on.</small>}</div>
+        </div>
         <DayBars rows={d.days} label="Sign-ins and wrong tries per day for the last 14 days" series={[
           { k: "signOk", name: "Signed in", c: "var(--s1)" }, { k: "signBad", name: "Wrong tries", c: "var(--st-bad)" },
         ]} />

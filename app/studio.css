@@ -596,6 +596,24 @@ label .ops-sv { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(
 .lv-days i.on { background: var(--s1); }
 
 /* chips, rows, section bars, speed limits, score ring */
+/* the safety score (components/admin/SafetyRing.tsx, settings/safety.tsx): the ring's colour is its own, whatever card it sits on */
+.sfs-ring { --st-ok: #0aac23; --st-warn: #e0a53a; --st-bad: #dc3c3d; position: relative; flex: none; width: 84px; height: 84px; }
+.adm.dark .sfs-ring { --st-warn: #fbb315; }
+.sfs-ring svg { width: 100%; height: 100%; rotate: -90deg; }
+.sfs-ring circle { fill: none; stroke-width: 3.2; }
+.sfs-ring .t { stroke: var(--input-bg); }
+.sfs-ring .v { stroke: var(--st-ok); stroke-linecap: round; transition: stroke-dasharray .6s; }
+.sfs-ring.warn .v { stroke: var(--st-warn); } .sfs-ring.bad .v { stroke: var(--st-bad); }
+.sfs-ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 22px "Space Grotesk", sans-serif; color: var(--text-strong); }
+.sfs-top { display: flex; align-items: center; gap: 16px; }
+.sfs-top > div:last-child { display: grid; gap: 3px; min-width: 0; font-size: 14px; color: var(--text-strong); }
+.sfs-top small { font-size: 12.5px; color: var(--text-muted); }
+.sfs-top .sfs-then { font-weight: 700; color: var(--text-strong); }
+.sfs-top a { color: inherit; }
+.sfs-todo { color: var(--text-muted); }
+.sfs-pts { min-width: 34px; text-align: right; font: 700 13px "Space Grotesk", sans-serif; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.sfs-on { border-color: var(--mint); background: color-mix(in srgb, var(--mint) 14%, transparent); }
+.ops-box { scroll-margin-top: 84px; }
 .lv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lv-chips a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--card-border); font-size: 12px; font-weight: 600; color: var(--text-soft); text-decoration: none; }
 .lv-chips a i { font-size: 14px; }

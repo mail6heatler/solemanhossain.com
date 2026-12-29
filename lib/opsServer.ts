@@ -6,6 +6,7 @@ import { gunzipSync, gzipSync } from "zlib";
 import { query, queryOne, type Row } from "./db";
 import { getSettings } from "./data";
 import type { OpsSettings } from "./ops";
+import { safetyOf } from "./safety";
 
 // ---------- secrets ----------
 export async function getSecret(key: string) { return String((await queryOne("SELECT value FROM secrets WHERE key=$1", [key]))?.value ?? ""); }
@@ -198,10 +199,12 @@ export async function restoreHistory(id: number) {
 // ---------- login protection ----------
 /** a wrong PIN in the login history. Those have a limit of their own (`tryPin` in lib/auth.ts), so the lockout leaves them out: the password they lead to must still work */
 export const WRONG_PIN = "wrong PIN";
+/** a finger or face that wasn't the one kept for that browser (lib/fingerprint.ts); like a wrong PIN, it never locks the password */
+export const WRONG_FINGER = "fingerprint or face refused";
 export async function loginBlocked(ipH: string): Promise<number> {
   const o = (await getSettings()).ops.lockout;
   if (!o.on) return 0;
-  const r = await queryOne(`SELECT COUNT(*)::int AS n, MIN(at) AS first FROM (SELECT at FROM login_log WHERE ip_hash=$1 AND NOT ok AND note <> '${WRONG_PIN}' AND at > NOW() - ($2 || ' minutes')::interval ORDER BY at DESC LIMIT $3) x`, [ipH, String(o.minutes), o.tries]);
+  const r = await queryOne(`SELECT COUNT(*)::int AS n, MIN(at) AS first FROM (SELECT at FROM login_log WHERE ip_hash=$1 AND NOT ok AND note NOT IN ('${WRONG_PIN}', '${WRONG_FINGER}') AND at > NOW() - ($2 || ' minutes')::interval ORDER BY at DESC LIMIT $3) x`, [ipH, String(o.minutes), o.tries]);
   if (Number(r?.n ?? 0) < o.tries) return 0;
   const waited = (Date.now() - new Date(r!.first).getTime()) / 60000;
   return Math.max(1, Math.ceil(o.minutes - waited));
@@ -383,19 +386,23 @@ export async function dailyChecks() {
   const s = readJson<SpeedLast>(await getSecret("speed_last"));
   if (!s || Date.now() - new Date(s.at).getTime() > day) await speedTest();
 }
+/** a browser whose key still holds (lib/auth.ts), in SQL */
+export const KEPT = "key_hash <> '' AND key_at > NOW() - INTERVAL '400 days'";
 export async function overviewLive() {
   const s = await getSettings();
   const t0 = Date.now();
   await queryOne("SELECT 1");
   const dbMs = Date.now() - t0;
-  const [files, last, bin, failed, unanswered, health, speed] = await Promise.all([
+  const [files, last, bin, failed, unanswered, browsers, health, speed, pinHash] = await Promise.all([
     queryOne("SELECT COALESCE(SUM(size),0)::bigint AS bytes FROM files"),
     queryOne("SELECT created_at FROM backups ORDER BY id DESC LIMIT 1"),
     queryOne("SELECT COUNT(*)::int AS n FROM bin"),
     queryOne("SELECT COUNT(*)::int AS n FROM login_log WHERE NOT ok AND at > NOW() - INTERVAL '1 day'"),
     // chats where the visitor wrote last (older messages from before replies existed can't be answered on the site)
     queryOne("SELECT COUNT(*)::int AS n FROM (SELECT DISTINCT ON (conv) from_owner FROM messages WHERE conv IS NOT NULL ORDER BY conv, created_at DESC) t WHERE NOT from_owner"),
-    getSecret("health_last"), getSecret("speed_last"),
+    // remembered browsers, and how many have a finger or face (the safety score, lib/safety.ts)
+    queryOne(`SELECT COUNT(*)::int AS kept, COUNT(*) FILTER (WHERE fp_id <> '')::int AS fingers FROM devices WHERE ${KEPT}`),
+    getSecret("health_last"), getSecret("speed_last"), getSecret("pin_hash"),
   ]);
   const days14 = "generate_series(CURRENT_DATE - 13, CURRENT_DATE, '1 day') d";
   const day = "to_char(d::date, 'YYYY-MM-DD')";
@@ -414,7 +421,9 @@ export async function overviewLive() {
     getSecret("speed_hist"),
   ]);
   const o = s.ops;
+  const safe = safetyOf(o, { pinSet: !!pinHash, kept: Number(browsers?.kept ?? 0), fingers: Number(browsers?.fingers ?? 0), backup: last ? new Date(last.created_at).toISOString() : null });
   return {
+    safety: { score: safe.score, level: safe.level, word: safe.word, next: safe.next },
     days: series.map((x) => ({ day: String(x.day), signOk: Number(x.sign_ok), signBad: Number(x.sign_bad), msgs: Number(x.msgs), comments: Number(x.comments), reacts: Number(x.reacts), backups: Number(x.backups) })),
     views: views.map((x) => ({ title: String(x.title ?? ""), n: Number(x.n) })),
     live: Number(live?.n ?? 0),

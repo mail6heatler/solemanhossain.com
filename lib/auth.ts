@@ -101,17 +101,20 @@ export async function createSession() {
  * a changed password, Log out everywhere) makes the browser's key worthless at once. The browser is only the first half: with `ops.pin` on it
  * also asks for the owner's PIN, and with two-step login on still for the code.
  */
+/** what forgetting a finger or face empties, and what forgetting a browser does: its key, its wrong PINs and its finger. **Every place that forgets one uses these.** */
+export const FORGET_FINGER = "fp_id='', fp_key='', fp_alg=0, fp_n=0, fp_at=NULL, fp_ch='', fp_ch_at=NULL";
+export const FORGET_KEY = `key_hash='', key_at=NULL, pin_tries=0, ${FORGET_FINGER}`;
 const KEY_COOKIE = "lc_key", KEY_PATH = "/admin";
 const keyHash = (key: string) => createHash("sha256").update(`browser:${key}`).digest("hex");
 const putKey = async (key: string) => (await cookies()).set(KEY_COOKIE, key, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: KEY_PATH, maxAge: DEVICE_AGE });
 
 /** this browser, if it's remembered and its key still holds */
-export async function rememberedHere(): Promise<{ did: string; tries: number; key: string } | null> {
+export async function rememberedHere(): Promise<{ did: string; tries: number; key: string; /** a finger or face is set up on it */ finger: boolean } | null> {
   if (!(await getSettings()).ops.remember.on) return null;
   const jar = await cookies(), did = jar.get(DEVICE_COOKIE)?.value ?? "", key = jar.get(KEY_COOKIE)?.value ?? "";
   if (!/^[a-f0-9]{24}$/.test(did) || !/^[a-f0-9]{64}$/.test(key)) return null;
-  const row = await queryOne<Row>("SELECT pin_tries FROM devices WHERE did=$1 AND key_hash=$2 AND key_at > NOW() - INTERVAL '400 days'", [did, keyHash(key)]);
-  return row ? { did, key, tries: Number(row.pin_tries) } : null;
+  const row = await queryOne<Row>("SELECT pin_tries, fp_id <> '' AS finger FROM devices WHERE did=$1 AND key_hash=$2 AND key_at > NOW() - INTERVAL '400 days'", [did, keyHash(key)]);
+  return row ? { did, key, tries: Number(row.pin_tries), finger: !!row.finger } : null;
 }
 /** gives this browser a new key (the tick on the sign-in page), once the password was right */
 export async function rememberBrowser(did: string) {
@@ -129,11 +132,11 @@ export async function keepBrowser() {
 }
 /** signed in with the tick off: this browser stops being remembered */
 export async function forgetBrowser(did: string) {
-  if (did) await query("UPDATE devices SET key_hash='', key_at=NULL, pin_tries=0 WHERE did=$1", [did]);
+  if (did) await query(`UPDATE devices SET ${FORGET_KEY} WHERE did=$1`, [did]);
   (await cookies()).delete({ name: KEY_COOKIE, path: KEY_PATH });
 }
 /** every browser needs the password again */
-export const forgetAllBrowsers = () => query("UPDATE devices SET key_hash='', key_at=NULL, pin_tries=0");
+export const forgetAllBrowsers = () => query(`UPDATE devices SET ${FORGET_KEY}`);
 
 /** One PIN for every remembered browser, 4 to 6 digits. Mixed with the server's own secret before it's hashed, or so few digits could be guessed from the hash. */
 export const PIN_TRIES = 5;

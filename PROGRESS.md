@@ -25,9 +25,9 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - **The owner's words (2026-12-29):** "remove the telegram system from settings now, we will work on login and notification system together later". Telegram is out (below). Don't start on this until they say so.
 - **Notifications, chosen by the owner:** a "Phone notifications" box in Settings instead of Telegram: the site's own notifications (web push), pressed on once per phone or computer, a list of those devices that can be turned off from anywhere, a tick for each kind (messages, comments, reactions, starred visitors, strange sign-ins), a way to hide the words on the lock screen, a test button, and a plain message when a device can't be reached.
-- **Not answered yet:** Android or iPhone (an iPhone needs the site on its home screen first), and which of the login history ideas they want.
+- **Not answered yet:** Android or iPhone (an iPhone needs the site on its home screen first).
+- **Picked and built first (2026-12-29):** ideas 8, 9 and 10 (see "Signing in" below). 1 to 7 wait for the owner's go.
 - **The ideas they were shown,** by number: 1 an alert for a new browser or repeated wrong passwords (goes into the notifications box); 2 a "This wasn't me" button (signs out every other device, forgets remembered browsers, on to a new password); 3 the device's own name or a New tag on each entry, with the town as a guess; 4 block an address from a wrong try; 5 repeated wrong tries as one line; 6 filters; 7 how long each login lasted and what was saved in it; 8 Mini Shourobh catching someone on the login page; 9 a safety score; 10 fingerprint or face login (passkeys). Suggested to start with: 1, 2, 3, 5 and 8.
-- **Small thing to fix with it:** a browser taken back in Settings still reads "signed out because the dashboard was closed" on the login page.
 
 ## NEXT JOB: Eight places (planned 2026-12-26, saved for later, nothing built on the site)
 
@@ -68,6 +68,13 @@ The owner asked: make this PC the default device for the dashboard, sign out by 
 - **Telegram taken out (2026-12-29, live),** because it didn't work for the owner: both boxes in Settings → Visitors, its line on the Overview, the alerts for messages, comments, reactions and visitors, and the saved bot token (once, 'telegram-out'). Everything still arrives in the Inbox and the visitor log. Telegram as a link in Connect and as a place visitors come from stays. Undo: git tag `before-telegram-out`; the token would have to be pasted again.
 - **The login history scrolls in its own box (2026-12-29, live):** about five rows show, the latest 40 are kept in it (`.ops-scroll` in `app/studio.css`, for any long `.ops-list`). Ideas for that box were suggested the same day; none built until the owner picks.
 
+- **Mini Shourobh on guard, fingerprint or face, and a safety score (2026-12-29, live).** The owner: "go with 8 9 10 first", then "go, build all three in this order". How each works: "Settings" in `CLAUDE.md`.
+  - **On guard:** the first wrong password, PIN or code brings him up over the sign-in box, the next ones with a torch, and locked out he stands there in cap and shades with the minutes left. Getting in after a mistake earns a salute on the dashboard. A box in Login & security has his switch, his four lines and a preview of each turn.
+  - **Fingerprint or face:** set up per browser in Login & security (a remembered browser, the password first); then Continue asks for it instead of the PIN.
+  - **Safety score:** a ring on the Overview and a list of what to do next in Login & security. Expected on the live site: 65 without two-step login and a finger.
+  - **Checked** on a private copy, 33 of 33: the three turns at 1366 × 641, 390 × 700 and more, the salute, setting up and signing in with Chrome's stand-in for a finger, with two-step too; and refused: the same answer sent twice, from another browser, someone else's key. Five wrong PINs leave the finger working, five wrong passwords lock. **Not tried: a real finger or face** (this PC has no reader or camera), Safari, Firefox.
+  - Fixed on the way: the sign-in page could slide sideways when the browser scrolled its hidden overflow; "signed out" there is now also true for a browser signed out from Settings.
+  - Undo: git tag `before-login-guard`.
 - **Log out in the top bar (2026-12-29, live),** beside View site on every dashboard page (its icon only on phones). It asks first only when something on the page isn't saved. A remembered browser stays remembered. Undo: revert this commit.
 
 ## You in the visitor log, shaded (2026-12-28, live)

@@ -19,7 +19,8 @@ const INK = "#24160f";
 
 const NECK = `<path class="zo zsk" d="M107,134 H133 V158 Q120,164 107,158 Z"/><path class="zsd" d="M107,144 Q120,154 133,144 V150 Q120,160 107,150 Z"/>`;
 
-const OFFICE = `${NECK}
+/** his blazer, shirt and tie; the guard at the sign-in page wears it too (components/admin/LoginGuard.tsx) */
+export const OFFICE = `${NECK}
 <path class="zo" fill="#fbfbf8" d="M101,151 Q120,160 139,151 L152,200 H88 Z"/>
 <path class="zo" fill="#b8323a" stroke-width="1.8" d="M116,165 H124 L130,200 H110 Z"/>
 <path d="M115.4,180 L124.8,175 M114,192 L126.6,186" stroke="#fff" stroke-opacity=".35" stroke-width="2.2"/>
@@ -56,13 +57,14 @@ const FINGERS = "M15,-5 L25,-15 M17,-2 L30,-6 M17,2 L30,5 M15,5 L25,13 M6,-7 L1,
 const WAVE = arm("var(--mz-shirt)", 18, `<ellipse class="zo" style="fill:var(--mz-shirt-dk)" cx="-3" cy="0" rx="6" ry="10" stroke-width="1.8"/>
 <path d="${FINGERS}" fill="none" stroke="${INK}" stroke-width="8.6" stroke-linecap="round"/><ellipse class="zo zsk" cx="11" cy="0" rx="11" ry="10.5"/><path d="${FINGERS}" fill="none" style="stroke:var(--mz-skin)" stroke-width="4.6" stroke-linecap="round"/>`);
 
+/** his colours, for any drawing made of these shapes */
+export const toonVars = (m: MascotSettings) => { const shirt = MZ_SHIRTS[m.shirt] ?? MZ_SHIRTS.teal; return { "--mz-skin": m.skin, "--mz-hair": "#2a1b15", "--mz-beard": "#6b3b26", "--mz-ink": INK, "--mz-acc": "#ff5a46", "--mz-shirt": shirt[0], "--mz-shirt-dk": shirt[1] } as React.CSSProperties; };
+
 export default function AwardToon({ m, kind, u }: { m: MascotSettings; kind: "office" | "student"; /** makes the drawing's ids its own on the page */ u: string }) {
   const head = headParts({ ...m, hat: "none" }, u);
-  const shirt = MZ_SHIRTS[m.shirt] ?? MZ_SHIRTS.teal;
-  const vars = { "--mz-skin": m.skin, "--mz-hair": "#2a1b15", "--mz-beard": "#6b3b26", "--mz-ink": INK, "--mz-acc": "#ff5a46", "--mz-shirt": shirt[0], "--mz-shirt-dk": shirt[1] } as React.CSSProperties;
   const fig = SVG("aw-toon-svg", `<defs>${head.defs}</defs>${kind === "office" ? OFFICE : STUDENT}${head.shapes}`) + (kind === "office" ? SALUTE : WAVE);
   return (
-    <span className={`aw-toon ${kind}`} style={vars} aria-hidden="true">
+    <span className={`aw-toon ${kind}`} style={toonVars(m)} aria-hidden="true">
       <span className="aw-fig" dangerouslySetInnerHTML={{ __html: fig }} />
       <i className="aw-flash" />
     </span>

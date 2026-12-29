@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { getItems, getSections, getSettings, getStats } from "@/lib/data";
 import { autoPicture, itemCard, picturesOf, sectionCard, siteHost } from "@/lib/preview";
 import type { SiteSettings } from "@/lib/settings";
-import { query } from "@/lib/db";
+import { query, queryOne } from "@/lib/db";
 import { logout, logoutEverywhere } from "@/app/actions";
 import { PasswordForm } from "@/components/admin/Forms";
 import { ConfirmSubmit } from "@/components/admin/Widgets";
@@ -10,7 +10,7 @@ import { currentSid, hasPin, lockWindowMs, requireAdmin, thisDevice } from "@/li
 import { OpsProvider } from "@/components/admin/settings/kit";
 import { BackupsTab, GeneralTab, SecurityTab, StatusTab, VisitorsTab } from "@/components/admin/settings/tabs";
 import { ToolsTab } from "@/components/admin/settings/tools";
-import { getSecret, listBackups, listBin, listHistory, listLogins } from "@/lib/opsServer";
+import { getSecret, KEPT, listBackups, listBin, listHistory, listLogins } from "@/lib/opsServer";
 
 type Tab = "general" | "backups" | "security" | "status" | "visitors" | "tools";
 const TABS: [Tab, string, string][] = [
@@ -43,7 +43,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div className="ops">
           {tab === "general" && <GeneralTab siteTitle={s.siteTitle} siteText={s.siteDescription} username={s.adminUsername} timezone={s.timezone} />}
           {tab === "backups" && <Backups />}
-          {tab === "security" && <Security twoStep={s.ops.twoStep.on} />}
+          {tab === "security" && <Security twoStep={s.ops.twoStep.on} mascot={s.mascot} />}
           {tab === "status" && <StatusTab useBlob={!!process.env.BLOB_READ_WRITE_TOKEN} siteTitle={s.siteTitle} siteText={s.siteDescription} auto={autoPicture(s)} links={await otherLinks(s)} host={siteHost()} hasPrivatePw={!!(await getSecret("private_pw"))} />}
           {tab === "visitors" && <Visitors />}
           {tab === "tools" && <Tools />}
@@ -58,21 +58,24 @@ async function Backups() {
   return <BackupsTab backups={backups} bin={bin} history={history} />;
 }
 
-async function Security({ twoStep }: { twoStep: boolean }) {
+async function Security({ twoStep, mascot }: { twoStep: boolean; mascot: SiteSettings["mascot"] }) {
   // with the lock on, a session whose dashboard has been shut longer than the window is over, even before a ping closes its row (lib/auth.ts)
   const win = await lockWindowMs();
   const live = win ? ` AND last_seen > NOW() - INTERVAL '${Math.round(win / 1000)} seconds' AND (bye_at IS NULL OR bye_at > NOW() - INTERVAL '35 seconds')` : "";
-  const [logins, sessions, known, sid, here, pin] = await Promise.all([
+  const [logins, sessions, known, sid, here, pin, backup] = await Promise.all([
     listLogins(),
     query(`SELECT sid, device, ip_hint, created_at, last_seen FROM sessions WHERE NOT revoked${live} ORDER BY last_seen DESC LIMIT 30`),
-    query("SELECT did, name, guess, ip_hint, main, signins, last_at, (key_hash <> '' AND key_at > NOW() - INTERVAL '400 days') AS kept FROM devices ORDER BY main DESC, last_at DESC LIMIT 40"),
+    query(`SELECT did, name, guess, ip_hint, main, signins, last_at, (${KEPT}) AS kept, fp_id <> '' AS finger FROM devices ORDER BY main DESC, last_at DESC LIMIT 40`),
     currentSid(),
     thisDevice(),
     hasPin(),
+    queryOne("SELECT created_at FROM backups ORDER BY id DESC LIMIT 1"),
   ]);
+  const mine = known.filter((r) => r.kept);
   return (
-    <SecurityTab twoStep={twoStep} logins={logins} current={sid} hereDevice={here} hasPin={pin}
-      known={known.map((r) => ({ did: String(r.did), name: String(r.name), guess: String(r.guess), ip: String(r.ip_hint), main: !!r.main, kept: !!r.kept, signins: Number(r.signins), last: new Date(r.last_at).toISOString() }))}
+    <SecurityTab twoStep={twoStep} logins={logins} current={sid} hereDevice={here} hasPin={pin} mascot={mascot}
+      safety={{ pinSet: pin, kept: mine.length, fingers: mine.filter((r) => r.finger).length, backup: backup ? new Date(backup.created_at).toISOString() : null }}
+      known={known.map((r) => ({ did: String(r.did), name: String(r.name), guess: String(r.guess), ip: String(r.ip_hint), main: !!r.main, kept: !!r.kept, finger: !!r.finger, signins: Number(r.signins), last: new Date(r.last_at).toISOString() }))}
       devices={sessions.map((r) => ({ sid: String(r.sid), device: String(r.device), ip: String(r.ip_hint), created: new Date(r.created_at).toISOString(), seen: new Date(r.last_seen).toISOString() }))}>
       <section className="c f ops-box">
         <div className="ops-h"><i className="ti ti-key" aria-hidden /><b>Password</b></div>

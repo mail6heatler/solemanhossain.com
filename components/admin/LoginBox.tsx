@@ -1,6 +1,13 @@
 "use client";
-import { useActionState, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { login } from "@/app/actions";
+import { fingerAsk } from "@/app/fingerActions";
+import type { Question } from "@/lib/fingerprint";
+import type { MascotSettings } from "@/lib/mascot";
+import type { OpsSettings } from "@/lib/ops";
+import { canScan, scan } from "./finger";
+import { MISS } from "./GuardHello";
 import PasswordInput from "./PasswordInput";
 import { clockIn, dayIn } from "@/lib/visits";
 
@@ -12,14 +19,22 @@ import { clockIn, dayIn } from "@/lib/visits";
  * Fast sign-in (2026-12-29): a browser the owner ticked Remember on gets one button, and the PIN if that's on. The site gave it a key of its own
  * (lib/auth.ts); neither the site nor the browser keeps the password, which is why the boxes here are `PasswordInput`s and nothing is called
  * "username" or "password" (names browsers look for).
+ *
+ * Where a finger or face is set up on it (finger.ts, lib/fingerprint.ts) that button asks the device for it instead, with the PIN and the password one
+ * press away. And Mini Shourobh stands guard after a wrong try (LoginGuard.tsx, downloaded only then).
  */
+const LoginGuard = dynamic(() => import("./LoginGuard"));
 const hiBy = (h: number) => (h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Good night");
 const live = (tz: string) => { const d = new Date(); return `${hiBy(Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: tz }).format(d)))} · ${dayIn(d.toISOString(), tz)}, ${clockIn(d.toISOString(), tz)}`; };
 
-export default function LoginBox({ nick, initial, tz, device, gone, here, canRemember }: {
+export default function LoginBox({ nick, initial, tz, device, gone, here, canRemember, guard, wait }: {
   nick: string; initial: string; tz: string; device: { name: string; main: boolean } | null; gone: boolean; canRemember: boolean;
-  /** this browser is remembered: does it ask for the PIN, was the PIN wrong too often, and the username, for when the password is used after all */
-  here: { pin: boolean; closed: boolean; username: string } | null;
+  /** this browser is remembered: does its PIN work, is a finger or face set up, is neither possible, and the username, for when the password is used after all */
+  here: { pin: boolean; finger: boolean; closed: boolean; username: string } | null;
+  /** Mini Shourobh on guard, when he's switched on */
+  guard: { m: MascotSettings; lines: OpsSettings["guard"] } | null;
+  /** minutes this place is still locked out for */
+  wait: number;
 }) {
   const [state, action, pending] = useActionState(login, undefined);
   const box = useRef<HTMLDivElement>(null), first = useRef<HTMLInputElement>(null), go = useRef<HTMLButtonElement>(null), pw = useRef<HTMLInputElement>(null);
@@ -28,10 +43,34 @@ export default function LoginBox({ nick, initial, tz, device, gone, here, canRem
   const step = state?.step ?? (here && !here.closed && !byPw && !state?.usePw ? "browser" : "pw");
 
   useEffect(() => { if (state?.usePw) setByPw(true); }, [state]);
+
+  // the finger or face: its question is asked ahead, because a phone only opens its reader straight from a press
+  const [byPin, setByPin] = useState(false), [q, setQ] = useState<{ q: Question; at: number } | null>(null), [scanning, setScanning] = useState(false), [said, setSaid] = useState("");
+  const pinWorks = !!here?.pin && !state?.pinShut, finger = step === "browser" && !!here?.finger && !(byPin && pinWorks);
+  const noFinger = () => { if (pinWorks) setByPin(true); else setByPw(true); };
+  const ready = async () => { const x = await fingerAsk().catch(() => null); setQ(x && { q: x, at: Date.now() }); return x; };
+  useEffect(() => {
+    if (!finger) return;
+    let on = true;
+    void canScan().then((can) => { if (on && !can) noFinger(); else if (on) void ready(); });
+    return () => { on = false; };
+  }, [finger, state]); // eslint-disable-line react-hooks/exhaustive-deps
+  const byFinger = async () => {
+    setSaid(""); setScanning(true);
+    try {
+      const x = q && Date.now() - q.at < 240_000 ? q.q : await ready();
+      if (!x) { setSaid("The finger or face isn't set up here any more."); noFinger(); return; }
+      const fd = new FormData();
+      fd.set("how", "browser");
+      fd.set("finger", JSON.stringify(await scan(x)));
+      startTransition(() => action(fd));
+    } catch { setSaid("Nothing was read. Press it again, or use another way in."); } // closed, or it took too long: not a wrong try
+    finally { setScanning(false); }
+  };
   // the username used to be kept here; a browser is remembered by its key now
   useEffect(() => { try { localStorage.removeItem("lc_admin_user"); } catch { /* nothing was kept */ } }, []);
   // ready to type, or to press Enter on
-  useEffect(() => { if (step === "pw" && first.current?.value) pw.current?.focus(); else (first.current ?? go.current)?.focus(); }, [step]);
+  useEffect(() => { if (step === "pw" && first.current?.value) pw.current?.focus(); else (first.current ?? go.current)?.focus(); }, [step, finger]);
 
   // the live line: the owner's own clock, kept right without touching the page every second
   useEffect(() => {
@@ -40,25 +79,51 @@ export default function LoginBox({ nick, initial, tz, device, gone, here, canRem
   }, [tz]);
 
   // a wrong password shakes the card, as a door that won't open
-  const err = state?.error && (state.at ?? "pw") === step ? state.error : "";
+  const born = useRef(0), lock = state ? state.wait ?? 0 : step === "pw" ? wait : 0;
+  const [left, setLeft] = useState(lock), mins = `${left} minute${left === 1 ? "" : "s"}`;
+  const err = said || (left && (state?.at ?? "pw") === step ? `Too many wrong tries. Try again in ${mins}.` : state?.wait ? "You can try again now." : state?.error && (state.at ?? "pw") === step ? state.error : "");
+  useEffect(() => { setSaid(""); }, [state, step]);
+  // locked out: the minutes count down, here and in what he says
   useEffect(() => {
-    if (!err || !box.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    born.current ||= Date.now();
+    setLeft(lock);
+    if (!lock) return;
+    const end = (state ? Date.now() : born.current) + lock * 60_000;
+    const t = setInterval(() => { const n = Math.max(0, Math.ceil((end - Date.now()) / 60_000)); setLeft(n); if (!n) { setMiss(0); clearInterval(t); } }, 5000);
+    return () => clearInterval(t);
+  }, [lock, state]);
+
+  // Mini Shourobh: the wrong tries of this visit, also after a reload, until the dashboard greets whoever got in (GuardHello.tsx)
+  const [miss, setMiss] = useState(0), seen = useRef(state);
+  useEffect(() => {
+    if (seen.current === state) return;
+    seen.current = state;
+    if (!guard || !(state?.miss || state?.wait)) { setMiss(0); return; }
+    let n = 1;
+    try { n = (Number(sessionStorage.getItem(MISS)) || 0) + 1; sessionStorage.setItem(MISS, String(n)); } catch { /* he starts again */ }
+    setMiss(n);
+  }, [state, guard]);
+  const level = left ? 3 : miss > 1 ? 2 : miss ? 1 : 0;
+
+  useEffect(() => {
+    if (!state?.error || !box.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const el = box.current;
     el.classList.remove("shake");
     void el.offsetWidth; // so a second wrong try shakes again
     el.classList.add("shake");
     const t = setTimeout(() => el.classList.remove("shake"), 500);
     return () => clearTimeout(t);
-  }, [err, state]);
+  }, [state]);
 
   const head = `${nick} admin`;
   return (
     <div className="lgn-box" ref={box}>
+      {guard && level > 0 && <LoginGuard m={guard.m} lines={guard.lines} level={level as 1 | 2 | 3} turn={Math.max(1, miss)} left={left} />}
       <div className="lgn-key" aria-hidden>{initial}</div>
       <h1>{Array.from(head).map((c, i) => <span key={i} style={{ "--i": i } as React.CSSProperties}>{c}</span>)}</h1>
       <p className="lgn-live"><i aria-hidden /><b suppressHydrationWarning>{now}</b></p>
 
-      {gone && <div className="lgn-said" role="status"><i className="ti ti-shield-lock" aria-hidden /><span>You were signed out because the dashboard was closed. That&apos;s the lock you asked for &mdash; sign in and carry on.</span></div>}
+      {gone && <div className="lgn-said" role="status"><i className="ti ti-shield-lock" aria-hidden /><span>You were signed out: the dashboard was closed here, or this browser was signed out from Settings. Sign in and carry on.</span></div>}
       {device && (step === "pw" || step === "browser") && <div className="lgn-hi"><i className={`ti ti-${device.main ? "star-filled" : "device-laptop"}`} aria-hidden /><span>Welcome back on <b>{device.name}</b>{device.main ? " · your default device" : ""}</span></div>}
 
       <form action={action} className={`lgn-f${state || byPw ? " lgn-next" : ""}`} key={step} autoComplete="off">
@@ -66,12 +131,19 @@ export default function LoginBox({ nick, initial, tz, device, gone, here, canRem
         {state?.ticket && <input type="hidden" name="ticket" value={state.ticket} />}
 
         {step === "browser" && <>
-          {here?.pin && <>
+          {finger ? <>
+            {err && <p className="lgn-err" role="alert">{err}</p>}
+            <button type="button" className="lgn-go lgn-finger" ref={go} disabled={pending || scanning} onClick={byFinger}><i className="ti ti-fingerprint" aria-hidden />{pending ? "opening…" : scanning ? "waiting for your finger or face…" : `continue as ${nick}`}</button>
+            {pinWorks && <button type="button" className="lgn-alt" onClick={() => { setSaid(""); setByPin(true); }}>use my PIN instead</button>}
+          </> : <>
+          {pinWorks && <>
             <label htmlFor="n">your PIN</label>
             <div className="lgn-iw"><i className="ti ti-lock" aria-hidden /><PasswordInput ref={first} id="n" name="pin" inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6} required placeholder="4 to 6 digits" title="4 to 6 digits" className="lgn-pin" wrap="pw-in" /></div>
           </>}
           {err && <p className="lgn-err" role="alert">{err}</p>}
           <button className="lgn-go" ref={go} disabled={pending}><i className="ti ti-login-2" aria-hidden />{pending ? "opening…" : `continue as ${nick}`}</button>
+          {here?.finger && <button type="button" className="lgn-alt" onClick={() => { setSaid(""); setByPin(false); }}>use my finger or face</button>}
+          </>}
           <button type="button" className="lgn-alt" onClick={() => setByPw(true)}>use my password instead</button>
         </>}
 

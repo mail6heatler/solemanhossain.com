@@ -87,6 +87,26 @@ function draw(a: Arm, el: Parts, x: number, y: number, w: number) {
   el.hand.setAttribute("transform", `translate(${wx.toFixed(1)} ${wy.toFixed(1)}) rotate(${(fore * 180 / Math.PI + w).toFixed(1)})`);
 }
 
+/** plays his salute or wave once on one photo, whichever it's drawn for; the answer stops it. The dashboard's "Welcome, boss!" uses it as well (HelloPop.tsx) */
+export function playToon(toon: Element, delay?: number): (() => void) | null {
+  const a = ARMS[toon.classList.contains("student") ? "student" : "office"], wait = delay ?? a.delay;
+  const ink = toon.querySelector<SVGPathElement>(".aw-a-ink"), sl = toon.querySelector<SVGPathElement>(".aw-a-sl"), hand = toon.querySelector<SVGGElement>(".aw-a-hand");
+  if (!ink || !sl || !hand) return null;
+  const el = { ink, sl, hand }, end = END(a);
+  let raf = 0, t0 = 0;
+  const frame = (now: number) => {
+    const t = now - t0, p = poseAt(a, t);
+    draw(a, el, p.x, p.y, p.w);
+    if (t < end) raf = requestAnimationFrame(frame);
+    else toon.classList.remove("aw-moving");
+  };
+  const timers = [
+    window.setTimeout(() => { draw(a, el, a.poses[0].x, a.poses[0].y, a.poses[0].w); toon.classList.add("aw-moving"); t0 = performance.now(); raf = requestAnimationFrame(frame); }, wait),
+    window.setTimeout(() => toon.classList.add("aw-snap"), wait + a.snap),
+  ];
+  return () => { timers.forEach(clearTimeout); cancelAnimationFrame(raf); toon.classList.remove("aw-moving", "aw-snap"); };
+}
+
 export default function AwardToonFx() {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -98,22 +118,8 @@ export default function AwardToonFx() {
     const play = (cell: Element) => {
       const toon = cell.querySelector(".aw-toon");
       if (!toon || calm.matches || document.documentElement.classList.contains("lite") || !cell.closest(".fx-awardfx")) return;
-      const a = ARMS[toon.classList.contains("student") ? "student" : "office"];
-      const ink = toon.querySelector<SVGPathElement>(".aw-a-ink"), sl = toon.querySelector<SVGPathElement>(".aw-a-sl"), hand = toon.querySelector<SVGGElement>(".aw-a-hand");
-      if (!ink || !sl || !hand) return;
-      const el = { ink, sl, hand }, end = END(a);
-      let raf = 0, t0 = 0;
-      const frame = (now: number) => {
-        const t = now - t0, p = poseAt(a, t);
-        draw(a, el, p.x, p.y, p.w);
-        if (t < end) raf = requestAnimationFrame(frame);
-        else toon.classList.remove("aw-moving");
-      };
-      const timers = [
-        window.setTimeout(() => { draw(a, el, a.poses[0].x, a.poses[0].y, a.poses[0].w); toon.classList.add("aw-moving"); t0 = performance.now(); raf = requestAnimationFrame(frame); }, a.delay),
-        window.setTimeout(() => toon.classList.add("aw-snap"), a.delay + a.snap),
-      ];
-      runs.set(cell, () => { timers.forEach(clearTimeout); cancelAnimationFrame(raf); toon.classList.remove("aw-moving", "aw-snap"); });
+      const stop = playToon(toon);
+      if (stop) runs.set(cell, stop);
     };
     const mo = new MutationObserver((list) => {
       for (const m of list) {

@@ -17,6 +17,11 @@ export type OpsSettings = {
   remember: { on: boolean };
   /** a remembered browser also asks for the owner's PIN (kept hashed in `secrets`) */
   pin: { on: boolean };
+  /** a fingerprint or face can take the PIN's place on a remembered browser (lib/fingerprint.ts) */
+  finger: { on: boolean };
+  /** Mini Shourobh on guard at the sign-in page (2026-12-29): his lines for the first wrong try, later ones, a locked door (`{min}` is how long)
+   *  and the owner getting in after a mistake. `|` separates versions of a line, as on the Mascot page */
+  guard: { on: boolean; first: string; caught: string; locked: string; hi: string };
   maintenance: { on: boolean; title: string; text: string; emoji: string };
   private: { on: boolean; title: string; text: string };
   noindex: boolean;
@@ -42,6 +47,7 @@ export const OPS_LIMITS = {
   keepBackups: [3, 30], binDays: [7, 90], keepHistory: [10, 100], tries: [3, 10], minutes: [5, 120], perHour: [3, 60], months: [1, 36], lockMinutes: [1, 30],
 } as const;
 
+export const GUARD_MAX = 200;
 export const DEFAULT_OPS: OpsSettings = {
   backups: { on: true, every: "day", keep: 10 },
   bin: { on: true, days: 30 },
@@ -52,6 +58,11 @@ export const DEFAULT_OPS: OpsSettings = {
   twoStep: { on: false },
   remember: { on: true },
   pin: { on: true },
+  finger: { on: true },
+  guard: {
+    on: true, first: "Hmm, who's there? 🤨|Psst… that wasn't it. 🤨", caught: "Caught you 👀|Still not it. I'm watching 👀|Shourobh is going to hear about this! 👀",
+    locked: "This door is shut for {min} ⏳", hi: "Welcome, boss! 😎|There you are, boss! 😎",
+  },
   maintenance: { on: false, title: "Back soon", text: "I'm making a few changes. Please come back in a little while.", emoji: "🛠️" },
   private: { on: false, title: "This site is private for now", text: "Enter the password to come in." },
   noindex: false,
@@ -69,13 +80,15 @@ export const DEFAULT_OPS: OpsSettings = {
 const obj = (v: unknown) => (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
 const flag = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
 const txt = (v: unknown, d: string, max: number) => (typeof v === "string" ? v.slice(0, max) : d);
+/** a line someone says: an emptied one goes back to how it was, so he's never silent */
+const line = (v: unknown, d: string) => (typeof v === "string" && v.replace(/\|/g, "").trim() ? v.slice(0, GUARD_MAX) : d);
 const num = (v: unknown, d: number, [lo, hi]: readonly [number, number]) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d);
 const url = (v: unknown) => (typeof v === "string" && /^(https:\/\/|\/media\/|\/)[^\s"'<>]*$/.test(v) ? v.slice(0, 500) : "");
 
 export function cleanOps(raw: unknown): OpsSettings {
   const o = obj(raw), d = DEFAULT_OPS;
   const b = obj(o.backups), bin = obj(o.bin), h = obj(o.history), lo = obj(o.lockout), m = obj(o.maintenance), pr = obj(o.private);
-  const cu = obj(o.cursors), pa = obj(o.passes);
+  const cu = obj(o.cursors), pa = obj(o.passes), gu = obj(o.guard);
   const sh = obj(o.share), ic = obj(o.icons), sp = obj(o.spam), cl = obj(o.cleanup);
   return {
     backups: { on: flag(b.on, d.backups.on), every: b.every === "week" ? "week" : "day", keep: num(b.keep, d.backups.keep, OPS_LIMITS.keepBackups) },
@@ -87,6 +100,8 @@ export function cleanOps(raw: unknown): OpsSettings {
     twoStep: { on: flag(obj(o.twoStep).on, d.twoStep.on) },
     remember: { on: flag(obj(o.remember).on, d.remember.on) },
     pin: { on: flag(obj(o.pin).on, d.pin.on) },
+    finger: { on: flag(obj(o.finger).on, d.finger.on) },
+    guard: { on: flag(gu.on, d.guard.on), first: line(gu.first, d.guard.first), caught: line(gu.caught, d.guard.caught), locked: line(gu.locked, d.guard.locked), hi: line(gu.hi, d.guard.hi) },
     maintenance: { on: flag(m.on, d.maintenance.on), title: txt(m.title, d.maintenance.title, 80), text: txt(m.text, d.maintenance.text, 300), emoji: txt(m.emoji, d.maintenance.emoji, 8) },
     private: { on: flag(pr.on, d.private.on), title: txt(pr.title, d.private.title, 80), text: txt(pr.text, d.private.text, 200) },
     noindex: flag(o.noindex, d.noindex),

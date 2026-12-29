@@ -196,6 +196,14 @@ export const SCHEMA = [
   `ALTER TABLE devices ADD COLUMN IF NOT EXISTS key_hash TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE devices ADD COLUMN IF NOT EXISTS key_at TIMESTAMPTZ`,
   `ALTER TABLE devices ADD COLUMN IF NOT EXISTS pin_tries INT NOT NULL DEFAULT 0`,
+  // fingerprint or face there (2026-12-29, lib/fingerprint.ts): the device's public key (it opens nothing by itself) and the question it's to sign
+  `ALTER TABLE devices ADD COLUMN IF NOT EXISTS fp_id TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE devices ADD COLUMN IF NOT EXISTS fp_key TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE devices ADD COLUMN IF NOT EXISTS fp_alg INT NOT NULL DEFAULT 0`,
+  `ALTER TABLE devices ADD COLUMN IF NOT EXISTS fp_n BIGINT NOT NULL DEFAULT 0`,
+  `ALTER TABLE devices ADD COLUMN IF NOT EXISTS fp_at TIMESTAMPTZ`,
+  `ALTER TABLE devices ADD COLUMN IF NOT EXISTS fp_ch TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE devices ADD COLUMN IF NOT EXISTS fp_ch_at TIMESTAMPTZ`,
   // the visitor log (2026-12-27, lib/visits.ts): a visitor is a browser (or several joined: `main` is the one they were joined into), a visit ends after
   // 30 minutes away, its steps are the sections and entries they were in and what they did, `pl` is one page load. Only the owner deletes from it.
   `CREATE TABLE IF NOT EXISTS visitors (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', auto_name TEXT NOT NULL DEFAULT '', star BOOLEAN NOT NULL DEFAULT false, note TEXT NOT NULL DEFAULT '', device TEXT NOT NULL DEFAULT '{}', ip TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '', loc TEXT NOT NULL DEFAULT '', me BOOLEAN NOT NULL DEFAULT false, main TEXT NOT NULL DEFAULT '', first_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,

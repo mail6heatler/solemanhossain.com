@@ -10,6 +10,9 @@ import {
 import { CopyButton, UploadField } from "../Widgets";
 import PasswordInput from "../PasswordInput";
 import VisitorCards from "./visitorCards";
+import { FingerCard, GuardCard, SafetyCard } from "./safety";
+import type { SafetyFacts } from "@/lib/safety";
+import type { MascotSettings } from "@/lib/mascot";
 import { Card, Chips, kb, Range, Sure, Sw, Txt, useAct, useOps, useStaged, When } from "./kit";
 
 // ================= General =================
@@ -222,7 +225,7 @@ function MyDevices({ known, here }: { known: Known[]; here: string }) {
         <li key={d.did}>
           <i className={`ti ti-${/Android|iPhone|iPad/.test(d.guess) ? "device-mobile" : "device-laptop"} ops-li`} aria-hidden />
           <div className="grow">
-            <b>{d.name || d.guess || "A browser"}{d.main && <span className="ops-tag">Default</span>}{d.did === here && <span className="ops-tag">This one</span>}{d.kept && <span className="ops-tag">Remembered</span>}</b>
+            <b>{d.name || d.guess || "A browser"}{d.main && <span className="ops-tag">Default</span>}{d.did === here && <span className="ops-tag">This one</span>}{d.kept && <span className="ops-tag">Remembered</span>}{d.kept && d.finger && <span className="ops-tag">Fingerprint or face</span>}</b>
             <small>{d.guess}{d.ip ? ` · ${d.ip}` : ""} · {d.signins} sign-in{d.signins === 1 ? "" : "s"} · last <When at={d.last} /></small>
             <div className="ops-row">
               <input className="inp" aria-label={`Name for ${d.guess}`} maxLength={40} placeholder={d.guess} value={nameOf(d)} onChange={(e) => setNames({ ...names, [d.did]: e.target.value })} />
@@ -240,7 +243,7 @@ function MyDevices({ known, here }: { known: Known[]; here: string }) {
   );
 }
 
-export type Known = { did: string; name: string; guess: string; ip: string; main: boolean; signins: number; last: string; /** it holds a key: Remember this browser */ kept: boolean };
+export type Known = { did: string; name: string; guess: string; ip: string; main: boolean; signins: number; last: string; /** it holds a key: Remember this browser */ kept: boolean; /** and a finger or face is set up on it */ finger: boolean };
 
 /** Remember this browser and its PIN (2026-12-29, lib/auth.ts): one box each, as every feature has */
 function Remembered({ kept, hasPin }: { kept: number; hasPin: boolean }) {
@@ -248,14 +251,14 @@ function Remembered({ kept, hasPin }: { kept: number; hasPin: boolean }) {
   const a = useAct();
   const [pin, setPinText] = useState(""), [pw, setPw] = useState("");
   return (<>
-    <Card title="Remember this browser" icon="fingerprint" k="remember" flag={{ value: ops.remember.on, set: (v) => set("remember", { on: v }) }} state={<span className="ops-count">{kept} remembered</span>}>
+    <Card title="Remember this browser" icon="device-laptop" k="remember" flag={{ value: ops.remember.on, set: (v) => set("remember", { on: v }) }} state={<span className="ops-count">{kept} remembered</span>}>
       <div className="hint">{ops.remember.on
         ? <>The sign-in page has a <b>Remember this browser</b> tick. A browser you tick it on gets a secret key of its own and opens the dashboard with one button. Your password isn&apos;t saved, there or here, and the key doesn&apos;t follow your Gmail to other browsers. It lasts until you take it back under Your devices, change your password, clear that browser&apos;s data, or don&apos;t use it for 13 months.</>
         : <>Off: every browser asks for your password, also the ones remembered before. They work again when you switch this back on.</>}</div>
     </Card>
     <Card title="PIN on remembered browsers" icon="lock" k="pin" flag={{ value: ops.pin.on, set: (v) => set("pin", { on: v }) }} state={<span className={`ops-count${hasPin ? " on" : ""}`}>{hasPin ? "PIN set" : "No PIN yet"}</span>}>
       <div className="hint">{ops.pin.on
-        ? <>A remembered browser asks for this PIN, so someone else at that computer can&apos;t just press Continue. After 5 wrong tries it wants your full password.{!hasPin && " You choose it the first time you tick Remember this browser, or here."}</>
+        ? <>A remembered browser asks for this PIN (or your finger or face, where you set that up), so someone else at that computer can&apos;t just press Continue. After 5 wrong tries it wants your full password.{!hasPin && " You choose it the first time you tick Remember this browser, or here."}</>
         : <>Off: <b>anyone who can open a remembered browser can open your dashboard</b>, with one press.</>}</div>
       <a.Msg />
       <div className="ops-row">
@@ -268,13 +271,14 @@ function Remembered({ kept, hasPin }: { kept: number; hasPin: boolean }) {
 }
 
 // ================= Login & security =================
-export function SecurityTab({ twoStep, logins, devices, known, current, hereDevice, hasPin, children }: {
+export function SecurityTab({ twoStep, logins, devices, known, current, hereDevice, hasPin, safety, mascot, children }: {
   twoStep: boolean; hasPin: boolean; logins: { at: string; ok: boolean; ip: string; device: string; note: string }[];
-  devices: { sid: string; device: string; ip: string; created: string; seen: string }[]; known: Known[]; current: string; hereDevice: string; children: React.ReactNode;
+  devices: { sid: string; device: string; ip: string; created: string; seen: string }[]; known: Known[]; current: string; hereDevice: string; safety: SafetyFacts; mascot: MascotSettings; children: React.ReactNode;
 }) {
   const { ops, set } = useOps();
   const dv = useAct();
   return (<>
+    <SafetyCard facts={safety} />
     {children /* the password form and Log out buttons, drawn by the page */}
     <Card title="Sign out when the dashboard is closed" icon="clock-hour-4" k="lock" flag={{ value: ops.lock.on, set: (v) => set("lock", { on: v }) }} onLabel="On" offLabel="Off">
       <Range id="ops-lockm" label="Sign out after" value={ops.lock.minutes} lim={OPS_LIMITS.lockMinutes} unit={` minute${ops.lock.minutes === 1 ? "" : "s"}`} onChange={(v) => set("lock", { minutes: v }, true)} />
@@ -283,8 +287,10 @@ export function SecurityTab({ twoStep, logins, devices, known, current, hereDevi
         : <>Off: a sign-in lasts 30 days on each device, as it did before, until you log out.</>}</div>
     </Card>
     <Remembered kept={known.filter((d) => d.kept).length} hasPin={hasPin} />
+    <FingerCard known={known} here={hereDevice} />
     <MyDevices known={known} here={hereDevice} />
     <TwoStep on={twoStep} />
+    <GuardCard m={mascot} />
     <Card title="Lock after wrong passwords" icon="lock" k="lockout" flag={{ value: ops.lockout.on, set: (v) => set("lockout", { on: v }) }}>
       <div className="ops-row">
         <Range id="ops-tries" label="After" value={ops.lockout.tries} lim={OPS_LIMITS.tries} unit=" wrong tries" onChange={(v) => set("lockout", { tries: v }, true)} />
@@ -336,7 +342,7 @@ function TwoStep({ on }: { on: boolean }) {
   // the corner switch: on starts the setup; off asks for the password first
   const flip = (v: boolean) => { if (v && !on) start(); if (!v && on) setAsking(true); };
   return (
-    <Card title="Two-step login" icon="shield-lock" flag={{ value: on || !!setup, set: flip }}>
+    <Card title="Two-step login" icon="shield-lock" id="box-twoStep" flag={{ value: on || !!setup, set: flip }}>
       <div className="hint">After your password, the dashboard asks for a 6-digit code from a free app on your phone (Google Authenticator, Microsoft Authenticator or Authy). Someone who learns your password still can&apos;t get in.</div>
       {codes && (
         <div className="ops-preview">
