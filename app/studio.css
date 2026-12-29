@@ -447,6 +447,8 @@ html[data-skin] .adm.dark { color-scheme: dark; }
 .ops-list .grow { flex: 1 1 220px; min-width: 0; }
 .ops-list b { display: block; font-size: 13.5px; color: var(--text-strong); overflow-wrap: anywhere; }
 .ops-list small { display: block; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+/* a long list (the login history) scrolls in its own box: five rows and a half, so the cut one says there is more */
+.ops-scroll { max-height: min(346px, 60vh); overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; scrollbar-width: thin; }
 .ops-li { font-size: 18px; color: var(--icon); }
 .ops-li.bad { color: var(--danger); }
 .ops-sure { display: inline-flex; flex-wrap: wrap; gap: 6px; }

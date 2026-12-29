@@ -293,9 +293,9 @@ export function SecurityTab({ twoStep, logins, devices, known, current, hereDevi
       <div className="hint">Only the place the wrong tries came from is locked, so you can still sign in from your own phone or Wi-Fi.</div>
     </Card>
     <Card title="Login history" icon="list-details" k="loginLog" flag={{ value: ops.loginLog.on, set: (v) => set("loginLog", { on: v }) }}>
-      <div className="hint">{ops.loginLog.on ? "Every sign-in and wrong try." : "Off: only wrong tries are listed, because the lock needs them."}</div>
+      <div className="hint">{ops.loginLog.on ? "Every sign-in and wrong try, newest first." : "Off: only wrong tries are listed, because the lock needs them."}</div>
       {logins.length ? (
-        <ul className="ops-list">{logins.map((l, i) => (
+        <ul className={`ops-list${logins.length > 5 ? " ops-scroll" : ""}`} tabIndex={logins.length > 5 ? 0 : undefined} aria-label="Login history">{logins.map((l, i) => (
           <li key={i}>
             <i className={`ti ti-${l.ok ? "circle-check" : "circle-x"} ops-li${l.ok ? "" : " bad"}`} aria-hidden />
             <div className="grow"><b>{l.ok ? "Signed in" : "Wrong try"}{l.note ? ` (${l.note})` : ""}</b><small><When at={l.at} /> · {l.device} · {l.ip}</small></div>
