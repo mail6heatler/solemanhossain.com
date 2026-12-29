@@ -68,12 +68,12 @@ export default function LoginBox({ nick, initial, face, tz, device, gone, here, 
     setSaid(""); setScanning(true);
     try {
       const x = q && Date.now() - q.at < 240_000 ? q.q : await ready();
-      if (!x) { setSaid("The finger or face isn't set up here any more."); noFinger(); return; }
+      if (!x) { setSaid("The finger or face isn't set up here now."); noFinger(); return; }
       const fd = new FormData();
       fd.set("how", "browser");
       fd.set("finger", JSON.stringify(await scan(x)));
       startTransition(() => action(fd));
-    } catch { setSaid("Nothing was read. Press it again, or use another way in."); } // closed, or it took too long: not a wrong try
+    } catch { setSaid("Nothing was read. Try again, or use another way in."); } // closed, or it took too long: not a wrong try
     finally { setScanning(false); }
   };
   // the username used to be kept here; a browser is remembered by its key now
@@ -143,8 +143,12 @@ export default function LoginBox({ nick, initial, face, tz, device, gone, here, 
       <h1>{Array.from(head).map((c, i) => <span key={i} style={{ "--i": i } as React.CSSProperties}>{c}</span>)}</h1>
       <p className="lgn-live"><i aria-hidden /><b suppressHydrationWarning>{now}</b></p>
 
-      {gone && <div className="lgn-said" role="status"><i className="ti ti-shield-lock" aria-hidden /><span>You were signed out: the dashboard was closed here, or this browser was signed out from Settings. Sign in and carry on.</span></div>}
-      {device && (step === "pw" || step === "browser") && <div className="lgn-hi"><i className={`ti ti-${device.main ? "star-filled" : "device-laptop"}`} aria-hidden /><span>Welcome back on <b>{device.name}</b>{device.main ? " · your default device" : ""}</span></div>}
+      {/* what the page has to say floats above the card (.lgn-tell), so the card is always one size and the page never grows a scrollbar (2026-12-29).
+          While Mini Shourobh is out, that space is his and he is the message. */}
+      {level === 0 && (gone || (device && (step === "pw" || step === "browser"))) && <div className="lgn-tell">
+        {gone && <div className="lgn-said" role="status"><i className="ti ti-shield-lock" aria-hidden /><span>You were signed out: the dashboard was closed here, or this browser was signed out from Settings. Sign in and carry on.</span></div>}
+        {device && (step === "pw" || step === "browser") && <div className="lgn-hi"><i className={`ti ti-${device.main ? "star-filled" : "device-laptop"}`} aria-hidden /><span>Welcome back on <b>{device.name}</b>{device.main ? " · your default device" : ""}</span></div>}
+      </div>}
 
       <form action={action} className={`lgn-f${state || byPw ? " lgn-next" : ""}`} key={step} ref={form} autoComplete="off">
         <input type="hidden" name="how" value={step} />
@@ -152,7 +156,7 @@ export default function LoginBox({ nick, initial, face, tz, device, gone, here, 
 
         {step === "browser" && <>
           {finger ? <>
-            {err && <p className="lgn-err" role="alert">{err}</p>}
+            <p className="lgn-err" role="alert">{err}</p>
             <button type="button" className="lgn-go lgn-finger" ref={go} disabled={pending || scanning} onClick={byFinger}><i className="ti ti-fingerprint" aria-hidden />{pending ? "opening…" : scanning ? "waiting for your finger or face…" : `continue as ${nick}`}</button>
             {pinWorks && <button type="button" className="lgn-alt" onClick={() => { setSaid(""); setByPin(true); }}>use my PIN instead</button>}
           </> : <>
@@ -161,7 +165,7 @@ export default function LoginBox({ nick, initial, face, tz, device, gone, here, 
             <PinBoxes ref={first} id="n" name="pin" reset={state} bad={!!state?.miss} busy={pending} onFull={send} />
             {here?.longer && <p className="lgn-note lgn-old">PINs have 4 digits now. Was yours longer? Use your password once and choose a new one.</p>}
           </>}
-          {err && <p className="lgn-err" role="alert">{err}</p>}
+          <p className="lgn-err" role="alert">{err}</p>
           <button className="lgn-go" ref={go} disabled={pending}><i className="ti ti-login-2" aria-hidden />{pending ? "opening…" : `continue as ${nick}`}</button>
           {here?.finger && <button type="button" className="lgn-alt" onClick={() => { setSaid(""); setByPin(false); }}>use my finger or face</button>}
           </>}
@@ -177,7 +181,7 @@ export default function LoginBox({ nick, initial, face, tz, device, gone, here, 
             <input type="checkbox" name="remember" value="yes" checked={keep} onChange={(e) => setKeep(e.target.checked)} /><s aria-hidden />
             <span>Remember this browser<small>Next time there&apos;s no password to type here. The password itself is never saved, and you can take this back from Settings on any device. Not on a computer other people use.</small></span>
           </label>}
-          {err && <p className="lgn-err" role="alert">{err}</p>}
+          <p className="lgn-err" role="alert">{err}</p>
           <button className="lgn-go" disabled={pending}><i className="ti ti-login-2" aria-hidden />{pending ? "signing in…" : "sign in"}</button>
           <details className="lgn-forgot"><summary>forgot password?</summary><p>The password saved as <b>ADMIN_PASSWORD</b> in your Vercel project settings always works as a recovery key. Use it to sign in, then set a new password in Settings.</p></details>
         </>}
@@ -187,9 +191,9 @@ export default function LoginBox({ nick, initial, face, tz, device, gone, here, 
           <input type="hidden" name="remember" value={state?.remember ?? ""} />
           <label htmlFor="c">6-digit code from your authenticator app</label>
           <div className="lgn-iw"><i className="ti ti-shield-lock" aria-hidden /><input ref={first} id="c" name="code" inputMode="numeric" autoComplete="one-time-code" required placeholder="123 456" maxLength={20} /></div>
-          <details className="lgn-forgot"><summary>lost your phone?</summary><p>Type one of the recovery codes you saved when you set up two-step login. Each works once.</p></details>
-          {err && <p className="lgn-err" role="alert">{err}</p>}
+          <p className="lgn-err" role="alert">{err}</p>
           <button className="lgn-go" disabled={pending}><i className="ti ti-login-2" aria-hidden />{pending ? "checking…" : "sign in"}</button>
+          <details className="lgn-forgot"><summary>lost your phone?</summary><p>Type one of the recovery codes you saved when you set up two-step login. Each works once.</p></details>
         </>}
 
         {step === "pin" && <>
@@ -198,7 +202,7 @@ export default function LoginBox({ nick, initial, face, tz, device, gone, here, 
           <PinBoxes ref={first} id="n1" name="pin" reset={state} bad={!!state?.error} busy={pending} onFull={() => again.current?.focus()} />
           <label htmlFor="n2" className="lgn-mid">the same PIN again</label>
           <PinBoxes ref={again} id="n2" name="pin2" reset={state} bad={!!state?.error} busy={pending} onFull={send} />
-          {err && <p className="lgn-err" role="alert">{err}</p>}
+          <p className="lgn-err" role="alert">{err}</p>
           <button className="lgn-go" disabled={pending}><i className="ti ti-login-2" aria-hidden />{pending ? "saving…" : "save and go in"}</button>
           <button className="lgn-alt" name="skip" value="1" formNoValidate disabled={pending}>don&apos;t remember this browser</button>
         </>}
