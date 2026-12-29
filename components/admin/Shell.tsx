@@ -1,11 +1,12 @@
 "use client";
-import { messageAction } from "@/app/actions";
+import { logout, messageAction } from "@/app/actions";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import SideNav, { DIV, SideSizer, type NavLink } from "./SideNav";
 import { NavLogo } from "./NavMenu";
 import { NAV_LOCKED, type NavLooks } from "@/lib/adminNav";
 import { applyLook } from "@/lib/adminLook";
+import { ConfirmSubmit } from "./Widgets";
 import Av from "@/components/site/Av";
 
 /* the dashboard's themes (app/adminThemes.css): Classic light or dark, Glass Aurora and Bento Bold, each with colour sets */
@@ -20,6 +21,9 @@ const LOOKS: { t: LookT; name: string; desc: string; pv: string; sets?: [string,
   { t: "dark", name: "Classic dark", desc: "The same, in dark", pv: "linear-gradient(90deg, #131816 0 30%, #1f2623 30%)" },
 ];
 const readLook = (): Look => { const h = document.documentElement, t = h.getAttribute("data-adm") as LookT | null; return { t: t && LOOKS.some((l) => l.t === t) ? t : "aurora", v: Number(h.getAttribute("data-adm-v")) || 0 }; };
+
+/** Is anything on this page waiting for its Save? Every editor and Save bar already answers that when the tab is closed (`beforeunload`), so they're asked the same way. */
+const unsaved = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
 
 type NavSection = { id: number; code: string; slug: string; title: string; nav_label: string; visible: boolean; icon: string };
 type Notif = { /** the visitor's avatar, or "" */ av: string; key: string; name: string; body: string; when: string; href: string; icon: string };
@@ -192,6 +196,9 @@ export default function Shell({ sections, unread, notifs, owner, navOrder, navLo
             </div>
             <div className="adm-top-actions">
               <a href="/" target="_blank" className="adm-pillbtn">View site<i className="ti ti-external-link" /></a>
+              <form action={logout}>
+                <ConfirmSubmit when={unsaved} className="adm-pillbtn adm-out" label="Log out of this device" title="Log out without saving?" message="Something on this page isn't saved yet. Logging out now loses it." yes="Log out anyway"><span>Log out</span><i className="ti ti-logout" /></ConfirmSubmit>
+              </form>
               <div ref={pickRef} style={{ position: "relative" }}>
                 <button className="adm-iconbtn" onClick={() => { setPicker((p) => !p); setBell(false); }} aria-label="Dashboard theme" aria-expanded={picker} title="Dashboard theme">
                   <i className="ti ti-palette" />

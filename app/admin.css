@@ -173,6 +173,7 @@ html.adm-sorting, html.adm-sorting * { cursor: grabbing !important; user-select:
 .adm-pillbtn { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 6px 13px; border-radius: 99px; border: .5px solid var(--input-border); color: var(--text-strong);
   text-decoration: none; background: transparent; cursor: pointer; font-family: inherit; white-space: nowrap; transition: background .15s, border-color .15s; }
 .adm-pillbtn:hover { background: rgba(126,232,162,.14); border-color: var(--mint); }
+.adm-top-actions > form { display: flex; margin: 0; }
 .adm-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; border: .5px solid var(--card-border); background: var(--card-bg);
   color: var(--text-muted); cursor: pointer; position: relative; flex-shrink: 0; transition: .15s; font-size: 15px; }
 .adm-iconbtn:hover { border-color: var(--mint); color: var(--text-strong); background: rgba(126,232,162,.12); }
@@ -355,6 +356,9 @@ details.c[open] > summary .ti-chevron-down { transform: rotate(180deg); }
   .adm-main { height: auto; overflow: visible; }
   .adm-top { padding: 10px 14px; position: sticky; top: 0; z-index: 40; }
   .adm-search { display: none; }
+  /* Log out is only its icon here, and a long page name ends in … before it reaches the buttons */
+  .adm-out { height: 32px; padding: 0 9px; } .adm-out span { display: none; } .adm-out i { font-size: 15px; }
+  .adm-crumb { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .adm-content { padding: 18px 14px 60px; overflow: visible; }
   .stats { grid-template-columns: 1fr 1fr; }
   .c-row { flex-wrap: wrap; }

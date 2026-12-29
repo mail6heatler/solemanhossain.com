@@ -21,15 +21,16 @@ export function Toast() {
 /**
  * A button for something risky: it asks in a box first, and only "yes" submits its form.
  * Cancel takes the focus, so an accidental Enter is safe; Esc and a click outside also cancel.
+ * `when` makes it ask only if there's something to lose; `label` names a button whose words are hidden on phones.
  */
-export function ConfirmSubmit({ title, message, yes = "Yes, continue", children, className = "b-danger" }: { title: string; message: string; yes?: string; children: React.ReactNode; className?: string }) {
+export function ConfirmSubmit({ title, message, yes = "Yes, continue", children, className = "b-danger", when, label }: { title: string; message: string; yes?: string; children: React.ReactNode; className?: string; when?: () => boolean; label?: string }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const close = () => box.current?.close();
   return (
     <>
-      <button ref={trigger} type="button" className={className} onClick={() => { box.current?.showModal(); cancel.current?.focus(); }}>{children}</button>
+      <button ref={trigger} type="button" className={className} title={label} aria-label={label} onClick={() => { if (when && !when()) { trigger.current?.form?.requestSubmit(); return; } box.current?.showModal(); cancel.current?.focus(); }}>{children}</button>
       <dialog ref={box} className="info-dlg confirm-dlg" aria-label={title} onClick={(e) => { if (e.target === box.current) close(); }}>
         <div className="confirm-in">
           <span className="confirm-ico" aria-hidden="true"><i className="ti ti-alert-triangle" /></span>
