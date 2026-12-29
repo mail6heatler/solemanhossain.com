@@ -1,10 +1,11 @@
 "use client";
 import { messageAction } from "@/app/actions";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import SideNav, { DIV, SideSizer, type NavLink } from "./SideNav";
 import { NavLogo } from "./NavMenu";
 import { NAV_LOCKED, type NavLooks } from "@/lib/adminNav";
+import { applyLook } from "@/lib/adminLook";
 import Av from "@/components/site/Av";
 
 /* the dashboard's themes (app/adminThemes.css): Classic light or dark, Glass Aurora and Bento Bold, each with colour sets */
@@ -38,7 +39,8 @@ export default function Shell({ sections, unread, notifs, owner, navOrder, navLo
   const [bell, setBell] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { setLookState(readLook()); }, []);
+  // before the first paint; the theme is already on <html> unless its script never ran (see lib/adminLook.ts)
+  useLayoutEffect(() => { if (!document.documentElement.hasAttribute("data-adm")) applyLook(); setLookState(readLook()); }, []);
   const setLook = (l: Look) => {
     const h = document.documentElement; h.setAttribute("data-adm", l.t); h.setAttribute("data-adm-v", String(l.v));
     try { localStorage.setItem("lc_admin_look", JSON.stringify(l)); } catch {}

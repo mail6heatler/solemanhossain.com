@@ -6,22 +6,23 @@ import { clockIn, dayIn } from "@/lib/visits";
 
 /**
  * The dashboard's sign-in (2026-12-28, the owner: "give the login page a new look with animation, liveliness, framework, motion").
- * Design in `app/login.css`; GSAP (loaded only here, when the page is idle) plays the card and the heading in, and shakes the card on a wrong
- * password. Everything is already in its finished state in CSS, so the page works with no JavaScript at all.
+ * Design and movement in `app/login.css`, the way in included. **Keep the way in there:** played by a script (GSAP, until 2026-12-29), the finished
+ * card was drawn first, then hidden and played in once the script had arrived, and the owner saw it flick.
  *
  * Fast sign-in: a browser that has signed in before is greeted by the name the owner gave it (`knownDevice` in lib/auth.ts, from this browser's
  * own secret cookie), and "remember my details" keeps the username on this device while the **browser's own vault** keeps the password — the
  * owner's choice on 2026-12-28, so the password is never in the site's storage.
  */
 const KEEP = "lc_admin_user";
-const hi = (h: number) => (h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Good night");
+const hiBy = (h: number) => (h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Good night");
+const live = (tz: string) => { const d = new Date(); return `${hiBy(Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: tz }).format(d)))} · ${dayIn(d.toISOString(), tz)}, ${clockIn(d.toISOString(), tz)}`; };
 
-export default function LoginBox({ nick, site, initial, tz, device, gone }: {
-  nick: string; site: string; initial: string; tz: string; device: { name: string; main: boolean } | null; gone: boolean;
+export default function LoginBox({ nick, initial, tz, device, gone }: {
+  nick: string; initial: string; tz: string; device: { name: string; main: boolean } | null; gone: boolean;
 }) {
   const [state, action, pending] = useActionState(login, undefined);
   const box = useRef<HTMLDivElement>(null), pw = useRef<HTMLInputElement>(null), user = useRef<HTMLInputElement>(null);
-  const [keep, setKeep] = useState(true), [now, setNow] = useState("");
+  const [keep, setKeep] = useState(true), [now, setNow] = useState(() => live(tz)); // in the page from the start, so the line never changes under the eye
   const code = state?.step === "code";
 
   // the username this device remembered, so the password is all that's left to type (or for the vault to fill)
@@ -34,28 +35,9 @@ export default function LoginBox({ nick, site, initial, tz, device, gone }: {
 
   // the live line: the owner's own clock, kept right without touching the page every second
   useEffect(() => {
-    const tick = () => { const d = new Date(); setNow(`${hi(Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: tz }).format(d)))} · ${dayIn(d.toISOString(), tz)}, ${clockIn(d.toISOString(), tz)}`); };
-    tick();
-    const t = setInterval(tick, 20_000);
+    const t = setInterval(() => setNow(live(tz)), 20_000);
     return () => clearInterval(t);
   }, [tz]);
-
-  // the way in: the card rises, the heading's letters follow, the fields come one by one
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !box.current) return;
-    let dead = false;
-    void (async () => {
-      const g = (await import("gsap")).gsap;
-      if (dead || !box.current) return;
-      const q = (s: string) => Array.from(box.current!.querySelectorAll<HTMLElement>(s));
-      const tl = g.timeline({ defaults: { ease: "power3.out" } });
-      tl.from(box.current, { y: 26, opacity: 0, scale: .97, duration: .6 })
-        .from(q(".lgn-key"), { scale: .4, rotate: -14, opacity: 0, duration: .5, ease: "back.out(2)" }, "-=.35")
-        .from(q("h1 span"), { y: 16, opacity: 0, duration: .45, stagger: .028 }, "-=.3")
-        .from(q(".lgn-live, .lgn-hi, .lgn-said, .lgn-f > *"), { y: 12, opacity: 0, duration: .4, stagger: .055 }, "-=.25");
-    })();
-    return () => { dead = true; };
-  }, [code]);
 
   // a wrong password shakes the card, as a door that won't open
   const err = state?.error ?? "";
@@ -78,14 +60,14 @@ export default function LoginBox({ nick, site, initial, tz, device, gone }: {
   return (
     <div className="lgn-box" ref={box}>
       <div className="lgn-key" aria-hidden>{initial}</div>
-      <h1>{Array.from(head).map((c, i) => <span key={i}>{c}</span>)}</h1>
-      <p className="lgn-live"><i aria-hidden />{now ? <b suppressHydrationWarning>{now}</b> : <b>sign in to manage {site}</b>}</p>
+      <h1>{Array.from(head).map((c, i) => <span key={i} style={{ "--i": i } as React.CSSProperties}>{c}</span>)}</h1>
+      <p className="lgn-live"><i aria-hidden /><b suppressHydrationWarning>{now}</b></p>
 
       {gone && <div className="lgn-said" role="status"><i className="ti ti-shield-lock" aria-hidden /><span>You were signed out because the dashboard was closed. That&apos;s the lock you asked for &mdash; sign in and carry on.</span></div>}
       {device && !code && <div className="lgn-hi"><i className={`ti ti-${device.main ? "star-filled" : "device-laptop"}`} aria-hidden /><span>Welcome back on <b>{device.name}</b>{device.main ? " · your default device" : ""}</span></div>}
 
       {code ? (
-        <form action={action} className="lgn-f" key="code">
+        <form action={action} className="lgn-f lgn-code" key="code">
           <input type="hidden" name="ticket" value={state?.ticket ?? ""} />
           <input type="hidden" name="username" value={state?.username ?? ""} />
           <label htmlFor="c">6-digit code from your authenticator app</label>

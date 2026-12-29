@@ -55,6 +55,7 @@ The owner asked: make this PC the default device for the dashboard, sign out by 
 - Checked on a local build: signed in, the ping answered, the device showed as **Default · This one**, the session was gone two minutes after the tab closed and the login page explained why, and moving between dashboard pages with the beacon fired never signed anyone out. Phone size (390 × 844) fits, greeting, tick and button included.
 - **The owner is signed out once by this deploy**, because the session they have open has never pinged.
 - Undo: git tag `before-admin-lock`.
+- **Three fixes (2026-12-29, the owner found them):** the page flicked before it came (the finished card was drawn, then hidden and animated in when GSAP arrived; the opening is CSS now, the fonts are preloaded and the time is in the page from the start); after signing in the dashboard wasn't in Aurora until a refresh (its theme script never ran, because signing in doesn't load a page); and the card sat above the middle. A theme picked with the palette button on a device still wins over Aurora there. Built, not looked at in a browser: the owner does that. Undo: git tag `before-login-fixes`.
 
 ## You in the visitor log, shaded (2026-12-28, live)
 
