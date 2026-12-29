@@ -62,6 +62,7 @@ const BADGE = `<path class="zo" stroke-width="1.4" fill="#ffd34d" d="M72,170 l2.
 /** his blazer goes on down past where the ID photo stops */
 const CHEST = `<path fill="${NAVY}" d="M19.5,201 C19.5,218 25,236 28,262 H212 C215,236 220.5,218 220.5,201 Z"/><path d="M20.5,202 C20,218 25,236 28,262 M219.5,202 C220,218 215,236 212,262" fill="none" stroke="var(--mz-ink)" stroke-width="2.4"/><path d="M120,203 V262" stroke="${NAVY2}" stroke-width="2.4"/><circle cx="126" cy="214" r="3" fill="#0f1729"/>`;
 /** arms crossed: his right arm underneath, his left over it with the hand resting on the other sleeve. Each is one bent sleeve, no joints */
+const SEAM = (...xs: P[]) => xs.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="${NAVY}"/>`).join(""); // covers a sleeve's round end at a joint, so no stump shows
 const sleeve = (d: string, w = 26) => `<path d="${d}" fill="none" stroke="var(--mz-ink)" stroke-width="${w + 4.8}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${NAVY}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const CROSSED = `${sleeve("M40,184 C24,204 30,222 58,219 C96,215 140,208 192,200")}
 <path d="M44,186 Q34,204 42,211" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="3" stroke-linecap="round"/>
@@ -78,30 +79,59 @@ export const GRIP = `<g class="lgg-cuff"><rect class="zo" fill="#fbfbf8" x="-15.
 
 /** how the pieces of a level lie: how far down his picture is cut (the card's edge), and each arm that moves */
 export type Arm = { e: P; w: P; /** where the torch points, in degrees below the horizontal */ aim: number };
-export const TORCH_ABOVE: Arm = { e: [24, 198], w: [46, 146], aim: 50 }; // above the card: it starts at his shoulder (TORCH_UPPER, in the body), his hand up beside his face, the light going down over the form
-export const TORCH_BESIDE: Arm = { e: [198, 214], w: [226, 160], aim: 26 }; // beside it: his left, held out toward the card
-export const torchArt = (a: Arm) => ({ sleeve: layer(forearm(a.e, a.w)), hand: layer(at(turn([0, -WRIST], a.aim, a.w), a.aim, TORCH_FIST)), lens: turn([LENS + 1, -WRIST], a.aim, a.w) });
+/** his elbow is tucked at his side and the torch carries straight on from his forearm: a wrist bent further than about 30 degrees reads as a hand
+ * stuck on the end of an arm, not held by it (the owner, 2026-12-30). The hand is in the same layer as the sleeve, so they can never come apart. */
+export const TORCH_ABOVE: Arm = { e: [34, 186], w: [84, 204], aim: 28 }; // above the card: elbow at his side (TORCH_UPPER, in the body), the torch across his chest, the light going down over the form
+export const TORCH_BESIDE: Arm = { e: [196, 200], w: [246, 212], aim: 20 }; // beside it: his left, held out toward the card
+export const torchArt = (a: Arm) => ({ arm: layer(`${SEAM(a.e)}${forearm(a.e, a.w)}${at(turn([0, -WRIST], a.aim, a.w), a.aim, TORCH_FIST)}`), lens: turn([LENS + 1, -WRIST], a.aim, a.w) });
 /** his upper arm, from the shoulder down to the elbow of an arm held out beside the card */
-const SEAM = (...xs: P[]) => xs.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="${NAVY}"/>`).join(""); // covers a sleeve's round end where it meets his shoulder
-const UPPER = `<path d="M190,184 Q206,196 199,214" fill="none" stroke="var(--mz-ink)" stroke-width="32" stroke-linecap="round"/><path d="M190,184 Q206,196 199,214" fill="none" stroke="${NAVY}" stroke-width="27.2" stroke-linecap="round"/>${SEAM([188, 183])}`;
+const UPPER = `${sleeve("M186,178 Q198,188 196,200", 27)}${SEAM([186, 178])}`;
 /** the torch arm's upper half above the card: from his shoulder down to the elbow the forearm turns about, so the whole arm is one line of sleeve */
-const TORCH_UPPER = `${sleeve("M58,178 C40,182 28,188 25,197", 27)}${SEAM([58, 178])}`;
+const TORCH_UPPER = `${sleeve("M62,174 C48,178 38,180 34,186", 27)}${SEAM([62, 174])}`;
 /** his arms on the table: from each shoulder down behind the desk's edge, where the forearms lying on it take over (deskArt) */
 const DESK_UPPER = `${sleeve("M48,180 C36,190 31,200 30,212", 27)}${sleeve("M192,180 C204,190 209,200 210,212", 27)}${SEAM([48, 180], [192, 180])}`;
-/** leaning in: his forearms come out from behind his chin and run on down past the card's edge, which cuts them off, so his hands rest on it out of
- * sight. Elbows out to the sides read as two loose wings beside his head, and separate hands laid on the edge, dropping in after him, read as odd
- * (the owner, 2026-12-29, both times): nothing of this arm is drawn on its own. Beside the card he's drawn whole and fades out below, with no card
- * edge to cut them, so there they're left out: lying over his own blazer they were two lines across his chest. */
-const LEAN = `${forearm([100, 150], [40, 242], 16, 12)}${forearm([140, 150], [200, 242], 16, 12)}`; // the elbows are behind his head, which is drawn over them
+/** one try left: he stands and points at whoever is reading (the owner's pick, 2026-12-30, in place of leaning in over the card). **The whole arm is
+ * one layer** that turns about his shoulder, so a raise can't take it apart: upper arm, forearm, fist and pistol are drawn together, and the pistol is
+ * seen end-on, the way it looks pointed at you. It's a cartoon: no flash, nothing fired, and only ever after a wrong password. */
+export const AIM: { s: P; w: P } = { s: [190, 184], w: [158, 196] };
+/** the pistol in his fist, the muzzle toward the reader: his wrist is 0,0, the grip goes down from the slide and his fingers close over it */
+/** the pistol, pointed at whoever is reading: the grip and his fist first, then the gun's body falling away from us, then its muzzle face.
+ *  Drawn in the hand's own units, so `at(AIM.w, …)` puts it where his hand is. */
+const GUN_HAND = `<path class="zo" fill="#2b323d" d="M-16,-24 h22 l12,40 q2,8 -7,9 l-16,1 q-8,0 -9,-8 Z"/>
+<path fill="none" class="zo" stroke="#2b323d" stroke-width="6" d="M-32,0 q6,14 18,12"/>
+<path class="zo zsk" d="M-17,-22 C-17,-30 -9,-34 1,-33 C13,-32 20,-24 19,-9 C18,7 10,18 -2,18 C-14,18 -19,6 -17,-22 Z"/>
+<g class="zo zsk" stroke-width="2" transform="rotate(-13 -2 -6)">${[-25, -13, -1].map((y, i) => `<rect x="${i === 2 ? -17 : -18}" y="${y}" width="${i === 2 ? 27 : 29}" height="10.4" rx="5.2"/>`).join("")}</g>
+<path class="zo zsk" stroke-width="2" d="M-19,-1 C-25,3 -25,13 -17,16 C-10,18 -7,13 -9,7 Z"/>
+<path class="zo" fill="#39414f" d="M-18,-34 h12 l6,6 v10 l-18,-4 Z"/>
+<path class="zo" fill="#4a5464" d="M-56,-26 h22 l28,-9 h-16 Z"/>
+<path d="M-50,-28.5 l18,-5.5 M-44,-28.5 l18,-5.5" stroke="#262d37" stroke-width="2.2" stroke-linecap="round"/>
+<path class="zo" fill="#2b323d" d="M-34,-26 v20 l28,-14 v-15 Z"/>
+<path class="zo" fill="#333b48" d="M-52,-8 h16 v10 h-16 Z"/><circle cx="-44" cy="-2.5" r="2.6" fill="#1b212b"/>
+<rect class="zo" fill="#495263" x="-56" y="-27" width="23" height="20" rx="4"/>
+<rect class="zo" fill="#2b323d" x="-48.5" y="-35" width="7.5" height="9" rx="1.8"/>
+<circle cx="-44.5" cy="-17" r="7" fill="#05070a"/><circle cx="-44.5" cy="-17" r="7" fill="none" stroke="#10151d" stroke-width="3"/>`;
+/** his other arm, hanging at his side, and the hand at the end of it */
+const RELAX_FIST = `<path class="zo zsk" d="M-13,-7 C-13,-15 -7,-18 0,-18 C8,-18 14,-14 14,-6 C14,5 10,14 4,17 H-4 C-10,14 -13,5 -13,-7 Z"/>
+<path d="M-7,-2 C-3,1 3,1 7,-2 M-7,5 C-3,8 3,8 7,5" fill="none" stroke="${LINE}" stroke-width="1.8" stroke-linecap="round"/>`;
+const AIM_IDLE = `${sleeve("M64,180 C48,198 43,224 45,248", 27)}${SEAM([64, 180])}${at([45, 252], 4, RELAX_FIST)}`;
+/** his trousers and shoes: only this level shows him whole, so only this level's drawing is 400 units tall */
+export const FIG_TALL = 400;
+const LEGS = `<path class="zo" fill="#1c2742" d="M36,244 H114 L110,364 H54 Z"/><path class="zo" fill="#1c2742" d="M126,244 H204 L186,364 H130 Z"/>
+<path d="M50,264 V354" stroke="#141d33" stroke-width="3" stroke-linecap="round"/><path d="M196,264 L190,354" stroke="#141d33" stroke-width="3" stroke-linecap="round"/>
+<path class="zo" fill="#10151d" d="M52,356 h60 v12 q0,10 -11,10 H40 q-12,0 -12,-8 q0,-8 14,-12 Z"/>
+<path class="zo" fill="#10151d" d="M128,356 h60 q14,4 14,12 q0,8 -12,8 H139 q-11,0 -11,-10 Z"/>`;
 
 export type GuardLevel = 1 | 2 | 3 | 4 | 5;
 /** the guard himself for each wrong try: body and head as separate layers, so his head can turn on its own */
 export function guardArt(m: MascotSettings, level: GuardLevel, side: boolean) {
   const h = headParts(level === 4 ? { ...m, hat: "none", glasses: "shades" } : level > 2 ? { ...m, hat: "none" } : m, `lgg${level}${side ? "s" : ""}`);
-  const kit = level === 3 || level === 5 ? BADGE : ""; // leaning in, his badge and his earpiece wire would poke out from behind his beard
+  const kit = level > 2 ? BADGE : "";
+  const box = level === 4 ? `0 0 ${W} ${FIG_TALL}` : undefined; // standing, he has legs, so his drawing is taller than the rest
   return {
-    body: layer(`${OFFICE}${CHEST}${kit}${level === 3 ? CROSSED : level === 4 ? (side ? "" : LEAN) : level === 5 ? DESK_UPPER : level === 2 ? (side ? UPPER : TORCH_UPPER) : ""}`),
-    head: layer(`<defs>${h.defs}</defs>${FACE[level](h.shapes)}${level === 3 || level === 5 ? wire("L97,160") : ""}`),
+    body: layer(`${level === 4 ? LEGS : ""}${OFFICE}${CHEST}${kit}${level === 3 ? CROSSED : level === 4 ? AIM_IDLE : level === 5 ? DESK_UPPER : level === 2 ? (side ? UPPER : TORCH_UPPER) : ""}`, box),
+    head: layer(`<defs>${h.defs}</defs>${FACE[level](h.shapes)}${level === 3 || level === 5 ? wire("L97,160") : ""}`, box),
+    /** the pistol arm, whole, turning about his shoulder */
+    gun: level === 4 ? layer(`${SEAM(AIM.s)}${forearm(AIM.s, AIM.w, 20, 12.5)}${at(AIM.w, -7, GUN_HAND)}`, box) : null,
   };
 }
 

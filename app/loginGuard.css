@@ -3,9 +3,9 @@
    His drawing is 240 x 250 units of --u. --cut is how far down it shows and --edge the line in it that lies on the card's top edge. Every moving piece is a
    layer of its own that only turns, slides or fades, so the browser moves it by itself; every way in waits hidden (backwards). */
 .lgg { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.lgg-fig { position: absolute; left: calc(40px - 22 * var(--u)); bottom: calc(100% - (250 - var(--edge)) * var(--u)); width: calc(240 * var(--u)); height: calc(250 * var(--u)); }
+.lgg-fig { position: absolute; left: calc(40px - 22 * var(--u)); bottom: calc(100% - (var(--fig) - var(--edge)) * var(--u)); width: calc(240 * var(--u)); height: calc(var(--fig) * var(--u)); }
 .lgg-cut { position: absolute; left: calc(-40 * var(--u)); right: calc(-60 * var(--u)); top: calc(-40 * var(--u)); height: calc((40 + var(--cut)) * var(--u)); overflow: hidden; }
-.lgg-him { position: absolute; left: calc(40 * var(--u)); top: calc(40 * var(--u)); width: calc(240 * var(--u)); height: calc(250 * var(--u)); animation: lgg-rise .55s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+.lgg-him { position: absolute; left: calc(40 * var(--u)); top: calc(40 * var(--u)); width: calc(240 * var(--u)); height: calc(var(--fig) * var(--u)); animation: lgg-rise .55s cubic-bezier(.3, 1.3, .5, 1) backwards; }
 .lgg-y { position: absolute; inset: 0; }
 .lgg-y > .mz-svg { width: 100%; height: 100%; }
 @keyframes lgg-rise { from { transform: translateY(100%); } }
@@ -18,13 +18,11 @@
 
 /* 2: the torch. His forearm swings up from the elbow, the wrist aims, the light flickers on, sweeps the card twice and stays on it, faint */
 .lgg-l2 .mz-pk-eye circle { translate: 2px 3.2px; }
-.lgg-fore { animation: lgg-up .5s .3s cubic-bezier(.3, 1.4, .5, 1) backwards, lgg-arm 5s .9s ease-in-out; }
-.lgg-wrist { animation: lgg-aim 5s .9s ease-in-out; }
+.lgg-fore { animation: lgg-up .5s .3s cubic-bezier(.3, 1.4, .5, 1) backwards, lgg-arm 5s .9s ease-in-out; } /* the whole arm, hand included, turns about the elbow */
 .lgg-beam { opacity: .4; animation: lgg-light 5.6s .75s backwards; }
 .lgg-l2 .lgg-head { animation: lgg-follow 5s .9s ease-in-out; }
-@keyframes lgg-up { from { transform: rotate(-88deg); } }
-@keyframes lgg-arm { 22%, 72% { transform: rotate(-5deg); } 46% { transform: rotate(5deg); } }
-@keyframes lgg-aim { 22%, 72% { transform: rotate(-17deg); } 46% { transform: rotate(24deg); } }
+@keyframes lgg-up { from { transform: rotate(54deg); } } /* it comes up from hanging at his side */
+@keyframes lgg-arm { 22%, 72% { transform: rotate(-7deg); } 46% { transform: rotate(7deg); } }
 @keyframes lgg-follow { 22%, 72% { transform: rotate(-3deg); } 46% { transform: rotate(3deg); } }
 @keyframes lgg-light { 0% { opacity: 0; } 2.5% { opacity: .9; } 5% { opacity: .15; } 8%, 86% { opacity: .8; } 100% { opacity: .4; } }
 
@@ -35,15 +33,14 @@
 .lgg-l3 .lgg-body, .lgg-l5 .lgg-body { transform-origin: 50% 100%; animation: lgg-breathe 4.4s 1s ease-in-out infinite alternate; }
 @keyframes lgg-breathe { to { transform: scale(1.012, 1.018); } }
 
-/* 4: he leans in close; the red light slides over his shades */
-.lgg-l4 .lgg-fig { left: 4px; }
-.lgg-l4 .lgg-head { translate: var(--hx, 0px) calc(50 * var(--u)); transform: scale(1.1); animation: lgg-stare 6s 1.1s ease-in-out infinite alternate; } /* over the edge, in front of the card */
-/* he comes in as one: his body (behind the card) and his head (over it) have the very same way in, then both breathe together. His head growing on
-   its own over a body that was already there read as two pieces arriving (the owner, 2026-12-29) */
-.lgg-l4 .lgg-him, .lgg-loom { transform-origin: 50% 100%; animation: lgg-lean .5s .06s cubic-bezier(.2, .9, .3, 1) backwards, lgg-breathe 4.4s .66s ease-in-out infinite alternate; }
-@keyframes lgg-lean { from { opacity: 0; transform: translateY(15%) scale(.92); } }
-@keyframes lgg-stare { from { transform: rotate(-1.6deg) scale(1.1); } to { transform: rotate(1.6deg) scale(1.13); } }
-.lgg-l4 .lgg-head::after { content: ""; position: absolute; left: 36%; top: 35.6%; width: 28%; height: 9.4%; border-radius: 40%; background: radial-gradient(ellipse at 24% 50%, rgba(255, 60, 44, .75), transparent 34%), radial-gradient(ellipse at 76% 50%, rgba(255, 60, 44, .75), transparent 34%); animation: lgr-red 4.4s ease-in-out infinite alternate; }
+/* 4: one try left, so he stands up and points a pistol at whoever is reading (the owner's pick, 2026-12-30); the red light slides over his shades.
+   His whole arm is one layer that turns about his shoulder: it comes up from his side as he arrives, and nothing can come apart while it does */
+.lgg-l4 .lgg-him { transform-origin: 50% 100%; animation: lgg-rise .55s cubic-bezier(.3, 1.3, .5, 1) backwards, lgg-breathe 4.4s .8s ease-in-out infinite alternate; }
+.lgg-gun { animation: lgg-raise .56s .2s cubic-bezier(.25, 1.25, .4, 1) backwards; }
+@keyframes lgg-raise { from { transform: rotate(44deg); } }
+.lgg-l4 .lgg-head { animation: lgg-watch 7s 1.1s ease-in-out infinite alternate; }
+@keyframes lgg-watch { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+.lgg-l4 .lgg-head::after { content: ""; position: absolute; left: 36%; top: 22.3%; width: 28%; height: 5.9%; border-radius: 40%; background: radial-gradient(ellipse at 24% 50%, rgba(255, 60, 44, .75), transparent 34%), radial-gradient(ellipse at 76% 50%, rgba(255, 60, 44, .75), transparent 34%); animation: lgr-red 4.4s ease-in-out infinite alternate; }
 
 /* his hands on the edge. Each carries its own cuff and sleeve up out of the picture (GRIP), and where the arm itself is drawn the hand sits exactly at
    that arm's wrist (LEAN_HANDS), so nothing is a hand on its own */
@@ -63,18 +60,13 @@
 @keyframes lgg-nod { 0%, 60%, 100% { transform: none; } 70% { transform: rotate(2.4deg); } 80%, 90% { transform: rotate(-2deg); } }
 .lgg-rec { animation: lgr-red 2.2s ease-in-out infinite alternate; }
 
-/* another wrong try at the scene he's already in: he stays, shakes his head and the lamp over the form is jolted (LoginGuard.tsx puts .lgg-again on
-   the page's stage for a second). The shake turns the `rotate` property, so whatever his head is already doing keeps its own transform */
-.lgg-again .lgg-head { animation: lgg-nope .9s ease-in-out; }
-@keyframes lgg-nope { 0%, 100% { rotate: 0deg; } 16%, 56% { rotate: -5deg; } 36%, 76% { rotate: 5deg; } }
-
 /* what he says */
 .lgg-say { position: absolute; left: calc(40px + 176 * var(--u)); bottom: calc(100% + 30 * var(--u)); width: max-content; max-width: min(190px, calc(100% - 34px - 176 * var(--u))); margin: 0; padding: 7px 12px 8px;
   border-radius: 15px 15px 15px 4px; background: #f4f8f5; color: #101a15; font: 700 13px/1.3 "Space Grotesk", system-ui, sans-serif; box-shadow: 0 8px 22px rgba(0, 0, 0, .35); overflow-wrap: break-word;
   transform-origin: 0 100%; animation: lgg-pop .34s .35s cubic-bezier(.34, 1.56, .64, 1) backwards; }
 .lgg-l2 .lgg-say { bottom: calc(100% + 62 * var(--u)); left: calc(40px + 160 * var(--u)); }
 .lgg-l3 .lgg-say { bottom: calc(100% + 118 * var(--u)); left: calc(40px + 158 * var(--u)); }
-.lgg-l4 .lgg-say { bottom: calc(100% + 54 * var(--u)); left: calc(4px + 182 * var(--u)); max-width: calc(100% - 2px - 182 * var(--u)); animation-delay: .8s; }
+.lgg-l4 .lgg-say { bottom: calc(100% + 152 * var(--u)); left: calc(40px + 150 * var(--u)); max-width: calc(100% - 34px - 150 * var(--u)); animation-delay: .7s; }
 .lgg-l5 .lgg-say { bottom: calc(100% + 100 * var(--u)); left: calc(40px + 158 * var(--u)); animation-delay: 1.3s; }
 :is(.lgg-l4, .lgg-l5) .lgg-say { background: #14181b; color: #f6efe2; border: 1px solid rgba(255, 226, 160, .3); }
 @keyframes lgg-pop { from { opacity: 0; transform: scale(.5); } }
@@ -87,13 +79,10 @@
 @keyframes lgg-out { from { transform: translateX(80%); } }
 .lgg-by.lgg-l1 .lgg-grip { left: calc(-10 * var(--u)); top: calc(20px + 112 * var(--u)); rotate: -90deg; } .lgg-by.lgg-l1 .lgg-gb { top: calc(20px + 158 * var(--u)); }
 .lgg-by.lgg-l2 .lgg-fig { --gap: calc(42 * var(--u)); } .lgg-by.lgg-l2 .mz-pk-eye circle { translate: 3.4px 1.6px; }
-.lgg-by.lgg-l2 .lgg-fore { animation-name: lgg-up2, lgg-arm; }
-@keyframes lgg-up2 { from { transform: rotate(74deg); } }
 .lgg-by.lgg-l3 .mz-pk-eye circle, .lgg-by.lgg-l5 .mz-pk-eye circle { translate: 3.2px 1.6px; }
-.lgg-by.lgg-l4 .lgg-fig { --gap: calc(-38 * var(--u)); left: auto; } .lgg-by.lgg-l4 .lgg-cut { right: calc(38 * var(--u)); }
-.lgg-by.lgg-l4 .lgg-head { --hx: calc(38 * var(--u)); translate: var(--hx) calc(26 * var(--u)); }
+.lgg-by.lgg-l4 .lgg-fig { --gap: 20px; top: auto; bottom: 24px; } .lgg-by.lgg-l4 .lgg-cut { mask-image: none; } /* head to shoes: the owner asked for his whole self */
 .lgg-by .lgg-say, .lgg-by.lgg-l2 .lgg-say, .lgg-by.lgg-l3 .lgg-say, .lgg-by.lgg-l4 .lgg-say { left: auto; right: calc(100% + 212 * var(--u)); bottom: auto; top: 34px; max-width: 170px; border-radius: 15px 15px 4px 15px; transform-origin: 100% 100%; }
-.lgg-by.lgg-l4 .lgg-say { right: calc(100% + 128 * var(--u)); top: 26px; } .lgg-by.lgg-l1 .lgg-say { right: calc(100% + 108 * var(--u)); } .lgg-by.lgg-l2 .lgg-say { right: calc(100% + 220 * var(--u)); }
+.lgg-by.lgg-l4 .lgg-say { right: calc(100% + 150 * var(--u)); top: auto; bottom: calc(24px + 286 * var(--u)); } .lgg-by.lgg-l1 .lgg-say { right: calc(100% + 108 * var(--u)); } .lgg-by.lgg-l2 .lgg-say { right: calc(100% + 220 * var(--u)); }
 .lgg-by.lgg-l5 .lgg-fig { --gap: 46px; top: auto; bottom: 26px; }
 .lgg-by.lgg-l5 .lgg-cut { mask-image: none; }
 .lgg-by.lgg-l5 .lgg-table { left: calc(-18 * var(--u)); width: calc(276 * var(--u)); }
@@ -132,14 +121,13 @@
 @keyframes lgr-slam { 0% { transform: translateX(62%); } 82% { transform: none; } 90% { transform: translateX(5%); } 100% { transform: none; } }
 .lgr-shut .lgr-sign { color: #ff8577; border-color: rgba(255, 90, 74, .5); }
 /* the lamp hangs from the ceiling and swings less and less; its light swings with it */
-.lgr-lamp { position: absolute; left: 50%; top: 0; width: 0; height: 0; transform-origin: 0 -60px; transition: rotate .5s cubic-bezier(.3, 1.4, .5, 1); animation: lgr-swing 9s .6s ease-in-out backwards, lgr-sway 7s 9.6s ease-in-out infinite; }
+.lgr-lamp { position: absolute; left: 50%; top: 0; width: 0; height: 0; transform-origin: 0 -60px; animation: lgr-swing 9s .6s ease-in-out backwards, lgr-sway 7s 9.6s ease-in-out infinite; }
 .lgr-lamp .lgr-cord { left: -1.5px; top: -80px; width: 3px; height: calc(80px + var(--cord)); background: #0a0d0f; }
 .lgr-lamp span { position: absolute; left: calc(-70px * var(--k)); top: calc(var(--cord) - 2px); width: calc(140px * var(--k)); }
 .lgr-lamp span svg { display: block; width: 100%; height: auto; }
 .lgr-cone { left: -640px; top: calc(var(--cord) + 44px * var(--k)); width: 1280px; height: 1000px; clip-path: polygon(calc(50% - 58px * var(--k)) 0, calc(50% + 58px * var(--k)) 0, 92% 100%, 8% 100%); background: linear-gradient(rgba(255, 232, 165, .46), rgba(255, 226, 150, .17) 46%, transparent 92%); }
 @keyframes lgr-swing { 0% { transform: rotate(9deg); } 14% { transform: rotate(-7.4deg); } 28% { transform: rotate(6deg); } 42% { transform: rotate(-4.7deg); } 56% { transform: rotate(3.5deg); } 70% { transform: rotate(-2.4deg); } 85% { transform: rotate(1.4deg); } 100% { transform: rotate(0deg); } }
 @keyframes lgr-sway { 25% { transform: rotate(-1.3deg); } 75% { transform: rotate(1.3deg); } }
-.lgg-again .lgr-lamp { rotate: 2.6deg; transition-duration: .16s; } /* the `rotate` property, so it adds to the swing rather than replacing it */
 /* he's above the card: the lamp hangs beside him */
 .lgr-up .lgr-lamp { left: calc(50% + min(120px, 29vw)); }
 .lgr-up .lgr-lamp span { scale: .72; transform-origin: 50% 0; } .lgr-up .lgr-cone { top: calc(var(--cord) + 32px * var(--k)); clip-path: polygon(calc(50% - 42px * var(--k)) 0, calc(50% + 42px * var(--k)) 0, 84% 100%, 2% 100%); }
@@ -174,5 +162,4 @@
   .lgg *, .lgg *::after, .lgr *, .lgg-hello, .lgg-hello * { animation: none !important; }
   .lgr-out { display: none; }
   .lgn-sky, .lgn-grid { transition: none; }
-  .lgr-lamp, .lgg-again .lgr-lamp { rotate: 0deg; transition: none; }
 }
