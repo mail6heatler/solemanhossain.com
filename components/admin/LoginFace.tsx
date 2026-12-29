@@ -3,11 +3,14 @@ import { useEffect, useRef, useState } from "react";
 
 /**
  * Mini Shourobh in the sign-in page's tile, where the first letter of the owner's name was (2026-12-29, the owner: "add the mini me dp with animation to
- * make it more live"; `settings.ops.face`). His picture is made on the server (`faceArt` in loginArt.ts), so he's in the page from its first frame, and
+ * make it more live"; `settings.ops.face`). **He has no tile of his own** (the owner, the same day: like a PNG, no green behind him): he stands cut out
+ * on the page over a soft pool of light, and keeps that room whether he's here or out on guard, so the card is always one size.
+ * His picture is made on the server (`faceArt` in loginArt.ts), so he's in the page from its first frame, and
  * app/login.css moves him (`lgf-`): he pops up and waves, breathes and blinks. His eyes follow the username as it's typed, and the mouse; he covers them
  * while the password or PIN is typed, and looks through his fingers when the password is shown.
  *
- * There's only one of him: on a wrong try he leaves the tile (`out`) and stands guard (LoginGuard.tsx). With the guard off he only shakes his head.
+ * There's only one of him: on a wrong try he leaves (`out`) and stands guard (LoginGuard.tsx), and the words "on duty" rise where he stood, as lit
+ * letters with no card behind them (the owner, 2026-12-29). With the guard off he only shakes his head.
  */
 const SECRET = "[name=word], [name=pin], [name=pin2]";
 
