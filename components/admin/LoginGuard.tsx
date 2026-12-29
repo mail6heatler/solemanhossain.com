@@ -20,7 +20,7 @@ import { CAMERA, deskArt, GRIP, guardArt, LAMP, layer, LENS, TABLE, torchArt, TO
 export type { GuardLevel } from "./loginArt";
 type Lines = Pick<OpsSettings["guard"], "first" | "caught" | "stern" | "last" | "sit" | "locked">;
 /** above the card: where his drawing is cut by its edge, and how much bigger he is (he leans in); beside it he's drawn whole */
-const CUT = [0, 113, 168, 226, 184, TABLE], ZOOM = [0, 1, 1, 1, 1.45, 1];
+const CUT = [0, 113, 206, 226, 184, TABLE], ZOOM = [0, 1, 1, 1, 1.45, 1];
 /** how much of him stands above the card; leaning in, his head hangs lower */
 const tall = (l: GuardLevel) => (CUT[l] - (l === 4 ? 58 : 14)) * ZOOM[l];
 const versions = (t: string) => t.split("|").map((x) => x.trim()).filter(Boolean);
@@ -82,7 +82,8 @@ export default function LoginGuard({ m, lines, level, turn: nth, left = 0, still
           {torch && <Y c="lgg-fore" about={arm.e}><Y c="lgg-wrist" about={arm.w}><L c="lgg-beam" svg={beam} /></Y></Y>}
           {level === 5 && <><i className="lgg-table" /><L c="lgg-desk" svg={deskArt()} /></>}
         </div>
-        {(level === 1 || level === 4 || (level === 2 && !by)) && <><i className="lgg-grip lgg-ga" dangerouslySetInnerHTML={{ __html: HAND }} /><i className="lgg-grip lgg-gb" dangerouslySetInnerHTML={{ __html: HAND }} /></>}
+        {/* a hand on the edge only where an arm reaches it: peeking (his arms are behind the card) and leaning in (LEAN's forearms end here) */}
+        {(level === 1 || level === 4) && <><i className="lgg-grip lgg-ga" dangerouslySetInnerHTML={{ __html: HAND }} /><i className="lgg-grip lgg-gb" dangerouslySetInnerHTML={{ __html: HAND }} /></>}
         {level === 4 && <div className="lgg-fig lgg-loom"><L c="lgg-head" about={[120, 152]} svg={art.head} /></div>}
         <p className="lgg-say">{say}</p>
       </div>}
@@ -90,7 +91,7 @@ export default function LoginGuard({ m, lines, level, turn: nth, left = 0, still
     </div>
   );
 }
-const HAND = `<svg class="mz-svg" viewBox="-19 -15 38 30" aria-hidden="true" focusable="false">${GRIP}</svg>`;
+const HAND = `<svg class="mz-svg" viewBox="-24 -38 48 53" aria-hidden="true" focusable="false">${GRIP}</svg>`; // room for the sleeve that leans back toward his shoulder
 
 /** what the page turns into behind the card: darker (3), a slow red light (4), the interrogation room (5) */
 function Room({ level, left, top, wide, by, small }: { level: GuardLevel; left: number; top: number; wide: boolean; by: boolean; small?: number }) {

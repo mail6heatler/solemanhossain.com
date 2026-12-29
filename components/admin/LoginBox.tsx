@@ -73,7 +73,7 @@ export default function LoginBox({ nick, initial, face, tz, device, gone, here, 
       fd.set("how", "browser");
       fd.set("finger", JSON.stringify(await scan(x)));
       startTransition(() => action(fd));
-    } catch { setSaid("Nothing was read. Try again, or use another way in."); } // closed, or it took too long: not a wrong try
+    } catch { setSaid("Nothing was read. Try another way in."); } // closed, or it took too long: not a wrong try
     finally { setScanning(false); }
   };
   // the username used to be kept here; a browser is remembered by its key now

@@ -23,9 +23,6 @@ export const layer = (inner: string, box = `0 0 ${W} ${H}`) => `<svg class="mz-s
 const NAVY = "#243556", NAVY2 = "#18233c", LINE = "rgba(90,35,15,.4)";
 
 // ---------- hands ----------
-/** four fingers over an edge that lies at y = 0, the back of the hand behind it: 0,0 is the middle of the hand */
-export const GRIP = `<path class="zo zsk" d="M-17,3 C-18,-9 -11,-13.5 0,-13.5 C11,-13.5 18,-9 17,3 Z"/><path d="M-8,-9.5 v5 M0,-10.5 v5 M8,-9.5 v5" stroke="${LINE}" stroke-width="1.6" stroke-linecap="round"/>
-<g class="zo zsk">${[-17, -8.5, 0, 8.5].map((x, i) => `<rect class="zo zsk" stroke-width="2" x="${x}" y="-3.5" width="8.5" height="${[14, 16.5, 16, 13][i]}" rx="4.25"/>`).join("")}</g>`;
 
 /** the torch in his fist, along +x with the lens at LENS; his wrist is at 0,WRIST. The palm is behind it, the fingers wrap round the front, the thumb closes over them */
 export const LENS = 46, WRIST = 17;
@@ -72,25 +69,38 @@ ${sleeve("M200,184 C216,204 212,224 184,221 C146,217 118,208 86,203")}
 <path d="M196,186 Q206,204 198,212 M180,213 Q140,209 104,200" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="3" stroke-linecap="round"/>
 ${at([80, 201], 189, `<path class="zo" fill="#fbfbf8" d="M-6,-11 h7 q3.5,11 0,22 h-7 Z"/><path class="zo zsk" d="M1,-10 C9,-13 18,-12 20,-8 C22,-2 22,6 19,10 C14,13 8,12 1,10 Z"/>${[-11.6, -5, 1.6, 8].map((y, i) => `<rect class="zo zsk" stroke-width="2" x="14" y="${y}" width="${[17, 20, 19.5, 16][i]}" height="7" rx="3.5"/>`).join("")}<path class="zo zsk" stroke-width="2" d="M3,9 C6,16 13,18 18,15 C19.5,12.5 17,11 13,10.5"/>`)}`;
 
+/** four fingers over an edge that lies at y = 0, the back of the hand behind it, and its sleeve going up out of the picture: 0,0 is the middle of the
+ * hand. **A hand is never drawn on its own** (2026-12-29, the owner: his head, body and hands looked separated): the cuff and sleeve carry it back to
+ * an arm, and where the arm itself shows, the hand sits at that arm's wrist. */
+export const GRIP = `<g class="lgg-cuff"><rect class="zo" fill="#fbfbf8" x="-15.5" y="-19.5" width="31" height="9" rx="4"/></g>
+<path class="zo zsk" d="M-17,3 C-18,-9 -11,-13.5 0,-13.5 C11,-13.5 18,-9 17,3 Z"/><path d="M-8,-9.5 v5 M0,-10.5 v5 M8,-9.5 v5" stroke="${LINE}" stroke-width="1.6" stroke-linecap="round"/>
+<g class="zo zsk">${[-17, -8.5, 0, 8.5].map((x, i) => `<rect class="zo zsk" stroke-width="2" x="${x}" y="-3.5" width="8.5" height="${[14, 16.5, 16, 13][i]}" rx="4.25"/>`).join("")}</g>`;
+
 /** how the pieces of a level lie: how far down his picture is cut (the card's edge), and each arm that moves */
 export type Arm = { e: P; w: P; /** where the torch points, in degrees below the horizontal */ aim: number };
-export const TORCH_ABOVE: Arm = { e: [2, 190], w: [36, 130], aim: 56 }; // above the card: his right hand up beside his face, the light going down over the form
+export const TORCH_ABOVE: Arm = { e: [24, 198], w: [46, 146], aim: 50 }; // above the card: it starts at his shoulder (TORCH_UPPER, in the body), his hand up beside his face, the light going down over the form
 export const TORCH_BESIDE: Arm = { e: [198, 214], w: [226, 160], aim: 26 }; // beside it: his left, held out toward the card
 export const torchArt = (a: Arm) => ({ sleeve: layer(forearm(a.e, a.w)), hand: layer(at(turn([0, -WRIST], a.aim, a.w), a.aim, TORCH_FIST)), lens: turn([LENS + 1, -WRIST], a.aim, a.w) });
 /** his upper arm, from the shoulder down to the elbow of an arm held out beside the card */
 const SEAM = (...xs: P[]) => xs.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="${NAVY}"/>`).join(""); // covers a sleeve's round end where it meets his shoulder
 const UPPER = `<path d="M190,184 Q206,196 199,214" fill="none" stroke="var(--mz-ink)" stroke-width="32" stroke-linecap="round"/><path d="M190,184 Q206,196 199,214" fill="none" stroke="${NAVY}" stroke-width="27.2" stroke-linecap="round"/>${SEAM([188, 183])}`;
-/** leaning in: both arms bent, the elbows out and up, down to the hands on the edge */
-const LEAN = `${sleeve("M50,190 C20,164 -10,176 12,222", 25)}${sleeve("M190,190 C220,164 250,176 228,222", 25)}${SEAM([52, 191], [188, 191])}<path d="M34,178 C18,170 4,174 6,190 M206,178 C222,170 236,174 234,190" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="3" stroke-linecap="round"/>`;
+/** the torch arm's upper half above the card: from his shoulder down to the elbow the forearm turns about, so the whole arm is one line of sleeve */
+const TORCH_UPPER = `${sleeve("M58,178 C40,182 28,188 25,197", 27)}${SEAM([58, 178])}`;
+/** his arms on the table: from each shoulder down behind the desk's edge, where the forearms lying on it take over (deskArt) */
+const DESK_UPPER = `${sleeve("M48,180 C36,190 31,200 30,212", 27)}${sleeve("M192,180 C204,190 209,200 210,212", 27)}${SEAM([48, 180], [192, 180])}`;
+/** leaning in: his forearms come out from behind his chin and lie on the card's edge, each ending in the hand that grips it (LEAN_HANDS). Elbows out
+ * to the sides were tried first and read as two loose wings beside his head (the owner, 2026-12-29). */
+export const LEAN_HANDS: [number, number] = [36, 204]; // where the two hands sit (app/loginGuard.css puts them exactly at these wrists)
+const LEAN = `${forearm([100, 150], [36, 178], 16, 12)}${forearm([140, 150], [204, 178], 16, 12)}`; // the elbows are behind his head, which is drawn over them
 
 export type GuardLevel = 1 | 2 | 3 | 4 | 5;
 /** the guard himself for each wrong try: body and head as separate layers, so his head can turn on its own */
 export function guardArt(m: MascotSettings, level: GuardLevel, side: boolean) {
   const h = headParts(level === 4 ? { ...m, hat: "none", glasses: "shades" } : level > 2 ? { ...m, hat: "none" } : m, `lgg${level}${side ? "s" : ""}`);
-  const kit = level > 2 ? BADGE : "";
+  const kit = level === 3 || level === 5 ? BADGE : ""; // leaning in, his badge and his earpiece wire would poke out from behind his beard
   return {
-    body: layer(`${OFFICE}${CHEST}${kit}${level === 3 ? CROSSED : level === 4 ? LEAN : level === 2 && side ? UPPER : ""}`),
-    head: layer(`<defs>${h.defs}</defs>${FACE[level](h.shapes)}${level === 4 ? wire("l7,8") : level > 2 ? wire("L97,160") : ""}`),
+    body: layer(`${OFFICE}${CHEST}${kit}${level === 3 ? CROSSED : level === 4 ? LEAN : level === 5 ? DESK_UPPER : level === 2 ? (side ? UPPER : TORCH_UPPER) : ""}`),
+    head: layer(`<defs>${h.defs}</defs>${FACE[level](h.shapes)}${level === 3 || level === 5 ? wire("L97,160") : ""}`),
   };
 }
 

@@ -201,7 +201,7 @@ export async function login(_prev: LoginState | undefined, fd: FormData): Promis
     return wait ? { at: how === "code" ? "code" : "pw", ...(how === "code" ? { step: "code" as const, ticket, remember } : {}), wait, error: `Too many wrong tries. Try again in ${wait} minute${wait === 1 ? "" : "s"}.`, username } : null;
   };
   /** a wrong try that didn't lock it: the last one left is said */
-  const wrong = async (error: string) => { const tries = await triesLeft(ipHash(ip)); return { miss: true, tries, error: tries === 1 ? `${error} One try left, then this place waits ${ops.lockout.minutes} minutes.` : error }; };
+  const wrong = async (error: string) => { const tries = await triesLeft(ipHash(ip)); return { miss: true, tries, error: tries === 1 ? `${error} One try left.` : error } /* one line at the card's width, so the sign-in card keeps its size */; };
   const shut = await locked();
   if (shut) return shut;
 

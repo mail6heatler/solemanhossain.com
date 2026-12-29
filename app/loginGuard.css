@@ -43,12 +43,14 @@
 @keyframes lgg-stare { from { transform: rotate(-1.6deg) scale(1.1); } to { transform: rotate(1.6deg) scale(1.13); } }
 .lgg-l4 .lgg-head::after { content: ""; position: absolute; left: 36%; top: 35.6%; width: 28%; height: 9.4%; border-radius: 40%; background: radial-gradient(ellipse at 24% 50%, rgba(255, 60, 44, .75), transparent 34%), radial-gradient(ellipse at 76% 50%, rgba(255, 60, 44, .75), transparent 34%); animation: lgr-red 4.4s ease-in-out infinite alternate; }
 
-/* his hands on the edge */
-.lgg-grip { position: absolute; left: calc(40px + var(--gx) * var(--u)); top: calc(-13.5 * var(--u)); width: calc(38 * var(--u)); animation: lgg-hold .24s .2s ease-out backwards; }
+/* his hands on the edge. Each carries its own cuff and sleeve up out of the picture (GRIP), and where the arm itself is drawn the hand sits exactly at
+   that arm's wrist (LEAN_HANDS), so nothing is a hand on its own */
+.lgg-grip { position: absolute; left: calc(40px + var(--gx) * var(--u)); top: calc(-36.5 * var(--u)); width: calc(48 * var(--u)); animation: lgg-hold .24s .2s ease-out backwards; }
 .lgg-grip .mz-svg { width: 100%; }
-.lgg-ga { --gx: -4; } .lgg-gb { --gx: 158; }
-.lgg-l2 .lgg-ga { display: none; }
-.lgg-l4 .lgg-grip { left: calc(4px + var(--gx) * var(--u)); animation-delay: .42s; } .lgg-l4 .lgg-ga { --gx: -5; } .lgg-l4 .lgg-gb { --gx: 206; }
+.lgg-gb .mz-svg { transform: scaleX(-1); } /* the sleeve leans toward his shoulder: the same hand, mirrored */
+.lgg-ga { --gx: 4; } .lgg-gb { --gx: 140; } /* peeking: just outside his shoulders (his x = --gx + 46) */
+.lgg-l4 .lgg-cuff { display: none; } /* LEAN's forearms end in their own cuff, and two would cross */
+.lgg-l4 .lgg-grip { left: calc(4px + var(--gx) * var(--u)); animation-delay: .42s; } .lgg-l4 .lgg-ga { --gx: 12; } .lgg-l4 .lgg-gb { --gx: 180; } /* leaning: the wrists of LEAN (his x = --gx + 24) */
 @keyframes lgg-hold { from { opacity: 0; transform: translateY(-60%); } }
 
 /* 5: behind his table. The table's top lies above the card and its front edge over the card's own, so the card is the table's front */
@@ -85,7 +87,7 @@
 .lgg-by.lgg-l3 .mz-pk-eye circle, .lgg-by.lgg-l5 .mz-pk-eye circle { translate: 3.2px 1.6px; }
 .lgg-by.lgg-l4 .lgg-fig { --gap: calc(-38 * var(--u)); left: auto; } .lgg-by.lgg-l4 .lgg-cut { right: calc(38 * var(--u)); }
 .lgg-by.lgg-l4 .lgg-head { --hx: calc(38 * var(--u)); translate: var(--hx) calc(26 * var(--u)); }
-.lgg-by.lgg-l4 .lgg-grip { left: calc(-10 * var(--u)); top: calc(20px + 176 * var(--u)); rotate: -90deg; } .lgg-by.lgg-l4 .lgg-ga { display: none; }
+.lgg-by.lgg-l4 .lgg-grip { display: none; } /* beside the card he leans in with his own forearms; a hand on the edge would float */
 .lgg-by .lgg-say, .lgg-by.lgg-l2 .lgg-say, .lgg-by.lgg-l3 .lgg-say, .lgg-by.lgg-l4 .lgg-say { left: auto; right: calc(100% + 212 * var(--u)); bottom: auto; top: 34px; max-width: 170px; border-radius: 15px 15px 4px 15px; transform-origin: 100% 100%; }
 .lgg-by.lgg-l4 .lgg-say { right: calc(100% + 128 * var(--u)); top: 26px; } .lgg-by.lgg-l1 .lgg-say { right: calc(100% + 108 * var(--u)); } .lgg-by.lgg-l2 .lgg-say { right: calc(100% + 220 * var(--u)); }
 .lgg-by.lgg-l5 .lgg-fig { --gap: 46px; top: auto; bottom: 26px; }

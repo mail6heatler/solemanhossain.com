@@ -60,7 +60,7 @@ html { background: #070b0d; } /* only this page loads this file; a toolbar slidi
 .lgn-key.lgf::after { display: none; }
 .lgn-key.lgf::before { content: ""; position: absolute; left: 50%; bottom: 4px; translate: -50% 0; width: 78%; height: 15px; border-radius: 50%; background: radial-gradient(ellipse, rgba(126, 232, 162, .3), transparent 70%); }
 .lgf-in { position: absolute; inset: 0; } /* his drawing keeps itself inside: the parts that wait (his hands) are outside its viewBox */
-.lgf-him { -webkit-mask-image: linear-gradient(#000 86%, transparent 99%); mask-image: linear-gradient(#000 86%, transparent 99%); }
+.lgf-him { transition: transform .34s cubic-bezier(.5, 0, .8, .4), opacity .3s; -webkit-mask-image: linear-gradient(#000 86%, transparent 99%); mask-image: linear-gradient(#000 86%, transparent 99%); }
 .lgf-him { position: absolute; inset: 0; transition: transform .34s cubic-bezier(.5, 0, .8, .4); animation: lgf-up .55s .42s cubic-bezier(.3, 1.35, .5, 1) backwards; }
 @keyframes lgf-up { from { transform: translateY(105%); } }
 .lgf-him .mz-svg { width: 100%; height: 100%; transform-origin: 50% 100%; animation: lgf-live 4.6s 1s ease-in-out infinite alternate; }
@@ -78,7 +78,7 @@ html { background: #070b0d; } /* only this page loads this file; a toolbar slidi
 @keyframes lgf-no { 20%, 60% { transform: translateX(-5px) rotate(-5deg); } 40%, 80% { transform: translateX(5px) rotate(5deg); } }
 /* he's out on guard, and the words come up where he stood (2026-12-29, the owner: "on duty shouldn't be in the box, it should be like emergent text"):
    no card and no yellow, just lit letters that rise as he leaves and breathe while he's away */
-.lgf.out .lgf-him { transform: translateY(105%); animation: none; }
+.lgf.out .lgf-him { transform: translateY(105%); opacity: 0; animation: none; } /* nothing clips him now, so he fades as he drops */
 .lgf.out::before { opacity: .45; }
 .lgf-note { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none;
   font: 700 12px/1.25 "Space Grotesk", sans-serif; letter-spacing: .2em; text-indent: .2em; text-transform: uppercase; text-align: center; white-space: nowrap;
@@ -149,8 +149,8 @@ html { background: #070b0d; } /* only this page loads this file; a toolbar slidi
 .lgn-old { margin: -4px 0 14px; font-size: 11.5px; color: var(--faint); }
 /* the wrong-try line. Its place is kept whether it says anything or not (it's always in the page, empty until there's something), so nothing moves
    when it comes or goes. Keep each message to one line at this width, or the card grows by a line. */
-.lgn-err { min-height: 36px; margin: 0 0 10px; padding: 9px 12px; border-radius: 11px; background: rgba(255, 122, 122, .14); color: #ffb9ae; font-size: 12.5px; line-height: 1.4; }
-.lgn-err:empty { padding: 0; background: none; animation: none; }
+.lgn-err { min-height: 20px; margin: 0 0 9px; padding: 0 2px; color: #ff9f93; font-size: 12.5px; line-height: 1.5; text-align: center; text-shadow: 0 0 12px rgba(255, 90, 76, .35); }
+.lgn-err:empty { animation: none; }
 /* what it opens is a sheet below the card, over the page, so opening it never makes the card taller */
 .lgn-forgot { position: relative; margin: 12px 0 0; text-align: center; }
 .lgn-forgot summary { display: inline; list-style: none; font-size: 11.5px; color: var(--mint); cursor: pointer; }
