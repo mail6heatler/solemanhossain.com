@@ -47,6 +47,32 @@
   box-shadow: 0 10px 26px rgba(126, 232, 162, .3); }
 .lgn-key::after { content: ""; position: absolute; inset: -6px; border-radius: 22px; border: 1px solid rgba(126, 232, 162, .45); opacity: .6; animation: lgn-halo 3.4s ease-out infinite; }
 @keyframes lgn-halo { 0% { transform: scale(.92); opacity: .65; } 70%, 100% { transform: scale(1.22); opacity: 0; } }
+/* Mini Shourobh in the tile (components/admin/LoginFace.tsx, his picture faceArt in loginArt.ts): he pops up and waves, then breathes and blinks. His eyes are at
+   --ex, --ey; his two hands (lgf-l, lgf-r) wait below the picture and come up over them while something secret is typed */
+.lgn-key.lgf { width: 84px; height: 84px; margin-bottom: 12px; border-radius: 26px; background: linear-gradient(150deg, #b8f5cd, var(--mint) 45%, var(--mint-deep)); }
+.lgn-key.lgf::after { border-radius: 31px; }
+.lgf-in { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.lgf-him { position: absolute; inset: 0; transition: transform .34s cubic-bezier(.5, 0, .8, .4); animation: lgf-up .55s .42s cubic-bezier(.3, 1.35, .5, 1) backwards; }
+@keyframes lgf-up { from { transform: translateY(105%); } }
+.lgf-him .mz-svg { width: 100%; height: 100%; transform-origin: 50% 100%; animation: lgf-live 4.6s 1s ease-in-out infinite alternate; }
+@keyframes lgf-live { from { transform: rotate(-1.8deg); } to { transform: rotate(1.8deg) translateY(-1.4%); } }
+.lgf .mz-pk-eye circle { translate: var(--ex, 0px) var(--ey, 0px); transition: translate .16s ease-out; }
+.lgf-l, .lgf-r { transform: translateY(96px); transition: transform .3s cubic-bezier(.3, 1.2, .5, 1); }
+.lgf-r { transform-origin: 142px 130px; }
+.lgf[data-mood="hi"] .lgf-r { animation: lgf-wave 2.3s 1s ease-in-out; }
+@keyframes lgf-wave { 0%, 100% { transform: translateY(96px); } 16%, 40%, 64% { transform: translate(27px, -6px) rotate(4deg); } 28%, 52%, 76% { transform: translate(27px, -6px) rotate(25deg); } 84% { transform: translate(27px, -6px) rotate(10deg); } }
+.lgf:is([data-mood="hide"], [data-mood="peek"]) :is(.lgf-l, .lgf-r) { transform: none; }
+.lgf[data-mood="peek"] .lgf-l { transform: translate(-3px, 21px); }
+.lgf.wait .mz-pk-eye circle { animation: lgf-think 1.3s linear infinite; }
+@keyframes lgf-think { 0%, 100% { translate: -3px -2.6px; } 50% { translate: 3px -2.6px; } }
+.lgf.nope .lgf-him { animation: lgf-no .8s ease-in-out; }
+@keyframes lgf-no { 20%, 60% { transform: translateX(-5px) rotate(-5deg); } 40%, 80% { transform: translateX(5px) rotate(5deg); } }
+/* he's out on guard: a note says so */
+.lgf.out .lgf-him { transform: translateY(105%); animation: none; }
+.lgf-note { position: absolute; left: 50%; top: 50%; translate: -50% -50%; rotate: -8deg; padding: 6px 9px 7px; border-radius: 4px; background: #fffbe6; color: #2a2410; font: 700 13px/1.05 "Space Grotesk", sans-serif; text-align: center; box-shadow: 0 3px 8px rgba(0, 0, 0, .28); opacity: 0; transition: opacity .2s; }
+.lgf.out .lgf-note { opacity: 1; transition-delay: .3s; }
+@media (max-height: 700px) { .lgn-key.lgf { width: 70px; height: 70px; border-radius: 22px; } }
+@media (max-width: 1030px) and (max-height: 900px) { .lgn-key.lgf.out { display: none; } } /* on a phone he stands above the card then, and the form needs the room */
 .lgn-box h1 { margin: 0; font-family: "Syne", "Space Grotesk", sans-serif; font-size: 21px; font-weight: 800; letter-spacing: -.01em; text-align: center; }
 .lgn-box h1 span { display: inline-block; white-space: pre; }
 .lgn-live { margin: 5px 0 0; font-size: 11.5px; color: var(--faint); text-align: center; letter-spacing: .04em; }
@@ -102,8 +128,8 @@
 .lgn-alt { display: block; margin: 12px auto 0; padding: 4px 8px; border: 0; background: none; color: var(--mint); font: 500 11.5px "Space Grotesk", sans-serif; cursor: pointer; }
 .lgn-alt:hover { text-decoration: underline; }
 .lgn-note { margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; color: var(--soft); text-align: center; }
-.lgn .lgn-pin { font-size: 18px; letter-spacing: .3em; }
-.lgn .lgn-pin::placeholder { font-size: 13px; letter-spacing: normal; }
+.lgn-f label.lgn-mid { margin-bottom: 9px; text-align: center; }
+.lgn-old { margin: -4px 0 14px; font-size: 11.5px; color: var(--faint); }
 .lgn-err { margin: 0 0 10px; padding: 9px 12px; border-radius: 11px; background: rgba(255, 122, 122, .14); color: #ffb9ae; font-size: 12.5px; }
 .lgn-forgot { margin: 12px 0 0; text-align: center; }
 .lgn-forgot summary { display: inline; list-style: none; font-size: 11.5px; color: var(--mint); cursor: pointer; }
@@ -116,7 +142,8 @@
 .lgn :focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
 
 @media (max-width: 380px) { .lgn-box { padding: 22px 18px 18px; } }
+@media (max-width: 480px) and (max-height: 680px) { .lgn[data-lgg] :is(.lgn-hi, .lgn-tick small) { display: none; } } /* a small phone while he's out: the button stays on the screen */
 @media (prefers-reduced-motion: reduce) {
-  .lgn-sky i, .lgn-grid, .lgn-key::after, .lgn-live i, .lgn-go::after, .lgn-box, .lgn-box.shake, .lgn-key, .lgn-box h1 span, .lgn-live, .lgn-hi, .lgn-said, .lgn-f > * { animation: none; }
-  .lgn-iw::after, .lgn-tick s, .lgn-tick s::after, .lgn-iw > i { transition: none; }
+  .lgn-sky i:nth-child(n), .lgn-grid, .lgn-key::after, .lgn-live i, .lgn-go::after, .lgn-box, .lgn-box.shake, .lgn-key, .lgn-box h1 span, .lgn-live, .lgn-hi, .lgn-said, .lgn-f > *, .lgf-him, .lgf-him .mz-svg, .lgf[data-mood] .lgf-r, .lgf .mz-pk-eye, .lgf .mz-pk-eye circle { animation: none; }
+  .lgn-iw::after, .lgn-tick s, .lgn-tick s::after, .lgn-iw > i, .lgf-him, .lgf-l, .lgf-r, .lgf .mz-pk-eye circle { transition: none; }
 }

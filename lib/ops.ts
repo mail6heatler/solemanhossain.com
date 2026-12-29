@@ -19,9 +19,11 @@ export type OpsSettings = {
   pin: { on: boolean };
   /** a fingerprint or face can take the PIN's place on a remembered browser (lib/fingerprint.ts) */
   finger: { on: boolean };
-  /** Mini Shourobh on guard at the sign-in page (2026-12-29): his lines for the first wrong try, later ones, a locked door (`{min}` is how long)
-   *  and the owner getting in after a mistake. `|` separates versions of a line, as on the Mascot page */
-  guard: { on: boolean; first: string; caught: string; locked: string; hi: string };
+  /** Mini Shourobh on guard at the sign-in page (2026-12-29): his lines for the first wrong try, the second, the third, the last one left, the
+   *  interrogation room, its locked door (`{min}` is how long) and the owner getting in after a mistake. `|` separates versions of a line, as on the Mascot page */
+  guard: { on: boolean; first: string; caught: string; stern: string; last: string; sit: string; locked: string; hi: string };
+  /** his face in the sign-in page's tile, in place of the first letter of the owner's name */
+  face: { on: boolean };
   maintenance: { on: boolean; title: string; text: string; emoji: string };
   private: { on: boolean; title: string; text: string };
   noindex: boolean;
@@ -48,6 +50,8 @@ export const OPS_LIMITS = {
 } as const;
 
 export const GUARD_MAX = 200;
+/** a PIN has exactly this many digits, one box each (PinBoxes.tsx) */
+export const PIN_LENGTH = 4;
 export const DEFAULT_OPS: OpsSettings = {
   backups: { on: true, every: "day", keep: 10 },
   bin: { on: true, days: 30 },
@@ -61,8 +65,10 @@ export const DEFAULT_OPS: OpsSettings = {
   finger: { on: true },
   guard: {
     on: true, first: "Hmm, who's there? 🤨|Psst… that wasn't it. 🤨", caught: "Caught you 👀|Still not it. I'm watching 👀|Shourobh is going to hear about this! 👀",
+    stern: "Wrong again. I'm not laughing any more.", last: "One left. Think carefully.", sit: "Sit down. Full password. Now.|I have all night. The password.|Let's try that again. Slowly.",
     locked: "This door is shut for {min} ⏳", hi: "Welcome, boss! 😎|There you are, boss! 😎",
   },
+  face: { on: true },
   maintenance: { on: false, title: "Back soon", text: "I'm making a few changes. Please come back in a little while.", emoji: "🛠️" },
   private: { on: false, title: "This site is private for now", text: "Enter the password to come in." },
   noindex: false,
@@ -101,7 +107,8 @@ export function cleanOps(raw: unknown): OpsSettings {
     remember: { on: flag(obj(o.remember).on, d.remember.on) },
     pin: { on: flag(obj(o.pin).on, d.pin.on) },
     finger: { on: flag(obj(o.finger).on, d.finger.on) },
-    guard: { on: flag(gu.on, d.guard.on), first: line(gu.first, d.guard.first), caught: line(gu.caught, d.guard.caught), locked: line(gu.locked, d.guard.locked), hi: line(gu.hi, d.guard.hi) },
+    guard: { on: flag(gu.on, d.guard.on), first: line(gu.first, d.guard.first), caught: line(gu.caught, d.guard.caught), stern: line(gu.stern, d.guard.stern), last: line(gu.last, d.guard.last), sit: line(gu.sit, d.guard.sit), locked: line(gu.locked, d.guard.locked), hi: line(gu.hi, d.guard.hi) },
+    face: { on: flag(obj(o.face).on, d.face.on) },
     maintenance: { on: flag(m.on, d.maintenance.on), title: txt(m.title, d.maintenance.title, 80), text: txt(m.text, d.maintenance.text, 300), emoji: txt(m.emoji, d.maintenance.emoji, 8) },
     private: { on: flag(pr.on, d.private.on), title: txt(pr.title, d.private.title, 80), text: txt(pr.text, d.private.text, 200) },
     noindex: flag(o.noindex, d.noindex),

@@ -3,6 +3,7 @@ import "../../adminThemes.css";
 import "../../adminOverview.css";
 import "../../visitorlog.css";
 import "../../loginGuard.css";
+import "../../pinBoxes.css";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getSections, getSettings, getMessages, countUnread, getCommentTotals, getReactionTotals, getRecentComments, getRecentReactions } from "@/lib/data";

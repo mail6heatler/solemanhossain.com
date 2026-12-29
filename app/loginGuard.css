@@ -1,67 +1,170 @@
-/* Mini Shourobh on guard at the sign-in page (components/admin/LoginGuard.tsx, 2026-12-29), and his salute on the dashboard after it (HelloPop.tsx).
-   Classes start with lgg-. He's laid out in his drawing's units times --s; --tall and --wide are the box he looks out of. The card is see-through, so
-   that box ends at the card's edge and cuts him off. Only transform, translate, rotate and opacity move, and every way in waits hidden (backwards). */
+/* Mini Shourobh on guard at the sign-in page (components/admin/LoginGuard.tsx, drawings in loginArt.ts, 2026-12-29), the room his fifth turn makes of the
+   page (lgr-), and his salute on the dashboard after it (HelloPop.tsx). Classes start with lgg- and lgr-.
+   His drawing is 240 x 250 units of --u. --cut is how far down it shows and --edge the line in it that lies on the card's top edge. Every moving piece is a
+   layer of its own that only turns, slides or fades, so the browser moves it by itself; every way in waits hidden (backwards). */
 .lgg { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.lgg-cut { position: absolute; left: 40px; bottom: 100%; width: var(--wide); height: var(--tall); overflow: hidden; }
-.lgg-him { position: absolute; left: 0; top: 0; width: calc(196px * var(--s)); animation: lgg-rise .5s cubic-bezier(.3, 1.35, .5, 1) backwards; }
-.lgg-him .mz-svg { display: block; width: 100%; height: auto; overflow: visible; }
-@keyframes lgg-rise { from { transform: translateY(105%); } }
-/* 1: eyes left, right, then on whoever is typing */
-.lgg.lgg-l1 .mz-pk-eye circle { animation: lgg-look 2.4s .55s ease-in-out 2 both; }
+.lgg-fig { position: absolute; left: calc(40px - 22 * var(--u)); bottom: calc(100% - (250 - var(--edge)) * var(--u)); width: calc(240 * var(--u)); height: calc(250 * var(--u)); }
+.lgg-cut { position: absolute; left: calc(-40 * var(--u)); right: calc(-60 * var(--u)); top: calc(-40 * var(--u)); height: calc((40 + var(--cut)) * var(--u)); overflow: hidden; }
+.lgg-him { position: absolute; left: calc(40 * var(--u)); top: calc(40 * var(--u)); width: calc(240 * var(--u)); height: calc(250 * var(--u)); animation: lgg-rise .55s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+.lgg-y { position: absolute; inset: 0; }
+.lgg-y > .mz-svg { width: 100%; height: 100%; }
+@keyframes lgg-rise { from { transform: translateY(100%); } }
+
+/* 1: he peeks. Eyes left, right, then on whoever is typing */
+.lgg-l1 .mz-pk-eye circle { animation: lgg-look 2.4s .55s ease-in-out 2 both; }
 @keyframes lgg-look { 0% { translate: 0 0; } 18%, 34% { translate: -3.4px 1px; } 54%, 74% { translate: 3.4px 1px; } 100% { translate: 1px 3.6px; } }
-.lgg.lgg-l2 .mz-pk-eye circle { translate: 0 3.2px; }
-/* 3: a slow look over his post */
-.lgg.lgg-l3 .mz-svg { transform-origin: 50% 100%; animation: lgg-watch 6s 1s ease-in-out infinite; }
-@keyframes lgg-watch { 25% { transform: rotate(-1.6deg) translateX(-1px); } 75% { transform: rotate(1.6deg) translateX(1px); } }
+.lgg-l1 .lgg-head { animation: lgg-tilt 3.2s .6s ease-in-out both; }
+@keyframes lgg-tilt { 0% { transform: none; } 25% { transform: rotate(-4deg); } 60%, 100% { transform: rotate(3deg); } }
 
-/* his fingers over the edge */
-.lgg-hand { position: absolute; top: calc(-9px * var(--s)); width: calc(40px * var(--s)); animation: lgg-grip .22s .16s ease-out backwards; }
-.lgg-hand svg { display: block; width: 100%; height: auto; }
-.lgg-hand.lgg-ha { left: calc(40px + 4px * var(--s)); } .lgg-hand.lgg-hb { left: calc(40px + 152px * var(--s)); }
-@keyframes lgg-grip { from { opacity: 0; transform: translateY(-60%); } }
+/* 2: the torch. His forearm swings up from the elbow, the wrist aims, the light flickers on, sweeps the card twice and stays on it, faint */
+.lgg-l2 .mz-pk-eye circle { translate: 2px 3.2px; }
+.lgg-fore { animation: lgg-up .5s .3s cubic-bezier(.3, 1.4, .5, 1) backwards, lgg-arm 5s .9s ease-in-out; }
+.lgg-wrist { animation: lgg-aim 5s .9s ease-in-out; }
+.lgg-beam { opacity: .4; animation: lgg-light 5.6s .75s backwards; }
+.lgg-l2 .lgg-head { animation: lgg-follow 5s .9s ease-in-out; }
+@keyframes lgg-up { from { transform: rotate(-88deg); } }
+@keyframes lgg-arm { 22%, 72% { transform: rotate(-5deg); } 46% { transform: rotate(5deg); } }
+@keyframes lgg-aim { 22%, 72% { transform: rotate(-17deg); } 46% { transform: rotate(24deg); } }
+@keyframes lgg-follow { 22%, 72% { transform: rotate(-3deg); } 46% { transform: rotate(3deg); } }
+@keyframes lgg-light { 0% { opacity: 0; } 2.5% { opacity: .9; } 5% { opacity: .15; } 8%, 86% { opacity: .8; } 100% { opacity: .4; } }
 
-/* the torch in his right hand, and its light: flickers on, sweeps over the card twice, then stays on it, faint */
-.lgg-torch { position: absolute; left: calc(40px - 18px * var(--s)); top: calc(-34px * var(--s)); width: calc(46px * var(--s)); --aim: -34deg; --far: -58deg; --near: -10deg;
-  transform-origin: 50% 34%; transform: rotate(var(--aim)); animation: lgg-sweep 4.6s .5s ease-in-out, lgg-grip2 .3s .1s ease-out backwards; }
-.lgg-torch svg { position: relative; display: block; width: 100%; height: auto; }
-.lgg-beam { position: absolute; left: 50%; top: 84%; width: 330px; height: 600px; margin-left: -165px; clip-path: polygon(46.5% 0, 53.5% 0, 100% 100%, 0 100%); opacity: .42;
-  background: linear-gradient(rgba(255, 240, 180, .62), rgba(255, 240, 180, .2) 45%, transparent 92%); animation: lgg-light 5.2s .3s backwards; }
-@keyframes lgg-sweep { 0% { transform: rotate(var(--aim)); } 22% { transform: rotate(var(--far)); } 48% { transform: rotate(var(--near)); } 74% { transform: rotate(var(--far)); } 100% { transform: rotate(var(--aim)); } }
-@keyframes lgg-grip2 { from { opacity: 0; } }
-@keyframes lgg-light { 0% { opacity: 0; } 3% { opacity: .9; } 5% { opacity: .1; } 8%, 82% { opacity: .85; } 100% { opacity: .42; } }
-/* the stage goes darker for the torch and the locked door */
-.lgn-sky { transition: opacity .6s; }
-.lgn[data-lgg="2"] .lgn-sky, .lgn[data-lgg="3"] .lgn-sky { opacity: .35; }
+/* 3: arms crossed, a slow no */
+.lgg-l3 .mz-pk-eye circle, .lgg-l5 .mz-pk-eye circle { translate: 1px 2.8px; }
+.lgg-l3 .lgg-head { animation: lgg-no 7s 1s ease-in-out infinite; }
+@keyframes lgg-no { 0%, 40%, 100% { transform: none; } 48%, 64% { transform: rotate(-3.4deg); } 56%, 72% { transform: rotate(3.4deg); } 80% { transform: none; } }
+.lgg-l3 .lgg-body, .lgg-l4 .lgg-him, .lgg-l5 .lgg-body { transform-origin: 50% 100%; animation: lgg-breathe 4.4s 1s ease-in-out infinite alternate; }
+@keyframes lgg-breathe { to { transform: scale(1.012, 1.018); } }
+
+/* 4: he leans in close; the red light slides over his shades */
+.lgg-l4 .lgg-fig { left: 4px; }
+.lgg-l4 .lgg-head { translate: var(--hx, 0px) calc(50 * var(--u)); transform: scale(1.1); animation: lgg-stare 6s 1.1s ease-in-out infinite alternate; } /* over the edge, in front of the card */
+.lgg-loom { transform-origin: 50% 80%; animation: lgg-loom .9s .18s cubic-bezier(.2, .9, .3, 1) backwards; }
+@keyframes lgg-loom { 0% { opacity: 0; transform: translateY(14%) scale(.6); } 30% { opacity: 1; } }
+@keyframes lgg-stare { from { transform: rotate(-1.6deg) scale(1.1); } to { transform: rotate(1.6deg) scale(1.13); } }
+.lgg-l4 .lgg-head::after { content: ""; position: absolute; left: 36%; top: 35.6%; width: 28%; height: 9.4%; border-radius: 40%; background: radial-gradient(ellipse at 24% 50%, rgba(255, 60, 44, .75), transparent 34%), radial-gradient(ellipse at 76% 50%, rgba(255, 60, 44, .75), transparent 34%); animation: lgr-red 4.4s ease-in-out infinite alternate; }
+
+/* his hands on the edge */
+.lgg-grip { position: absolute; left: calc(40px + var(--gx) * var(--u)); top: calc(-13.5 * var(--u)); width: calc(38 * var(--u)); animation: lgg-hold .24s .2s ease-out backwards; }
+.lgg-grip .mz-svg { width: 100%; }
+.lgg-ga { --gx: -4; } .lgg-gb { --gx: 158; }
+.lgg-l2 .lgg-ga { display: none; }
+.lgg-l4 .lgg-grip { left: calc(4px + var(--gx) * var(--u)); animation-delay: .42s; } .lgg-l4 .lgg-ga { --gx: -5; } .lgg-l4 .lgg-gb { --gx: 206; }
+@keyframes lgg-hold { from { opacity: 0; transform: translateY(-60%); } }
+
+/* 5: behind his table. The table's top lies above the card and its front edge over the card's own, so the card is the table's front */
+.lgg-l5 .lgg-all { animation: lgg-on .5s .62s ease-out backwards; } /* he's there when the lamp comes on */
+@keyframes lgg-on { from { opacity: 0; } }
+.lgg-l5 .lgg-him { animation: none; }
+.lgg-table { position: absolute; left: calc(22 * var(--u) - 56px); width: calc(100% + 2000px); max-width: calc(404px); top: calc(200 * var(--u)); height: calc(34 * var(--u)); border-radius: 5px 5px 0 0;
+  background: linear-gradient(rgba(255, 236, 180, .16), transparent), linear-gradient(#4b3a2b, #6a5139); box-shadow: 0 calc(8 * var(--u)) 0 -1px #3b2c1f, 0 calc(8 * var(--u) + 1px) 14px rgba(0, 0, 0, .5); }
+.lgg-l5 .lgg-head { animation: lgg-nod 6s 2s ease-in-out infinite; }
+@keyframes lgg-nod { 0%, 60%, 100% { transform: none; } 70% { transform: rotate(2.4deg); } 80%, 90% { transform: rotate(-2deg); } }
+.lgg-rec { animation: lgr-red 2.2s ease-in-out infinite alternate; }
 
 /* what he says */
-.lgg-say { position: absolute; left: calc(40px + 166px * var(--s) + 9px); bottom: calc(100% + 30px * var(--s)); width: max-content; max-width: min(200px, calc(100% - 34px - 166px * var(--s))); margin: 0; padding: 7px 12px 8px;
-  border-radius: 15px 15px 15px 4px; background: #f4f8f5; color: #101a15; font: 700 13px/1.3 "Space Grotesk", system-ui, sans-serif; box-shadow: 0 8px 22px rgba(0, 0, 0, .35); overflow-wrap: anywhere;
-  transform-origin: 0 100%; animation: lgg-pop .34s .3s cubic-bezier(.34, 1.56, .64, 1) backwards; }
-.lgg.lgg-l2 .lgg-say { bottom: calc(100% + 44px * var(--s)); } .lgg.lgg-l3 .lgg-say { bottom: calc(100% + 74px * var(--s)); }
+.lgg-say { position: absolute; left: calc(40px + 176 * var(--u)); bottom: calc(100% + 30 * var(--u)); width: max-content; max-width: min(190px, calc(100% - 34px - 176 * var(--u))); margin: 0; padding: 7px 12px 8px;
+  border-radius: 15px 15px 15px 4px; background: #f4f8f5; color: #101a15; font: 700 13px/1.3 "Space Grotesk", system-ui, sans-serif; box-shadow: 0 8px 22px rgba(0, 0, 0, .35); overflow-wrap: break-word;
+  transform-origin: 0 100%; animation: lgg-pop .34s .35s cubic-bezier(.34, 1.56, .64, 1) backwards; }
+.lgg-l2 .lgg-say { bottom: calc(100% + 62 * var(--u)); left: calc(40px + 160 * var(--u)); }
+.lgg-l3 .lgg-say { bottom: calc(100% + 118 * var(--u)); left: calc(40px + 158 * var(--u)); }
+.lgg-l4 .lgg-say { bottom: calc(100% + 54 * var(--u)); left: calc(4px + 182 * var(--u)); max-width: calc(100% - 2px - 182 * var(--u)); animation-delay: .8s; }
+.lgg-l5 .lgg-say { bottom: calc(100% + 100 * var(--u)); left: calc(40px + 158 * var(--u)); animation-delay: 1.3s; }
+:is(.lgg-l4, .lgg-l5) .lgg-say { background: #14181b; color: #f6efe2; border: 1px solid rgba(255, 226, 160, .3); }
 @keyframes lgg-pop { from { opacity: 0; transform: scale(.5); } }
 
-/* a wide but short screen: he leans out from behind the card's left side instead, and fades into the dark below */
-.lgg.lgg-by .lgg-cut { left: auto; right: 100%; bottom: auto; top: 34px; mask-image: linear-gradient(#000 72%, transparent 98%); }
-.lgg.lgg-by .lgg-him { transform-origin: 100% 100%; animation-name: lgg-lean; }
-.lgg.lgg-by.lgg-l1 .lgg-him { transform: rotate(-7deg); } .lgg.lgg-by.lgg-l2 .lgg-him { transform: rotate(-4deg); }
-@keyframes lgg-lean { from { transform: translateX(105%) rotate(0deg); } }
-.lgg.lgg-by .lgg-hand { left: calc(-25px * var(--s)); top: calc(34px + 92px * var(--s)); rotate: -90deg; } .lgg.lgg-by .lgg-hand.lgg-ha { display: none; } .lgg.lgg-by.lgg-l2 .lgg-hand.lgg-hb { top: calc(34px + 66px * var(--s)); }
-.lgg.lgg-by .lgg-torch { --aim: -80deg; --far: -104deg; --near: -52deg; left: calc(-26px * var(--s)); top: calc(34px + 104px * var(--s)); }
-.lgg.lgg-by .lgg-say, .lgg.lgg-by.lgg-l2 .lgg-say, .lgg.lgg-by.lgg-l3 .lgg-say { left: auto; right: calc(100% + var(--wide) + 8px); bottom: auto; top: 44px; max-width: 200px; border-radius: 15px 15px 4px 15px; transform-origin: 100% 100%; }
+/* beside the card, on a wide but short screen: he stands there whole and fades into the dark below; at first he only looks round the card's side */
+.lgg-by .lgg-fig { left: auto; right: calc(100% + var(--gap, 14px)); bottom: auto; top: 20px; }
+.lgg-by .lgg-cut { mask-image: linear-gradient(#000 78%, transparent 97%); }
+.lgg-by.lgg-l1 .lgg-fig { --gap: calc(-76 * var(--u)); } .lgg-by.lgg-l1 .lgg-cut { right: calc(76 * var(--u)); }
+.lgg-by.lgg-l1 .lgg-him { transform-origin: 80% 100%; transform: rotate(-6deg); animation-name: lgg-out; }
+@keyframes lgg-out { from { transform: translateX(80%); } }
+.lgg-by.lgg-l1 .lgg-grip { left: calc(-10 * var(--u)); top: calc(20px + 112 * var(--u)); rotate: -90deg; } .lgg-by.lgg-l1 .lgg-gb { top: calc(20px + 158 * var(--u)); }
+.lgg-by.lgg-l2 .lgg-fig { --gap: calc(42 * var(--u)); } .lgg-by.lgg-l2 .mz-pk-eye circle { translate: 3.4px 1.6px; }
+.lgg-by.lgg-l2 .lgg-fore { animation-name: lgg-up2, lgg-arm; }
+@keyframes lgg-up2 { from { transform: rotate(74deg); } }
+.lgg-by.lgg-l3 .mz-pk-eye circle, .lgg-by.lgg-l5 .mz-pk-eye circle { translate: 3.2px 1.6px; }
+.lgg-by.lgg-l4 .lgg-fig { --gap: calc(-38 * var(--u)); left: auto; } .lgg-by.lgg-l4 .lgg-cut { right: calc(38 * var(--u)); }
+.lgg-by.lgg-l4 .lgg-head { --hx: calc(38 * var(--u)); translate: var(--hx) calc(26 * var(--u)); }
+.lgg-by.lgg-l4 .lgg-grip { left: calc(-10 * var(--u)); top: calc(20px + 176 * var(--u)); rotate: -90deg; } .lgg-by.lgg-l4 .lgg-ga { display: none; }
+.lgg-by .lgg-say, .lgg-by.lgg-l2 .lgg-say, .lgg-by.lgg-l3 .lgg-say, .lgg-by.lgg-l4 .lgg-say { left: auto; right: calc(100% + 212 * var(--u)); bottom: auto; top: 34px; max-width: 170px; border-radius: 15px 15px 4px 15px; transform-origin: 100% 100%; }
+.lgg-by.lgg-l4 .lgg-say { right: calc(100% + 128 * var(--u)); top: 26px; } .lgg-by.lgg-l1 .lgg-say { right: calc(100% + 108 * var(--u)); } .lgg-by.lgg-l2 .lgg-say { right: calc(100% + 220 * var(--u)); }
+.lgg-by.lgg-l5 .lgg-fig { --gap: 46px; top: auto; bottom: 26px; }
+.lgg-by.lgg-l5 .lgg-cut { mask-image: none; }
+.lgg-by.lgg-l5 .lgg-table { left: calc(-18 * var(--u)); width: calc(276 * var(--u)); }
+.lgg-by.lgg-l5 .lgg-table::before, .lgg-by.lgg-l5 .lgg-table::after { content: ""; position: absolute; top: calc(41 * var(--u)); left: 18px; width: 12px; height: 200px; background: linear-gradient(#3b2c1f, #17110c); }
+.lgg-by.lgg-l5 .lgg-table::after { left: auto; right: 18px; }
+.lgg-by.lgg-l5 .lgg-say { right: calc(100% + 46px + 40 * var(--u)); top: auto; bottom: calc(32px + 244 * var(--u)); max-width: 240px; border-radius: 15px 15px 15px 4px; }
 
-/* the salute: a small card in the corner of the dashboard that catches no clicks */
-.lgg-hello { position: fixed; right: 22px; bottom: 22px; z-index: 70; display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 8px; border-radius: 20px; pointer-events: none;
-  border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-strong); font: 700 15px "Space Grotesk", sans-serif; box-shadow: 0 16px 40px rgba(0, 0, 0, .3); animation: lgg-hi 3.3s both; }
-.lgg-pic { position: relative; flex: none; width: 92px; height: 80px; border-radius: 14px; overflow: hidden; }
-@keyframes lgg-hi { 0% { opacity: 0; transform: translateY(30px) scale(.9); } 9%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(14px); } }
+/* ---------- the page behind him ---------- */
+.lgn-sky, .lgn-grid { transition: opacity .8s; }
+.lgn[data-lgg="2"] .lgn-sky { opacity: .4; } .lgn[data-lgg="3"] .lgn-sky { opacity: .25; } .lgn:is([data-lgg="4"], [data-lgg="5"]) :is(.lgn-sky, .lgn-grid) { opacity: 0; }
+.lgr { position: absolute; inset: 0; z-index: 0; overflow: clip; pointer-events: none; }
+.lgr i, .lgr b { position: absolute; display: block; }
+.lgr-dark { inset: 0; background: radial-gradient(circle at 50% 42%, rgba(3, 5, 8, .3), rgba(3, 5, 8, .86) 75%); animation: lgg-on .9s ease-out backwards; }
+/* a slow glow, never a flash */
+.lgr-red { inset: 0; background: radial-gradient(90% 70% at 50% -8%, rgba(255, 44, 32, .5), transparent 70%), radial-gradient(60% 60% at 0 100%, rgba(255, 44, 32, .2), transparent 70%), radial-gradient(60% 60% at 100% 100%, rgba(255, 44, 32, .2), transparent 70%); animation: lgr-red 4.4s ease-in-out infinite alternate; }
+@keyframes lgr-red { from { opacity: .3; } to { opacity: 1; } }
+
+/* the interrogation room: a bare wall with a dark line of tiles, a floor, a mirror you can't see through, a camera, a door, and the lamp over the form */
+.lgr-wall { inset: 0; background:
+  linear-gradient(transparent calc(100% - 96px), #0a0c0d calc(100% - 96px), #050606),
+  linear-gradient(transparent calc(100% - 226px), rgba(120, 138, 128, .16) calc(100% - 226px), rgba(120, 138, 128, .16) calc(100% - 223px), rgba(14, 24, 22, .75) calc(100% - 223px)),
+  repeating-linear-gradient(90deg, transparent 0 158px, rgba(0, 0, 0, .28) 158px 160px),
+  radial-gradient(75% 80% at 50% 38%, #3a403a, #191d1c 60%, #0b0d0e); }
+.lgr-glass { right: calc(50% + 236px); top: 9%; width: 250px; height: 104px; border: 6px solid #0c0f11; border-radius: 4px; background: linear-gradient(112deg, transparent 30%, rgba(190, 220, 225, .13) 31% 38%, transparent 39% 44%, rgba(190, 220, 225, .09) 45% 48%, transparent 49%), linear-gradient(#141c20, #0b1013); box-shadow: 0 0 0 1px rgba(255, 255, 255, .07); }
+.lgr-cam { position: absolute; right: 26px; top: 0; width: 74px; transform: scaleX(-1); }
+.lgr-led { animation: lgr-red 2.6s ease-in-out infinite alternate; }
+.lgr-door { position: absolute; left: calc(50% + 268px); bottom: 92px; width: 138px; height: 292px; }
+.lgr-hall { inset: 0; background: linear-gradient(90deg, #b9a36a, #f4dfa3); }
+.lgr-leaf { inset: 0; background: linear-gradient(90deg, #39434a, #2a3238 12%, #313b42); box-shadow: inset 0 0 0 3px #1b2126, inset 0 0 0 5px rgba(255, 255, 255, .06); transform: translateX(62%); }
+.lgr-door::before { content: ""; position: absolute; inset: -9px -9px 0; border: 9px solid #12171a; border-bottom: 0; z-index: 1; }
+.lgr-door { clip-path: inset(-60px -9px 0 -9px); }
+.lgr-leaf s { position: absolute; left: 50%; top: 44px; width: 52px; height: 34px; margin-left: -26px; border: 4px solid #1b2126; background: repeating-linear-gradient(90deg, #11161a 0 8px, #5a6872 8px 11px); }
+.lgr-leaf u { position: absolute; left: 12px; top: 52%; width: 9px; height: 34px; border-radius: 5px; background: #8d9aa4; }
+.lgr-sign { left: 50%; top: -44px; translate: -50% 0; padding: 5px 9px 4px; border-radius: 4px; background: #0f1417; border: 1px solid rgba(255, 255, 255, .12); color: #8ce9ab; font: 700 11px/1.2 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .1em; white-space: nowrap; }
+.lgr-shut .lgr-leaf { transform: none; animation: lgr-slam 1s 1.3s cubic-bezier(.6, 0, .8, .3) backwards; }
+@keyframes lgr-slam { 0% { transform: translateX(62%); } 82% { transform: none; } 90% { transform: translateX(5%); } 100% { transform: none; } }
+.lgr-shut .lgr-sign { color: #ff8577; border-color: rgba(255, 90, 74, .5); }
+/* the lamp hangs from the ceiling and swings less and less; its light swings with it */
+.lgr-lamp { position: absolute; left: 50%; top: 0; width: 0; height: 0; transform-origin: 0 -60px; animation: lgr-swing 9s .6s ease-in-out backwards, lgr-sway 7s 9.6s ease-in-out infinite; }
+.lgr-lamp .lgr-cord { left: -1.5px; top: -80px; width: 3px; height: calc(80px + var(--cord)); background: #0a0d0f; }
+.lgr-lamp span { position: absolute; left: calc(-70px * var(--k)); top: calc(var(--cord) - 2px); width: calc(140px * var(--k)); }
+.lgr-lamp span svg { display: block; width: 100%; height: auto; }
+.lgr-cone { left: -640px; top: calc(var(--cord) + 44px * var(--k)); width: 1280px; height: 1000px; clip-path: polygon(calc(50% - 58px * var(--k)) 0, calc(50% + 58px * var(--k)) 0, 92% 100%, 8% 100%); background: linear-gradient(rgba(255, 232, 165, .46), rgba(255, 226, 150, .17) 46%, transparent 92%); }
+@keyframes lgr-swing { 0% { transform: rotate(9deg); } 14% { transform: rotate(-7.4deg); } 28% { transform: rotate(6deg); } 42% { transform: rotate(-4.7deg); } 56% { transform: rotate(3.5deg); } 70% { transform: rotate(-2.4deg); } 85% { transform: rotate(1.4deg); } 100% { transform: rotate(0deg); } }
+@keyframes lgr-sway { 25% { transform: rotate(-1.3deg); } 75% { transform: rotate(1.3deg); } }
+/* he's above the card: the lamp hangs beside him */
+.lgr-up .lgr-lamp { left: calc(50% + min(120px, 29vw)); }
+.lgr-up .lgr-lamp span { scale: .72; transform-origin: 50% 0; } .lgr-up .lgr-cone { top: calc(var(--cord) + 32px * var(--k)); clip-path: polygon(calc(50% - 42px * var(--k)) 0, calc(50% + 42px * var(--k)) 0, 84% 100%, 2% 100%); }
+/* lights out, then the lamp comes on */
+.lgr-out { inset: 0; background: #020303; animation: lgr-lights 1.1s linear forwards; }
+@keyframes lgr-lights { 0%, 52% { opacity: 1; } 100% { opacity: 0; } }
+/* the card under the lamp: darker glass with a warm edge, so the form reads as well as before */
+.lgn[data-lgg="5"] .lgn-box { background: linear-gradient(170deg, rgba(30, 28, 22, .93), rgba(12, 13, 14, .95)); border-color: rgba(255, 226, 160, .26); box-shadow: 0 30px 70px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 232, 170, .28); }
+
+/* the salute: a small card in the corner of the dashboard that catches no clicks. All of it is the browser's own movement, so a busy page can't make it stutter */
+.lgg-hello { position: fixed; right: 22px; bottom: 22px; z-index: 70; display: flex; align-items: center; gap: 14px; padding: 9px 20px 9px 9px; border-radius: 22px; pointer-events: none; will-change: transform, opacity;
+  border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-strong); font: 700 16px "Space Grotesk", sans-serif; box-shadow: 0 16px 40px rgba(0, 0, 0, .3); animation: lgg-hi 4s cubic-bezier(.2, .8, .3, 1) both; }
+.lgg-pic { position: relative; flex: none; width: 112px; height: 97px; border-radius: 15px; overflow: hidden; background: radial-gradient(120% 90% at 50% 28%, #f1f5fa, #c3d0e2); }
+.lgg-pic > div { position: absolute; inset: 0; will-change: transform; }
+.lgg-pic .mz-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lgg-pic .mz-pk-eye { animation: none; }
+.lgg-hh { position: absolute; inset: 0; transform-origin: 50% 80%; will-change: transform; animation: lgg-dip 2.9s .5s ease-in-out both; }
+.lgg-ha { animation: lgg-salute 2.9s .5s both; }
+@keyframes lgg-hi { 0% { opacity: 0; transform: translateY(26px); } 11% { opacity: 1; transform: none; } 90% { opacity: 1; transform: none; animation-timing-function: ease-in; } 100% { opacity: 0; transform: translateY(18px); } }
+@keyframes lgg-salute { 0% { transform: rotate(-82deg); animation-timing-function: cubic-bezier(.25, .8, .3, 1); } 24% { transform: rotate(2.5deg); animation-timing-function: ease-in-out; } 32%, 68% { transform: none; animation-timing-function: ease-in; } 88%, 100% { transform: rotate(-82deg); } }
+@keyframes lgg-dip { 0%, 14% { transform: none; } 26%, 66% { transform: rotate(2.2deg) translateY(1px); } 86%, 100% { transform: none; } }
 @media (max-width: 760px) { .lgg-hello { right: 12px; bottom: 84px; } }
 
-/* the preview in Settings: the sign-in stage in small, with the card's top */
-.lgg-demo { position: relative; height: 210px; border-radius: 14px; overflow: hidden; background: radial-gradient(circle at 20% 0, rgba(126, 232, 162, .25), transparent 55%), radial-gradient(circle at 90% 30%, rgba(132, 160, 255, .22), transparent 55%), #070b0d; }
-.lgg-demo > div { position: absolute; left: 50%; top: 122px; width: min(330px, calc(100% - 28px)); height: 160px; translate: -50% 0; border: 1px solid rgba(255, 255, 255, .13); border-radius: 20px; background: rgba(255, 255, 255, .06); }
-.lgg-demo > div > span { position: absolute; left: 22px; right: 22px; top: 40px; height: 36px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 11px; background: rgba(0, 0, 0, .3); }
+/* the preview in Settings: the sign-in page in small, with the card's top */
+.lgg-demo { position: relative; height: 330px; border-radius: 14px; overflow: hidden; background: radial-gradient(circle at 20% 0, rgba(126, 232, 162, .25), transparent 55%), radial-gradient(circle at 90% 30%, rgba(132, 160, 255, .22), transparent 55%), #070b0d; }
+.lgg-demo > div:first-child { position: absolute; z-index: 1; left: 50%; top: 196px; width: min(330px, calc(100% - 28px)); height: 190px; translate: -50% 0; border: 1px solid rgba(255, 255, 255, .13); border-radius: 20px; background: rgba(255, 255, 255, .06); }
+.lgg-demo > div:first-child > span { position: absolute; left: 22px; right: 22px; top: 40px; height: 36px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 11px; background: rgba(0, 0, 0, .3); }
+.lgg-demo[data-lgg="5"] > div:first-child { background: linear-gradient(170deg, rgba(30, 28, 22, .93), rgba(12, 13, 14, .95)); border-color: rgba(255, 226, 160, .26); }
+.lgg-demo .lgg-table { max-width: 362px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lgg-him, .lgg .mz-svg, .lgg .mz-pk-eye, .lgg .mz-pk-eye circle, .lgg-hand, .lgg-torch, .lgg-beam, .lgg-say, .lgg-hello { animation: none !important; }
-  .lgn-sky { transition: none; }
+  .lgg *, .lgg *::after, .lgr *, .lgg-hello, .lgg-hello * { animation: none !important; }
+  .lgr-out { display: none; }
+  .lgn-sky, .lgn-grid { transition: none; }
 }

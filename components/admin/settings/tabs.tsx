@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { OPS_LIMITS } from "@/lib/ops";
+import { OPS_LIMITS, PIN_LENGTH } from "@/lib/ops";
 import {
   backupNow, binDelete, binEmpty, binRestore, blockChat, defaultDevice, deleteBackup, forgetDevice, historyGoBack, nameDevice, pictureList, restoreBackup,
   saveSiteText, saveSpamWords, saveTimezone, saveUsername, setPin, setPrivatePassword, signOutDevice, stopRemembering, stopRememberingAll,
@@ -9,8 +9,9 @@ import {
 } from "@/app/opsActions";
 import { CopyButton, UploadField } from "../Widgets";
 import PasswordInput from "../PasswordInput";
+import PinBoxes from "../PinBoxes";
 import VisitorCards from "./visitorCards";
-import { FingerCard, GuardCard, SafetyCard } from "./safety";
+import { FaceCard, FingerCard, GuardCard, SafetyCard } from "./safety";
 import type { SafetyFacts } from "@/lib/safety";
 import type { MascotSettings } from "@/lib/mascot";
 import { Card, Chips, kb, Range, Sure, Sw, Txt, useAct, useOps, useStaged, When } from "./kit";
@@ -246,10 +247,10 @@ function MyDevices({ known, here }: { known: Known[]; here: string }) {
 export type Known = { did: string; name: string; guess: string; ip: string; main: boolean; signins: number; last: string; /** it holds a key: Remember this browser */ kept: boolean; /** and a finger or face is set up on it */ finger: boolean };
 
 /** Remember this browser and its PIN (2026-12-29, lib/auth.ts): one box each, as every feature has */
-function Remembered({ kept, hasPin }: { kept: number; hasPin: boolean }) {
+function Remembered({ kept, hasPin, pinFits }: { kept: number; hasPin: boolean; pinFits: boolean }) {
   const { ops, set } = useOps();
   const a = useAct();
-  const [pin, setPinText] = useState(""), [pw, setPw] = useState("");
+  const [pin, setPinText] = useState(""), [pw, setPw] = useState(""), [saved, setSaved] = useState(0);
   return (<>
     <Card title="Remember this browser" icon="device-laptop" k="remember" flag={{ value: ops.remember.on, set: (v) => set("remember", { on: v }) }} state={<span className="ops-count">{kept} remembered</span>}>
       <div className="hint">{ops.remember.on
@@ -258,21 +259,22 @@ function Remembered({ kept, hasPin }: { kept: number; hasPin: boolean }) {
     </Card>
     <Card title="PIN on remembered browsers" icon="lock" k="pin" flag={{ value: ops.pin.on, set: (v) => set("pin", { on: v }) }} state={<span className={`ops-count${hasPin ? " on" : ""}`}>{hasPin ? "PIN set" : "No PIN yet"}</span>}>
       <div className="hint">{ops.pin.on
-        ? <>A remembered browser asks for this PIN (or your finger or face, where you set that up), so someone else at that computer can&apos;t just press Continue. After 5 wrong tries it wants your full password.{!hasPin && " You choose it the first time you tick Remember this browser, or here."}</>
+        ? <>A remembered browser asks for this PIN (or your finger or face, where you set that up), so someone else at that computer can&apos;t just press Continue. It has 4 digits, one box each, and signs you in with the last one. After 5 wrong tries it wants your full password.{!hasPin && " You choose it the first time you tick Remember this browser, or here."}</>
         : <>Off: <b>anyone who can open a remembered browser can open your dashboard</b>, with one press.</>}</div>
+      {hasPin && !pinFits && <div className="hint"><b>PINs have 4 digits now.</b> If yours is longer it can&apos;t be typed any more: choose a new one here. If it already has 4, there&apos;s nothing to do.</div>}
       <a.Msg />
       <div className="ops-row">
-        <div className="fl"><label htmlFor="ops-pin">{hasPin ? "New PIN" : "Your PIN"}, 4 to 6 digits</label><PasswordInput id="ops-pin" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPinText(e.target.value.replace(/\D/g, ""))} /></div>
+        <div className="fl"><label htmlFor="ops-pin">{hasPin ? "New PIN" : "Your PIN"}, 4 digits</label><PinBoxes id="ops-pin" reset={saved} onChange={setPinText} /></div>
         <div className="fl"><label htmlFor="ops-pinpw">Your password</label><PasswordInput id="ops-pinpw" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
       </div>
-      <div className="btns"><button type="button" className="b-mint b-sm" disabled={pin.length < 4 || !pw || !!a.busy} onClick={async () => { if (await a.run("pin", () => setPin(pw, pin))) { setPinText(""); setPw(""); } }}><i className="ti ti-check" />{hasPin ? "Change PIN" : "Save PIN"}</button></div>
+      <div className="btns"><button type="button" className="b-mint b-sm" disabled={pin.length < PIN_LENGTH || !pw || !!a.busy} onClick={async () => { if (await a.run("pin", () => setPin(pw, pin))) { setSaved((n) => n + 1); setPw(""); } }}><i className="ti ti-check" />{hasPin ? "Change PIN" : "Save PIN"}</button></div>
     </Card>
   </>);
 }
 
 // ================= Login & security =================
-export function SecurityTab({ twoStep, logins, devices, known, current, hereDevice, hasPin, safety, mascot, children }: {
-  twoStep: boolean; hasPin: boolean; logins: { at: string; ok: boolean; ip: string; device: string; note: string }[];
+export function SecurityTab({ twoStep, logins, devices, known, current, hereDevice, hasPin, pinFits, safety, mascot, face, children }: {
+  twoStep: boolean; hasPin: boolean; /** it has the four digits its boxes take, as far as the site knows */ pinFits: boolean; /** his picture for the sign-in page */ face: string; logins: { at: string; ok: boolean; ip: string; device: string; note: string }[];
   devices: { sid: string; device: string; ip: string; created: string; seen: string }[]; known: Known[]; current: string; hereDevice: string; safety: SafetyFacts; mascot: MascotSettings; children: React.ReactNode;
 }) {
   const { ops, set } = useOps();
@@ -286,10 +288,11 @@ export function SecurityTab({ twoStep, logins, devices, known, current, hereDevi
         ? <>Closing the last dashboard tab signs that device out, and so does closing the browser, shutting the computer down or a flat battery &mdash; your default device included. Moving between dashboard pages and saving never sign you out. On a phone, leaving the dashboard for longer than this counts as closing it, so you sign in again when you come back.</>
         : <>Off: a sign-in lasts 30 days on each device, as it did before, until you log out.</>}</div>
     </Card>
-    <Remembered kept={known.filter((d) => d.kept).length} hasPin={hasPin} />
+    <Remembered kept={known.filter((d) => d.kept).length} hasPin={hasPin} pinFits={pinFits} />
     <FingerCard known={known} here={hereDevice} />
     <MyDevices known={known} here={hereDevice} />
     <TwoStep on={twoStep} />
+    <FaceCard art={face} m={mascot} />
     <GuardCard m={mascot} />
     <Card title="Lock after wrong passwords" icon="lock" k="lockout" flag={{ value: ops.lockout.on, set: (v) => set("lockout", { on: v }) }}>
       <div className="ops-row">

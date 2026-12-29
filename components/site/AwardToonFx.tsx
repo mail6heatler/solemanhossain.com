@@ -87,9 +87,9 @@ function draw(a: Arm, el: Parts, x: number, y: number, w: number) {
   el.hand.setAttribute("transform", `translate(${wx.toFixed(1)} ${wy.toFixed(1)}) rotate(${(fore * 180 / Math.PI + w).toFixed(1)})`);
 }
 
-/** plays his salute or wave once on one photo, whichever it's drawn for; the answer stops it. The dashboard's "Welcome, boss!" uses it as well (HelloPop.tsx) */
-export function playToon(toon: Element, delay?: number): (() => void) | null {
-  const a = ARMS[toon.classList.contains("student") ? "student" : "office"], wait = delay ?? a.delay;
+/** plays his salute or wave once on one photo, whichever it's drawn for; the answer stops it */
+function playToon(toon: Element): (() => void) | null {
+  const a = ARMS[toon.classList.contains("student") ? "student" : "office"], wait = a.delay;
   const ink = toon.querySelector<SVGPathElement>(".aw-a-ink"), sl = toon.querySelector<SVGPathElement>(".aw-a-sl"), hand = toon.querySelector<SVGGElement>(".aw-a-hand");
   if (!ink || !sl || !hand) return null;
   const el = { ink, sl, hand }, end = END(a);

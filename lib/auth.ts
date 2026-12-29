@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { getAuthRow, getSettings } from "./data";
 import { query, queryOne, type Row } from "./db";
-import { deviceName } from "./ops";
+import { deviceName, PIN_LENGTH } from "./ops";
 import { getSecret, ipHint, ipOf, setSecret } from "./opsServer";
 
 const COOKIE = "lc_admin";
@@ -138,14 +138,17 @@ export async function forgetBrowser(did: string) {
 /** every browser needs the password again */
 export const forgetAllBrowsers = () => query(`UPDATE devices SET ${FORGET_KEY}`);
 
-/** One PIN for every remembered browser, 4 to 6 digits. Mixed with the server's own secret before it's hashed, or so few digits could be guessed from the hash. */
+/** One PIN for every remembered browser, PIN_LENGTH digits. Mixed with the server's own secret before it's hashed, or so few digits could be guessed from the hash. */
 export const PIN_TRIES = 5;
 const pinMix = (pin: string) => createHmac("sha256", secret()).update(`pin:${pin}`).digest("hex");
 export const hasPin = async () => !!(await getSecret("pin_hash"));
-export const savePin = (pin: string) => setSecret("pin_hash", hashPassword(pinMix(pin)));
+export async function savePin(pin: string) { await setSecret("pin_hash", hashPassword(pinMix(pin))); await setSecret("pin_len", String(PIN_LENGTH)); }
+/** Until 2026-12-29 a PIN could have 4 to 6 digits, and its hash doesn't say how many. This is true once one was chosen, or used, in the four boxes; until then
+ *  the sign-in page and Settings say what to do with a longer one, and signing in with the password asks for a new one. */
+export const pinFits = async () => (await getSecret("pin_len")) === String(PIN_LENGTH);
 /** what's wrong with a PIN someone chose, or "" */
 export function pinTrouble(pin: string) {
-  if (!/^\d{4,6}$/.test(pin)) return "A PIN is 4 to 6 digits.";
+  if (!/^\d+$/.test(pin) || pin.length !== PIN_LENGTH) return `A PIN is ${PIN_LENGTH} digits.`;
   const steps = new Set(Array.from(pin).slice(1).map((c, i) => Number(c) - Number(pin[i])));
   return steps.size === 1 && [0, 1, -1].includes([...steps][0]) ? "That one is too easy to guess. Pick digits that don't repeat or count up." : "";
 }
@@ -155,6 +158,7 @@ export async function tryPin(did: string, pin: string): Promise<"ok" | number> {
   if (!row) return 0;
   if (!verifyHash(pinMix(pin), await getSecret("pin_hash"))) return PIN_TRIES - Number(row.pin_tries);
   await query("UPDATE devices SET pin_tries=0 WHERE did=$1", [did]);
+  if (pin.length === PIN_LENGTH && !(await pinFits())) await setSecret("pin_len", String(PIN_LENGTH));
   return "ok";
 }
 

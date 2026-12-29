@@ -772,3 +772,7 @@ label .ops-sv { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(
 .tst-av { flex: none; width: 38px; height: 38px; overflow: hidden; border: 2px solid #1a1a1a; border-radius: 26%; } .tst-av svg { display: block; width: 100%; height: 100%; }
 .tst-undo { margin-left: 10px; padding: 4px 11px; border: 0; border-radius: 99px; background: #fff; color: #14201a; font: 700 12.5px "Space Grotesk", sans-serif; cursor: pointer; }
 @media (max-width: 480px) { .tst-line { flex-wrap: wrap; } .tst-t { flex-basis: calc(100% - 40px); } .tst-kind { margin-left: 29px; margin-right: auto; } }
+/* his face for the sign-in page's tile, on its box in Settings */
+.sfs-face { display: flex; align-items: center; gap: 16px; }
+.sfs-face > span { flex: none; width: 84px; height: 84px; border-radius: 26px; overflow: hidden; background: linear-gradient(150deg, #b8f5cd, #7ee8a2 45%, #2ec27e); }
+.sfs-face :is(.lgf-l, .lgf-r) { display: none; }

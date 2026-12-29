@@ -1,11 +1,14 @@
 import "../../login.css";
 import "../../loginGuard.css";
+import "../../pinBoxes.css";
 import { redirect } from "next/navigation";
-import { hasPin, isAdmin, knownDevice, PIN_TRIES, rememberedHere } from "@/lib/auth";
+import { hasPin, isAdmin, knownDevice, PIN_TRIES, pinFits, rememberedHere } from "@/lib/auth";
 import { headers } from "next/headers";
 import { getSettings } from "@/lib/data";
 import { ipHash, ipOf, loginBlocked } from "@/lib/opsServer";
 import LoginBox from "@/components/admin/LoginBox";
+import { faceArt } from "@/components/admin/loginArt";
+import { toonVars } from "@/components/site/AwardToon";
 import { LOOK_SCRIPT } from "@/lib/adminLook";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +18,10 @@ export const viewport = { colorScheme: "dark" as const, themeColor: "#070b0d" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ gone?: string }> }) {
   if (await isAdmin()) redirect("/admin");
-  const [s, device, { gone }, mine, pin, wait] = await Promise.all([getSettings(), knownDevice(), searchParams, rememberedHere(), hasPin(), headers().then((h) => loginBlocked(ipHash(ipOf(h))))]);
+  const [s, device, { gone }, mine, pin, fits, wait] = await Promise.all([getSettings(), knownDevice(), searchParams, rememberedHere(), hasPin(), pinFits(), headers().then((h) => loginBlocked(ipHash(ipOf(h))))]);
   // a remembered browser's PIN is closed after too many wrong ones, and while it's on but none is chosen yet; a finger or face there still works
   const pinOk = s.ops.pin.on && pin && !!mine && mine.tries < PIN_TRIES, finger = s.ops.finger.on && !!mine?.finger;
-  const here = mine && { pin: pinOk, finger, closed: s.ops.pin.on && !pinOk && !finger, username: s.adminUsername };
+  const here = mine && { pin: pinOk, longer: !fits, finger, closed: s.ops.pin.on && !pinOk && !finger, username: s.adminUsername };
   const nick = (s.nickname || s.fullName).split(" ")[0];
   return (
     <main className="lgn">
@@ -31,6 +34,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <LoginBox
         nick={nick}
         initial={(s.nickname || s.fullName).slice(0, 1).toUpperCase()}
+        face={s.ops.face.on ? { art: faceArt(s.mascot), vars: toonVars(s.mascot) } : null}
         tz={s.timezone || "Asia/Dhaka"}
         device={device}
         here={here}

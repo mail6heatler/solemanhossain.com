@@ -209,6 +209,13 @@ export async function loginBlocked(ipH: string): Promise<number> {
   const waited = (Date.now() - new Date(r!.first).getTime()) / 60000;
   return Math.max(1, Math.ceil(o.minutes - waited));
 }
+/** how many wrong tries this place still has before that, or undefined with the lockout off: the last one gets a warning */
+export async function triesLeft(ipH: string): Promise<number | undefined> {
+  const o = (await getSettings()).ops.lockout;
+  if (!o.on) return undefined;
+  const r = await queryOne(`SELECT COUNT(*)::int AS n FROM login_log WHERE ip_hash=$1 AND NOT ok AND note NOT IN ('${WRONG_PIN}', '${WRONG_FINGER}') AND at > NOW() - ($2 || ' minutes')::interval`, [ipH, String(o.minutes)]);
+  return Math.max(0, o.tries - Number(r?.n ?? 0));
+}
 export async function logLogin(ok: boolean, ip: string, device: string, note = "") {
   const s = await getSettings();
   // failed tries are always kept a while, because the lockout counts them; successful ones only with the history switch on

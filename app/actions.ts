@@ -1,7 +1,7 @@
 "use server";
 
 import { after } from "next/server";
-import { binItems, binSection, binWhere, historyPush, ipHash, ipOf, loginBlocked, logLogin, spamVerdict, totpOk, useRecoveryCode, getSecret, WRONG_FINGER, WRONG_PIN } from "@/lib/opsServer";
+import { binItems, binSection, binWhere, historyPush, ipHash, ipOf, loginBlocked, logLogin, spamVerdict, totpOk, triesLeft, useRecoveryCode, getSecret, WRONG_FINGER, WRONG_PIN } from "@/lib/opsServer";
 import { tryFinger } from "@/lib/fingerprint";
 import { noteAct } from "@/lib/visitsServer";
 import { deviceName } from "@/lib/ops";
@@ -35,7 +35,7 @@ import { query, queryOne } from "@/lib/db";
 import { getComments, getSettings, type Comment } from "@/lib/data";
 import {
   checkCurrentPassword, checkLogin, checkTicket, createSession, currentSid, destroySession, forgetAllBrowsers, forgetBrowser, hashPassword, hasPin, isAdmin, keepBrowser, makeTicket, pinTrouble,
-  rememberBrowser, rememberedHere, requireAdmin, savePin, tryPin,
+  pinFits, rememberBrowser, rememberedHere, requireAdmin, savePin, tryPin,
 } from "@/lib/auth";
 import { cleanStyle } from "@/lib/contentStyle";
 import { BANNER_KINDS, cleanAdminNav, cleanRibbonSize, cleanRowSpeed, EFFECTS, FAN_THEME_KEYS, isSafeUrl, LAYOUTS, MOODS, parseLinks, parseMedia, SELECTABLE, type BannerKind, type Effects, type Skin, type SiteSettings, type Social } from "@/lib/settings";
@@ -120,7 +120,9 @@ type LoginStep = "pw" | "browser" | "code" | "pin";
 /** `at` is the step an error belongs to; `step` moves the page on; `usePw`: this browser's own way in is closed, so ask for the password; `pinShut`:
  *  only its PIN is, and the finger or face still works; `miss`: something wrong was typed, which brings Mini Shourobh out (LoginGuard.tsx); `wait`:
  *  the minutes this place is locked out for */
-type LoginState = { at?: LoginStep; error?: string; username?: string; step?: "code" | "pin"; ticket?: string; remember?: string; usePw?: boolean; pinShut?: boolean; miss?: boolean; wait?: number };
+type LoginState = { at?: LoginStep; error?: string; username?: string; step?: "code" | "pin"; ticket?: string; remember?: string; usePw?: boolean; pinShut?: boolean; miss?: boolean; wait?: number;
+  /** wrong tries still allowed before the PIN shuts or this place is locked out (undefined: no limit), and the PIN has just shut: LoginGuard.tsx's last scenes */ tries?: number; room?: boolean;
+  /** a PIN is asked for because the old one may have more than four digits */ oldPin?: boolean };
 /**
  * Signing in: a lockout after too many wrong tries from one place (Settings → Login protection) and every try in the login history.
  * The steps, by the form's `how`:
@@ -149,7 +151,10 @@ export async function login(_prev: LoginState | undefined, fd: FormData): Promis
   };
   /** the password (and code) were right: in, or first to choosing the PIN that a remembered browser will ask for */
   const passed = async (note = ""): Promise<LoginState> => {
-    if (remember === "yes" && ops.remember.on && ops.pin.on && !(await hasPin())) return { step: "pin", ticket: await makeTicket("pin") };
+    if (remember === "yes" && ops.remember.on && ops.pin.on) {
+      const old = await hasPin();
+      if (!old || !(await pinFits())) return { step: "pin", ticket: await makeTicket("pin"), oldPin: old };
+    }
     return enter(note, remember);
   };
 
@@ -172,9 +177,9 @@ export async function login(_prev: LoginState | undefined, fd: FormData): Promis
       if (left !== "ok") {
         await logLogin(false, ip, device, WRONG_PIN);
         await slow();
-        return left ? { at: "browser", miss: true, error: `Wrong PIN. ${left} ${left === 1 ? "try" : "tries"} left, then it asks for your password.` }
-          : scans ? { at: "browser", miss: true, pinShut: true, error: "Too many wrong PINs on this browser. Use your finger or face, or your password." }
-          : { at: "pw", usePw: true, miss: true, error: "Too many wrong PINs on this browser, so it needs your password this time." };
+        return left ? { at: "browser", miss: true, tries: left, error: `Wrong PIN. ${left} ${left === 1 ? "try" : "tries"} left, then it asks for your password.` }
+          : scans ? { at: "browser", miss: true, pinShut: true, room: true, error: "Too many wrong PINs on this browser. Use your finger or face, or your password." }
+          : { at: "pw", usePw: true, miss: true, room: true, error: "Too many wrong PINs on this browser, so it needs your password this time." };
       }
     }
     if (twoStep) return { step: "code", ticket: await makeTicket("2fa"), remember: "keep" };
@@ -195,6 +200,8 @@ export async function login(_prev: LoginState | undefined, fd: FormData): Promis
     const wait = await loginBlocked(ipHash(ip));
     return wait ? { at: how === "code" ? "code" : "pw", ...(how === "code" ? { step: "code" as const, ticket, remember } : {}), wait, error: `Too many wrong tries. Try again in ${wait} minute${wait === 1 ? "" : "s"}.`, username } : null;
   };
+  /** a wrong try that didn't lock it: the last one left is said */
+  const wrong = async (error: string) => { const tries = await triesLeft(ipHash(ip)); return { miss: true, tries, error: tries === 1 ? `${error} One try left, then this place waits ${ops.lockout.minutes} minutes.` : error }; };
   const shut = await locked();
   if (shut) return shut;
 
@@ -204,7 +211,7 @@ export async function login(_prev: LoginState | undefined, fd: FormData): Promis
     if (!(twoStep && totpOk(twoStep, code)) && !(code.length > 6 && (await useRecoveryCode(code)))) {
       await logLogin(false, ip, device, "wrong code");
       await slow();
-      return (await locked()) ?? { at: "code", step: "code", ticket, username, remember, miss: true, error: "That code didn't work. Type the one showing now." };
+      return (await locked()) ?? { at: "code", step: "code", ticket, username, remember, ...(await wrong("That code didn't work. Type the one showing now.")) };
     }
     return passed(code.length > 6 ? "with a recovery code" : "with a code from the app");
   }
@@ -212,7 +219,7 @@ export async function login(_prev: LoginState | undefined, fd: FormData): Promis
   if (!(await checkLogin(username, String(fd.get("word") ?? "")))) {
     await logLogin(false, ip, device, "wrong password");
     await slow();
-    return (await locked()) ?? { at: "pw", miss: true, error: "Wrong username or password.", username };
+    return (await locked()) ?? { at: "pw", username, ...(await wrong("Wrong username or password.")) };
   }
   if (twoStep) return { step: "code", ticket: await makeTicket("2fa"), username, remember };
   return passed();

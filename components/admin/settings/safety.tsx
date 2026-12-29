@@ -4,6 +4,7 @@ import type { Question } from "@/lib/fingerprint";
 import { GUARD_MAX } from "@/lib/ops";
 import { safetyOf, type SafetyFacts } from "@/lib/safety";
 import type { MascotSettings } from "@/lib/mascot";
+import { toonVars } from "@/components/site/AwardToon";
 import { fingerForget, fingerSave, fingerStart } from "@/app/fingerActions";
 import { canScan, enroll } from "../finger";
 import HelloPop from "../HelloPop";
@@ -78,20 +79,36 @@ export function FingerCard({ known, here }: { known: Known[]; here: string }) {
   );
 }
 
-const SHOW: [GuardLevel | 4, string][] = [[1, "First wrong try"], [2, "Next wrong tries"], [3, "Locked out"], [4, "You get in"]];
+type Turn = GuardLevel | 6 | 7; // the room's five turns, its shut door, and the salute
+const SHOW: [Turn, string][] = [[1, "1st wrong try"], [2, "2nd"], [3, "3rd"], [4, "4th, one left"], [5, "5th, the room"], [6, "Locked out"], [7, "You get in"]];
+/** his face in the sign-in page's tile (LoginFace.tsx) */
+export function FaceCard({ art, m }: { art: string; m: MascotSettings }) {
+  const { ops, set } = useOps();
+  return (
+    <Card title="Your mini me on the sign-in page" icon="user" k="face" id="box-face" flag={{ value: ops.face.on, set: (v) => set("face", { on: v }) }}>
+      <div className="sfs-face"><span style={toonVars(m)} aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />
+        <div className="hint">{ops.face.on ? "Mini Shourobh waves from the tile above your name. His eyes follow what you type, and he covers them while you type your password or PIN. His hair, beard and glasses are the ones on the Mascot page." : "Off: the tile shows the first letter of your name."}</div></div>
+    </Card>
+  );
+}
+
 /** his switch, his lines, and each of his turns to look at, drawn by the same component as at the sign-in page */
 export function GuardCard({ m }: { m: MascotSettings }) {
   const { ops, set } = useOps(), g = ops.guard;
-  const [at, setAt] = useState<GuardLevel>(1), [turn, setTurn] = useState(1), [hi, setHi] = useState(0);
-  const show = (k: GuardLevel | 4) => { if (k === 4) { setHi((n) => n + 1); return; } setAt(k); setTurn((n) => (k === at ? n + 1 : k === 2 ? 2 : 1)); };
-  const line = (k: "first" | "caught" | "locked" | "hi", label: string) => <Txt id={`ops-g-${k}`} label={label} value={g[k]} max={GUARD_MAX} onChange={(v) => set("guard", { [k]: v })} />;
+  const [at, setAt] = useState<Turn>(1), [turn, setTurn] = useState(1), [hi, setHi] = useState(0);
+  const level = Math.min(at, 5) as GuardLevel;
+  // pressed again it says its next line
+  const show = (k: Turn) => { if (k === 7) { setHi((n) => n + 1); return; } setAt(k); setTurn((n) => (k === at ? n + 1 : Math.min(k, 5))); };
+  const line = (k: "first" | "caught" | "stern" | "last" | "sit" | "locked" | "hi", label: string) => <Txt id={`ops-g-${k}`} label={label} value={g[k]} max={GUARD_MAX} onChange={(v) => set("guard", { [k]: v })} />;
   return (
     <Card title="Mini Shourobh on guard" icon="mood-smile" k="guard" id="box-guard" flag={{ value: g.on, set: (v) => set("guard", { on: v }) }}>
-      <div className="hint">When someone types a wrong password, PIN or code, he peeks over the sign-in box; the next time he comes with a torch; and when they&apos;re locked out he stands guard and says how long is left. If it was you and you get in after all, he salutes you here. He never says which part was wrong. He&apos;s there for fun: the lock below is what stops guessing.</div>
-      <div className="lgg-demo" aria-hidden="true"><div><span /><LoginGuard m={m} lines={g} level={at} turn={turn} left={14} still={0.62} /></div></div>
+      <div className="hint">A wrong password, PIN or code brings him out of his picture, and he gets more serious each time: he peeks, comes with a torch, stands there with his arms crossed, leans in close when one try is left, and at the fifth the page is an interrogation room. Five wrong PINs lead to the full password there; too many wrong passwords shut the door until the time is up. If it was you and you get in after all, he salutes you here. He never says which part was wrong. He&apos;s there for fun: the limits themselves are what stop guessing.</div>
+      <div className="lgg-demo" aria-hidden="true"><div><span /><LoginGuard m={m} lines={g} key={at > 4 ? at : 0} level={level} turn={turn} left={at === 6 ? 14 : 0} still={0.6} /></div></div>
       <div className="btns">{SHOW.map(([k, label]) => <button key={k} type="button" className={`b-out b-sm${k === at ? " sfs-on" : ""}`} onClick={() => show(k)}><i className="ti ti-player-play" />{label}</button>)}</div>
-      <div className="f2">{line("first", "First wrong try")}{line("caught", "Next wrong tries")}</div>
-      <div className="f2">{line("locked", "Locked out ({min} becomes “14 minutes”)")}{line("hi", "When you get in after a mistake")}</div>
+      <div className="f2">{line("first", "1st wrong try")}{line("caught", "2nd wrong try")}</div>
+      <div className="f2">{line("stern", "3rd wrong try")}{line("last", "When one try is left")}</div>
+      <div className="f2">{line("sit", "In the interrogation room")}{line("locked", "Locked out ({min} becomes “14 minutes”)")}</div>
+      {line("hi", "When you get in after a mistake")}
       <div className="hint">Put | between lines to let him take turns with them. An emptied box goes back to his usual words.</div>
       {hi > 0 && <HelloPop key={hi} m={m} line={g.hi} onDone={() => setHi(0)} />}
     </Card>

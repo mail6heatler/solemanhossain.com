@@ -8,6 +8,9 @@ import type { MascotSettings } from "@/lib/mascot";
 import type { OpsSettings } from "@/lib/ops";
 import { canScan, scan } from "./finger";
 import { MISS } from "./GuardHello";
+import LoginFace from "./LoginFace";
+import type { GuardLevel } from "./loginArt";
+import PinBoxes from "./PinBoxes";
 import PasswordInput from "./PasswordInput";
 import { clockIn, dayIn } from "@/lib/visits";
 
@@ -21,16 +24,22 @@ import { clockIn, dayIn } from "@/lib/visits";
  * "username" or "password" (names browsers look for).
  *
  * Where a finger or face is set up on it (finger.ts, lib/fingerprint.ts) that button asks the device for it instead, with the PIN and the password one
- * press away. And Mini Shourobh stands guard after a wrong try (LoginGuard.tsx, downloaded only then).
+ * press away. The PIN is four boxes (PinBoxes.tsx) and signs in by itself with the fourth digit.
+ *
+ * Mini Shourobh lives in the tile (LoginFace.tsx). A wrong try brings him out of it to stand guard (LoginGuard.tsx, downloaded only then), more serious
+ * each time: `level` below.
  */
 const LoginGuard = dynamic(() => import("./LoginGuard"));
 const hiBy = (h: number) => (h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Good night");
+const note = (n: number) => { try { sessionStorage.setItem(MISS, String(n)); } catch { /* he starts again next time */ } };
 const live = (tz: string) => { const d = new Date(); return `${hiBy(Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: tz }).format(d)))} · ${dayIn(d.toISOString(), tz)}, ${clockIn(d.toISOString(), tz)}`; };
 
-export default function LoginBox({ nick, initial, tz, device, gone, here, canRemember, guard, wait }: {
+export default function LoginBox({ nick, initial, face, tz, device, gone, here, canRemember, guard, wait }: {
   nick: string; initial: string; tz: string; device: { name: string; main: boolean } | null; gone: boolean; canRemember: boolean;
-  /** this browser is remembered: does its PIN work, is a finger or face set up, is neither possible, and the username, for when the password is used after all */
-  here: { pin: boolean; finger: boolean; closed: boolean; username: string } | null;
+  /** his picture for the tile, or the first letter without it */
+  face: { art: string; vars: React.CSSProperties } | null;
+  /** this browser is remembered: does its PIN work (and may it be one from when they could be longer), is a finger or face set up, is neither possible, and the username, for when the password is used after all */
+  here: { pin: boolean; longer: boolean; finger: boolean; closed: boolean; username: string } | null;
   /** Mini Shourobh on guard, when he's switched on */
   guard: { m: MascotSettings; lines: OpsSettings["guard"] } | null;
   /** minutes this place is still locked out for */
@@ -70,7 +79,8 @@ export default function LoginBox({ nick, initial, tz, device, gone, here, canRem
   // the username used to be kept here; a browser is remembered by its key now
   useEffect(() => { try { localStorage.removeItem("lc_admin_user"); } catch { /* nothing was kept */ } }, []);
   // ready to type, or to press Enter on
-  useEffect(() => { if (step === "pw" && first.current?.value) pw.current?.focus(); else (first.current ?? go.current)?.focus(); }, [step, finger]);
+  useEffect(() => { if (step === "pw" && first.current?.value) pw.current?.focus(); else (first.current ?? go.current)?.focus(); }, [step, finger, state]);
+  const form = useRef<HTMLFormElement>(null), again = useRef<HTMLInputElement>(null), send = () => form.current?.requestSubmit();
 
   // the live line: the owner's own clock, kept right without touching the page every second
   useEffect(() => {
@@ -89,21 +99,28 @@ export default function LoginBox({ nick, initial, tz, device, gone, here, canRem
     setLeft(lock);
     if (!lock) return;
     const end = (state ? Date.now() : born.current) + lock * 60_000;
-    const t = setInterval(() => { const n = Math.max(0, Math.ceil((end - Date.now()) / 60_000)); setLeft(n); if (!n) { setMiss(0); clearInterval(t); } }, 5000);
+    const t = setInterval(() => { const n = Math.max(0, Math.ceil((end - Date.now()) / 60_000)); setLeft(n); if (!n) { setMiss(0); setRoom(false); note(0); clearInterval(t); } }, 5000);
     return () => clearInterval(t);
   }, [lock, state]);
 
   // Mini Shourobh: the wrong tries of this visit, also after a reload, until the dashboard greets whoever got in (GuardHello.tsx)
-  const [miss, setMiss] = useState(0), seen = useRef(state);
+  const [miss, setMiss] = useState(0), [room, setRoom] = useState(false), [no, setNo] = useState(0), seen = useRef(state);
+  const tried = () => { try { return Number(sessionStorage.getItem(MISS)) || 0; } catch { return 0; } };
+  // the room is still there after a reload, for as long as its reason is
+  useEffect(() => { if (guard && (wait || here?.closed) && tried() > 4) { setMiss(tried()); setRoom(true); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (seen.current === state) return;
     seen.current = state;
-    if (!guard || !(state?.miss || state?.wait)) { setMiss(0); return; }
-    let n = 1;
-    try { n = (Number(sessionStorage.getItem(MISS)) || 0) + 1; sessionStorage.setItem(MISS, String(n)); } catch { /* he starts again */ }
+    if (state?.miss) setNo((x) => x + 1);
+    if (!guard || !(state?.miss || state?.wait)) { setMiss(0); setRoom(false); return; }
+    const shut = !!(state.room || state.wait), n = Math.max(tried() + 1, shut ? 5 : 1);
+    note(n);
     setMiss(n);
+    // the room: the PIN has just shut or the place is locked out, or it's the fifth wrong password; nobody gets out of it by one more mistake
+    if (shut || (n > 4 && state.tries !== 1 && state.at !== "browser")) setRoom(true);
   }, [state, guard]);
-  const level = left ? 3 : miss > 1 ? 2 : miss ? 1 : 0;
+  // what he says stays true: "one left" is the server's count, where it has one (a refused finger has no limit, so he never says it then)
+  const level = left || room ? 5 : !miss ? 0 : state?.tries === 1 ? 4 : Math.min(miss, state?.tries || state?.at === "browser" ? 3 : 4);
 
   useEffect(() => {
     if (!state?.error || !box.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -115,18 +132,21 @@ export default function LoginBox({ nick, initial, tz, device, gone, here, canRem
     return () => clearTimeout(t);
   }, [state]);
 
-  const head = `${nick} admin`;
+  // said again after two PINs that don't match
+  const old = useRef(false);
+  if (state?.step === "pin" && state.oldPin !== undefined) old.current = state.oldPin;
+  const oldPin = old.current, head = `${nick} admin`;
   return (
     <div className="lgn-box" ref={box}>
-      {guard && level > 0 && <LoginGuard m={guard.m} lines={guard.lines} level={level as 1 | 2 | 3} turn={Math.max(1, miss)} left={left} />}
-      <div className="lgn-key" aria-hidden>{initial}</div>
+      {guard && level > 0 && <LoginGuard m={guard.m} lines={guard.lines} level={level as GuardLevel} turn={Math.max(1, miss)} left={left} />}
+      {face ? <LoginFace art={face.art} vars={face.vars} wait={pending} out={!!guard && level > 0} no={guard ? 0 : no} /> : <div className="lgn-key" aria-hidden>{initial}</div>}
       <h1>{Array.from(head).map((c, i) => <span key={i} style={{ "--i": i } as React.CSSProperties}>{c}</span>)}</h1>
       <p className="lgn-live"><i aria-hidden /><b suppressHydrationWarning>{now}</b></p>
 
       {gone && <div className="lgn-said" role="status"><i className="ti ti-shield-lock" aria-hidden /><span>You were signed out: the dashboard was closed here, or this browser was signed out from Settings. Sign in and carry on.</span></div>}
       {device && (step === "pw" || step === "browser") && <div className="lgn-hi"><i className={`ti ti-${device.main ? "star-filled" : "device-laptop"}`} aria-hidden /><span>Welcome back on <b>{device.name}</b>{device.main ? " · your default device" : ""}</span></div>}
 
-      <form action={action} className={`lgn-f${state || byPw ? " lgn-next" : ""}`} key={step} autoComplete="off">
+      <form action={action} className={`lgn-f${state || byPw ? " lgn-next" : ""}`} key={step} ref={form} autoComplete="off">
         <input type="hidden" name="how" value={step} />
         {state?.ticket && <input type="hidden" name="ticket" value={state.ticket} />}
 
@@ -137,8 +157,9 @@ export default function LoginBox({ nick, initial, tz, device, gone, here, canRem
             {pinWorks && <button type="button" className="lgn-alt" onClick={() => { setSaid(""); setByPin(true); }}>use my PIN instead</button>}
           </> : <>
           {pinWorks && <>
-            <label htmlFor="n">your PIN</label>
-            <div className="lgn-iw"><i className="ti ti-lock" aria-hidden /><PasswordInput ref={first} id="n" name="pin" inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6} required placeholder="4 to 6 digits" title="4 to 6 digits" className="lgn-pin" wrap="pw-in" /></div>
+            <label htmlFor="n" className="lgn-mid">your PIN</label>
+            <PinBoxes ref={first} id="n" name="pin" reset={state} bad={!!state?.miss} busy={pending} onFull={send} />
+            {here?.longer && <p className="lgn-note lgn-old">PINs have 4 digits now. Was yours longer? Use your password once and choose a new one.</p>}
           </>}
           {err && <p className="lgn-err" role="alert">{err}</p>}
           <button className="lgn-go" ref={go} disabled={pending}><i className="ti ti-login-2" aria-hidden />{pending ? "opening…" : `continue as ${nick}`}</button>
@@ -172,11 +193,11 @@ export default function LoginBox({ nick, initial, tz, device, gone, here, canRem
         </>}
 
         {step === "pin" && <>
-          <p className="lgn-note">One more thing: choose a PIN. Your remembered browsers ask for it instead of the password, so nobody else at this one gets in.</p>
-          <label htmlFor="n1">new PIN, 4 to 6 digits</label>
-          <div className="lgn-iw"><i className="ti ti-lock" aria-hidden /><PasswordInput ref={first} id="n1" name="pin" inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6} required title="4 to 6 digits" className="lgn-pin" wrap="pw-in" /></div>
-          <label htmlFor="n2">the same PIN again</label>
-          <div className="lgn-iw"><i className="ti ti-lock" aria-hidden /><PasswordInput id="n2" name="pin2" inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6} required title="4 to 6 digits" className="lgn-pin" wrap="pw-in" /></div>
+          <p className="lgn-note">{oldPin ? "One more thing: PINs have 4 digits now, so choose yours again. It's for all your remembered browsers." : "One more thing: choose a PIN. Your remembered browsers ask for it instead of the password, so nobody else at this one gets in."}</p>
+          <label htmlFor="n1" className="lgn-mid">new PIN, 4 digits</label>
+          <PinBoxes ref={first} id="n1" name="pin" reset={state} bad={!!state?.error} busy={pending} onFull={() => again.current?.focus()} />
+          <label htmlFor="n2" className="lgn-mid">the same PIN again</label>
+          <PinBoxes ref={again} id="n2" name="pin2" reset={state} bad={!!state?.error} busy={pending} onFull={send} />
           {err && <p className="lgn-err" role="alert">{err}</p>}
           <button className="lgn-go" disabled={pending}><i className="ti ti-login-2" aria-hidden />{pending ? "saving…" : "save and go in"}</button>
           <button className="lgn-alt" name="skip" value="1" formNoValidate disabled={pending}>don&apos;t remember this browser</button>

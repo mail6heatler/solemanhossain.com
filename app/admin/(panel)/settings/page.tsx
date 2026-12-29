@@ -6,10 +6,11 @@ import { query, queryOne } from "@/lib/db";
 import { logout, logoutEverywhere } from "@/app/actions";
 import { PasswordForm } from "@/components/admin/Forms";
 import { ConfirmSubmit } from "@/components/admin/Widgets";
-import { currentSid, hasPin, lockWindowMs, requireAdmin, thisDevice } from "@/lib/auth";
+import { currentSid, hasPin, lockWindowMs, pinFits, requireAdmin, thisDevice } from "@/lib/auth";
 import { OpsProvider } from "@/components/admin/settings/kit";
 import { BackupsTab, GeneralTab, SecurityTab, StatusTab, VisitorsTab } from "@/components/admin/settings/tabs";
 import { ToolsTab } from "@/components/admin/settings/tools";
+import { faceArt } from "@/components/admin/loginArt";
 import { getSecret, KEPT, listBackups, listBin, listHistory, listLogins } from "@/lib/opsServer";
 
 type Tab = "general" | "backups" | "security" | "status" | "visitors" | "tools";
@@ -62,18 +63,19 @@ async function Security({ twoStep, mascot }: { twoStep: boolean; mascot: SiteSet
   // with the lock on, a session whose dashboard has been shut longer than the window is over, even before a ping closes its row (lib/auth.ts)
   const win = await lockWindowMs();
   const live = win ? ` AND last_seen > NOW() - INTERVAL '${Math.round(win / 1000)} seconds' AND (bye_at IS NULL OR bye_at > NOW() - INTERVAL '35 seconds')` : "";
-  const [logins, sessions, known, sid, here, pin, backup] = await Promise.all([
+  const [logins, sessions, known, sid, here, pin, fits, backup] = await Promise.all([
     listLogins(),
     query(`SELECT sid, device, ip_hint, created_at, last_seen FROM sessions WHERE NOT revoked${live} ORDER BY last_seen DESC LIMIT 30`),
     query(`SELECT did, name, guess, ip_hint, main, signins, last_at, (${KEPT}) AS kept, fp_id <> '' AS finger FROM devices ORDER BY main DESC, last_at DESC LIMIT 40`),
     currentSid(),
     thisDevice(),
     hasPin(),
+    pinFits(),
     queryOne("SELECT created_at FROM backups ORDER BY id DESC LIMIT 1"),
   ]);
   const mine = known.filter((r) => r.kept);
   return (
-    <SecurityTab twoStep={twoStep} logins={logins} current={sid} hereDevice={here} hasPin={pin} mascot={mascot}
+    <SecurityTab twoStep={twoStep} logins={logins} current={sid} hereDevice={here} hasPin={pin} pinFits={fits} mascot={mascot} face={faceArt(mascot)}
       safety={{ pinSet: pin, kept: mine.length, fingers: mine.filter((r) => r.finger).length, backup: backup ? new Date(backup.created_at).toISOString() : null }}
       known={known.map((r) => ({ did: String(r.did), name: String(r.name), guess: String(r.guess), ip: String(r.ip_hint), main: !!r.main, kept: !!r.kept, finger: !!r.finger, signins: Number(r.signins), last: new Date(r.last_at).toISOString() }))}
       devices={sessions.map((r) => ({ sid: String(r.sid), device: String(r.device), ip: String(r.ip_hint), created: new Date(r.created_at).toISOString(), seen: new Date(r.last_seen).toISOString() }))}>

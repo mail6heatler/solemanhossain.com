@@ -1,0 +1,17 @@
+/* The PIN's boxes, one per digit (components/admin/PinBoxes.tsx, 2026-12-29): the sign-in page and Settings. The real text box lies over them, see-through */
+.pnb { --pb-line: var(--line, rgba(255, 255, 255, .14)); --pb-bg: rgba(0, 0, 0, .28); --pb-ink: var(--ink, #f3f6f4); --pb-on: #7ee8a2; position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 62px)); justify-content: center; gap: 12px; margin-bottom: 15px; }
+.adm .pnb { --pb-line: var(--input-border); --pb-bg: var(--input-bg); --pb-ink: var(--text-strong); --pb-on: var(--mint); grid-template-columns: repeat(4, 44px); justify-content: start; gap: 8px; margin: 0; }
+.pnb i { position: relative; display: grid; place-items: center; height: 60px; border: 1.5px solid var(--pb-line); border-radius: 15px; background: var(--pb-bg); color: var(--pb-ink); font: 700 24px/1 "Space Grotesk", sans-serif; font-style: normal; transition: border-color .16s, background .16s; }
+.adm .pnb i { height: 46px; border-radius: 11px; font-size: 19px; }
+.pnb i::before { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--pb-ink); scale: 0; transition: scale .2s cubic-bezier(.34, 1.7, .5, 1); }
+.pnb i.dot { border-color: color-mix(in srgb, var(--pb-on) 55%, transparent); } .pnb i.dot::before { scale: 1; }
+.pnb i.digit { border-color: var(--pb-on); animation: pnb-in .22s cubic-bezier(.34, 1.6, .5, 1); }
+@keyframes pnb-in { from { transform: scale(.86); } }
+.pnb.on i.next { border-color: var(--pb-on); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pb-on) 20%, transparent); }
+.pnb.on i.next::after { content: ""; position: absolute; width: 2px; height: 24px; border-radius: 2px; background: var(--pb-on); animation: pnb-caret 1.1s steps(1) infinite; }
+@keyframes pnb-caret { 50% { opacity: 0; } }
+.pnb.bad i { border-color: rgba(255, 122, 122, .75); }
+.pnb.busy i { opacity: .6; }
+.lgn .pnb input, .pnb input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: text; } /* 16px, or an iPhone zooms in */
+@media (max-width: 380px) { .lgn .pnb { gap: 9px; } .lgn .pnb i { height: 54px; } }
+@media (prefers-reduced-motion: reduce) { .pnb i, .pnb i::before { transition: none; } .pnb i.digit, .pnb.on i.next::after { animation: none; } }

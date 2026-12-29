@@ -75,6 +75,12 @@ The owner asked: make this PC the default device for the dashboard, sign out by 
   - **Checked** on a private copy, 33 of 33: the three turns at 1366 × 641, 390 × 700 and more, the salute, setting up and signing in with Chrome's stand-in for a finger, with two-step too; and refused: the same answer sent twice, from another browser, someone else's key. Five wrong PINs leave the finger working, five wrong passwords lock. **Not tried: a real finger or face** (this PC has no reader or camera), Safari, Firefox.
   - Fixed on the way: the sign-in page could slide sideways when the browser scrolled its hidden overflow; "signed out" there is now also true for a browser signed out from Settings.
   - Undo: git tag `before-login-guard`.
+- **The guard, the PIN and the welcome again (2026-12-29, live).** The owner: his hands and torch looked wrong, he should be "more serious and intimidate" up to five tries, then "a interogation room vibe"; the PIN always 4 digits in boxes like a one-time code; "Welcome, boss" flickered; his face instead of the letter. They said "go, build all five with the dots". How each works: "Settings" in `CLAUDE.md`.
+  - **Built:** real arms and a fist round the torch; five scenes, each with its line and a preview in Login & security; four PIN boxes that sign in by themselves; a salute without the white flash that waits for the dashboard; his face in the tile, with its own switch.
+  - **A PIN longer than 4 digits** has to be chosen again: sign in once with the password and the page asks. A 4-digit PIN goes on working.
+  - **Checked** on a private copy: 42 of 42 and, with an older PIN in the database, 10 of 10; every scene from 360 × 560 to 1920 × 950; every scene and the salute at about 60 frames a second; nothing moves with reduced motion. **Not tried:** a real phone, a real finger or face, Safari, Firefox.
+  - Fixed on the way: with reduced motion the sign-in page's background lights still drifted.
+  - Undo: git tag `before-login-guard-2`.
 - **Log out in the top bar (2026-12-29, live),** beside View site on every dashboard page (its icon only on phones). It asks first only when something on the page isn't saved. A remembered browser stays remembered. Undo: revert this commit.
 
 ## You in the visitor log, shaded (2026-12-28, live)

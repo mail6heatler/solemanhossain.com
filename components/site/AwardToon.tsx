@@ -17,9 +17,10 @@ const VB = "22 16 196 170";
 const SVG = (cls: string, inner: string) => `<svg class="mz-svg ${cls}" viewBox="${VB}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${inner}</svg>`;
 const INK = "#24160f";
 
-const NECK = `<path class="zo zsk" d="M107,134 H133 V158 Q120,164 107,158 Z"/><path class="zsd" d="M107,144 Q120,154 133,144 V150 Q120,160 107,150 Z"/>`;
+/** his neck; his face on the sign-in page has it too (components/admin/loginArt.ts) */
+export const NECK = `<path class="zo zsk" d="M107,134 H133 V158 Q120,164 107,158 Z"/><path class="zsd" d="M107,144 Q120,154 133,144 V150 Q120,160 107,150 Z"/>`;
 
-/** his blazer, shirt and tie; the guard at the sign-in page wears it too (components/admin/LoginGuard.tsx) */
+/** his blazer, shirt and tie; the guard at the sign-in page wears it too (components/admin/loginArt.ts) */
 export const OFFICE = `${NECK}
 <path class="zo" fill="#fbfbf8" d="M101,151 Q120,160 139,151 L152,200 H88 Z"/>
 <path class="zo" fill="#b8323a" stroke-width="1.8" d="M116,165 H124 L130,200 H110 Z"/>
