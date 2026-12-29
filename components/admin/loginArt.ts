@@ -88,10 +88,11 @@ const UPPER = `<path d="M190,184 Q206,196 199,214" fill="none" stroke="var(--mz-
 const TORCH_UPPER = `${sleeve("M58,178 C40,182 28,188 25,197", 27)}${SEAM([58, 178])}`;
 /** his arms on the table: from each shoulder down behind the desk's edge, where the forearms lying on it take over (deskArt) */
 const DESK_UPPER = `${sleeve("M48,180 C36,190 31,200 30,212", 27)}${sleeve("M192,180 C204,190 209,200 210,212", 27)}${SEAM([48, 180], [192, 180])}`;
-/** leaning in: his forearms come out from behind his chin and lie on the card's edge, each ending in the hand that grips it (LEAN_HANDS). Elbows out
- * to the sides were tried first and read as two loose wings beside his head (the owner, 2026-12-29). */
-export const LEAN_HANDS: [number, number] = [36, 204]; // where the two hands sit (app/loginGuard.css puts them exactly at these wrists)
-const LEAN = `${forearm([100, 150], [36, 178], 16, 12)}${forearm([140, 150], [204, 178], 16, 12)}`; // the elbows are behind his head, which is drawn over them
+/** leaning in: his forearms come out from behind his chin and run on down past the card's edge, which cuts them off, so his hands rest on it out of
+ * sight. Elbows out to the sides read as two loose wings beside his head, and separate hands laid on the edge, dropping in after him, read as odd
+ * (the owner, 2026-12-29, both times): nothing of this arm is drawn on its own. Beside the card he's drawn whole and fades out below, with no card
+ * edge to cut them, so there they're left out: lying over his own blazer they were two lines across his chest. */
+const LEAN = `${forearm([100, 150], [40, 242], 16, 12)}${forearm([140, 150], [200, 242], 16, 12)}`; // the elbows are behind his head, which is drawn over them
 
 export type GuardLevel = 1 | 2 | 3 | 4 | 5;
 /** the guard himself for each wrong try: body and head as separate layers, so his head can turn on its own */
@@ -99,7 +100,7 @@ export function guardArt(m: MascotSettings, level: GuardLevel, side: boolean) {
   const h = headParts(level === 4 ? { ...m, hat: "none", glasses: "shades" } : level > 2 ? { ...m, hat: "none" } : m, `lgg${level}${side ? "s" : ""}`);
   const kit = level === 3 || level === 5 ? BADGE : ""; // leaning in, his badge and his earpiece wire would poke out from behind his beard
   return {
-    body: layer(`${OFFICE}${CHEST}${kit}${level === 3 ? CROSSED : level === 4 ? LEAN : level === 5 ? DESK_UPPER : level === 2 ? (side ? UPPER : TORCH_UPPER) : ""}`),
+    body: layer(`${OFFICE}${CHEST}${kit}${level === 3 ? CROSSED : level === 4 ? (side ? "" : LEAN) : level === 5 ? DESK_UPPER : level === 2 ? (side ? UPPER : TORCH_UPPER) : ""}`),
     head: layer(`<defs>${h.defs}</defs>${FACE[level](h.shapes)}${level === 3 || level === 5 ? wire("L97,160") : ""}`),
   };
 }

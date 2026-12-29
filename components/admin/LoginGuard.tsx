@@ -16,6 +16,10 @@ import { CAMERA, deskArt, GRIP, guardArt, LAMP, layer, LENS, TABLE, torchArt, TO
  *
  * His drawings are loginArt.ts. He's above the card where there's room, beside it (`by`) on a wide but short screen, and in the room beside it
  * wherever there's width; on a small phone the card moves down for him (`--lgg-room`). The room itself goes behind the card, in the page's stage.
+ *
+ * **He arrives once per scene** (2026-12-29, the owner: in the interrogation room he popped away and came back on every wrong try). The drawing is
+ * built again only when the scene changes (`level`, or which side he's on), never on another try at the same one; then he answers where he stands
+ * instead: `lgg-again` on the stage for a second shakes his head and jolts the lamp, and his bubble pops with the new line.
  */
 export type { GuardLevel } from "./loginArt";
 type Lines = Pick<OpsSettings["guard"], "first" | "caught" | "stern" | "last" | "sit" | "locked">;
@@ -42,7 +46,7 @@ export default function LoginGuard({ m, lines, level, turn: nth, left = 0, still
     if (!box || !st) return;
     setStage(st);
     st.dataset.lgg = String(level);
-    const done = () => { st.style.removeProperty("--lgg-room"); delete st.dataset.lgg; };
+    const done = () => { st.style.removeProperty("--lgg-room"); st.classList.remove("lgg-again"); delete st.dataset.lgg; };
     if (still) { setFit({ by: false, s: still, top: box.offsetTop, wide: false }); return done; }
     const look = () => {
       st.style.removeProperty("--lgg-room");
@@ -59,6 +63,19 @@ export default function LoginGuard({ m, lines, level, turn: nth, left = 0, still
     return () => { ro.disconnect(); window.removeEventListener("resize", look); done(); };
   }, [level, still]);
 
+  // another wrong try at the same scene: he stays where he is and answers (app/loginGuard.css, .lgg-again)
+  const was = useRef({ nth, level });
+  useEffect(() => {
+    const p = was.current;
+    was.current = { nth, level };
+    if (!stage || p.level !== level || p.nth === nth) return;
+    stage.classList.remove("lgg-again");
+    void stage.offsetWidth; // so it plays again when it's already on
+    stage.classList.add("lgg-again");
+    const t = setTimeout(() => stage.classList.remove("lgg-again"), 1000);
+    return () => { clearTimeout(t); stage.classList.remove("lgg-again"); };
+  }, [nth, level, stage]);
+
   const by = !!fit?.by;
   const art = useMemo(() => guardArt(m, level, by), [m, level, by]);
   const arm = by ? TORCH_BESIDE : TORCH_ABOVE, torch = useMemo(() => (level === 2 ? torchArt(arm) : null), [level, arm]);
@@ -73,7 +90,7 @@ export default function LoginGuard({ m, lines, level, turn: nth, left = 0, still
   const u = fit ? fit.s * (by && level === 4 ? 1.25 : ZOOM[level]) : 0;
   return (
     <div ref={ref} className={`lgg lgg-l${level}${by ? " lgg-by" : ""}`} style={fit ? ({ ...toonVars(m), "--u": `${u.toFixed(3)}px`, "--cut": by && level !== 5 ? 250 : CUT[level] === TABLE ? 200 : CUT[level], "--edge": CUT[level] } as React.CSSProperties) : undefined} aria-hidden="true">
-      {fit && <div className="lgg-all" key={`${level}-${nth}-${by}`}>
+      {fit && <div className="lgg-all" key={`${level}-${by}`}>
         <div className="lgg-fig">
           <div className="lgg-cut"><div className="lgg-him">
             <L c="lgg-body" svg={art.body} />{level !== 4 && <L c="lgg-head" about={[120, 152]} svg={art.head} />}
@@ -82,16 +99,16 @@ export default function LoginGuard({ m, lines, level, turn: nth, left = 0, still
           {torch && <Y c="lgg-fore" about={arm.e}><Y c="lgg-wrist" about={arm.w}><L c="lgg-beam" svg={beam} /></Y></Y>}
           {level === 5 && <><i className="lgg-table" /><L c="lgg-desk" svg={deskArt()} /></>}
         </div>
-        {/* a hand on the edge only where an arm reaches it: peeking (his arms are behind the card) and leaning in (LEAN's forearms end here) */}
-        {(level === 1 || level === 4) && <><i className="lgg-grip lgg-ga" dangerouslySetInnerHTML={{ __html: HAND }} /><i className="lgg-grip lgg-gb" dangerouslySetInnerHTML={{ __html: HAND }} /></>}
+        {/* a hand on the edge only where he peeks: his arms are behind the card there. Leaning in, his own forearms go down behind it instead */}
+        {level === 1 && <><i className="lgg-grip lgg-ga" dangerouslySetInnerHTML={{ __html: HAND }} /><i className="lgg-grip lgg-gb" dangerouslySetInnerHTML={{ __html: HAND }} /></>}
         {level === 4 && <div className="lgg-fig lgg-loom"><L c="lgg-head" about={[120, 152]} svg={art.head} /></div>}
-        <p className="lgg-say">{say}</p>
+        <p className="lgg-say" key={nth}>{say}</p>
       </div>}
       {fit && stage && level > 2 && createPortal(<Room level={level} left={left} top={fit.top} wide={fit.wide} by={by} small={still} />, stage)}
     </div>
   );
 }
-const HAND = `<svg class="mz-svg" viewBox="-24 -38 48 53" aria-hidden="true" focusable="false">${GRIP}</svg>`; // room for the sleeve that leans back toward his shoulder
+const HAND = `<svg class="mz-svg" viewBox="-24 -38 48 53" aria-hidden="true" focusable="false">${GRIP}</svg>`; // room above the hand for its shirt cuff
 
 /** what the page turns into behind the card: darker (3), a slow red light (4), the interrogation room (5) */
 function Room({ level, left, top, wide, by, small }: { level: GuardLevel; left: number; top: number; wide: boolean; by: boolean; small?: number }) {
