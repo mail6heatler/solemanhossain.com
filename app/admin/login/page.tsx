@@ -1,6 +1,5 @@
 import "../../login.css";
 import { redirect } from "next/navigation";
-import { preload } from "react-dom";
 import { isAdmin, knownDevice } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import LoginBox from "@/components/admin/LoginBox";
@@ -15,10 +14,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await isAdmin()) redirect("/admin");
   const [s, device, { gone }] = await Promise.all([getSettings(), knownDevice(), searchParams]);
   const nick = (s.nickname || s.fullName).split(" ")[0];
-  // the two fonts come with the page, or its words change shape as they arrive
-  for (const f of ["space-grotesk-latin-1", "syne-latin-1"]) preload(`/fonts/${f}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "" });
   return (
     <main className="lgn">
+      {/* the two fonts come with the page, or its words change shape as they arrive. Real links, which React puts in <head>: its preload() only names them at the page's end */}
+      {["space-grotesk-latin-1", "syne-latin-1"].map((f) => <link key={f} rel="preload" href={`/fonts/${f}.woff2`} as="font" type="font/woff2" crossOrigin="" />)}
       {/* the dashboard's theme, ready for the moment signing in leads there: no page loads then, so its own script can't run */}
       <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
       <div className="lgn-sky" aria-hidden><i /><i /><i /></div>
