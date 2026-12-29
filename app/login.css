@@ -33,9 +33,9 @@
 .lgn-live, .lgn-hi, .lgn-said { animation: lgn-up .4s .42s cubic-bezier(.2, .8, .3, 1) backwards; }
 .lgn-f > * { animation: lgn-up .4s calc(var(--from, .48s) + var(--i, 0) * .05s) cubic-bezier(.2, .8, .3, 1) backwards; }
 .lgn-f > :nth-child(2) { --i: 1; } .lgn-f > :nth-child(3) { --i: 2; } .lgn-f > :nth-child(4) { --i: 3; } .lgn-f > :nth-child(5) { --i: 4; }
-.lgn-f > .lgn-go { --i: 5; } .lgn-f > .lgn-forgot { --i: 6; }
+.lgn-f > .lgn-go { --i: 5; } .lgn-f > :is(.lgn-forgot, .lgn-alt) { --i: 6; }
 .lgn-f > .lgn-err { animation-delay: 0s; }
-.lgn-code { --from: .05s; } /* the code step comes into a card that's already there */
+.lgn-next { --from: .05s; } /* a later step comes into a card that's already there */
 @keyframes lgn-rise { from { opacity: 0; transform: translateY(26px) scale(.97); } }
 @keyframes lgn-pop { from { opacity: 0; transform: scale(.4) rotate(-14deg); } }
 @keyframes lgn-up { from { opacity: 0; transform: translateY(13px); } }
@@ -80,7 +80,7 @@
 .lgn .pw-in button { position: absolute; right: 6px; top: 50%; translate: 0 -50%; border: 0; background: none; color: var(--faint); cursor: pointer; }
 .lgn .pw-in button:hover { color: var(--soft); }
 
-/* remember my details: the browser's own vault keeps the password, this keeps the name */
+/* Remember this browser: it gets a key of its own (lib/auth.ts), never the password */
 .lgn-f label.lgn-tick { display: flex; align-items: flex-start; gap: 9px; margin: 2px 0 14px; font-size: 12px; line-height: 1.45; color: var(--soft); cursor: pointer; }
 .lgn-tick input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
 .lgn-tick s { flex: none; width: 18px; height: 18px; margin-top: 1px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: rgba(0, 0, 0, .3); transition: background .18s, border-color .18s; }
@@ -98,6 +98,12 @@
 .lgn-go::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent); transform: translateX(-100%); }
 .lgn-go[disabled]::after { animation: lgn-sweep 1.1s linear infinite; }
 @keyframes lgn-sweep { to { transform: translateX(100%); } }
+/* the quiet second way out of a step, and the few words that open one */
+.lgn-alt { display: block; margin: 12px auto 0; padding: 4px 8px; border: 0; background: none; color: var(--mint); font: 500 11.5px "Space Grotesk", sans-serif; cursor: pointer; }
+.lgn-alt:hover { text-decoration: underline; }
+.lgn-note { margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; color: var(--soft); text-align: center; }
+.lgn .lgn-pin { font-size: 18px; letter-spacing: .3em; }
+.lgn .lgn-pin::placeholder { font-size: 13px; letter-spacing: normal; }
 .lgn-err { margin: 0 0 10px; padding: 9px 12px; border-radius: 11px; background: rgba(255, 122, 122, .14); color: #ffb9ae; font-size: 12.5px; }
 .lgn-forgot { margin: 12px 0 0; text-align: center; }
 .lgn-forgot summary { display: inline; list-style: none; font-size: 11.5px; color: var(--mint); cursor: pointer; }

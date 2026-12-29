@@ -651,6 +651,7 @@ details.c[open] > summary .ti-chevron-down { transform: rotate(180deg); }
 
 /* a password box's show/hide eye (components/admin/PasswordInput.tsx) */
 .pw-wrap, .pw-in { position: relative; display: block; }
+.pw-mask { -webkit-text-security: disc; } /* the letters as dots in a plain text box, so browsers don't offer to save it (PasswordInput.tsx) */
 .pw-wrap > input { width: 100%; padding-right: 40px; }
 .pw-eye { position: absolute; right: 4px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; opacity: .65; cursor: pointer; }
 .pw-eye:hover, .pw-eye:focus-visible { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }

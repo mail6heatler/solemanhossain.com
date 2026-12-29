@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { OPS_LIMITS } from "@/lib/ops";
 import {
   backupNow, binDelete, binEmpty, binRestore, blockChat, defaultDevice, deleteBackup, forgetDevice, historyGoBack, nameDevice, pictureList, restoreBackup,
-  saveSiteText, saveSpamWords, saveTimezone, saveUsername, setPrivatePassword, signOutDevice, telegramFindChat, telegramForget, telegramTest, telegramToken,
+  saveSiteText, saveSpamWords, saveTimezone, saveUsername, setPin, setPrivatePassword, signOutDevice, stopRemembering, stopRememberingAll, telegramFindChat, telegramForget, telegramTest, telegramToken,
   twoStepConfirm, twoStepNewCodes, twoStepOff, twoStepStart, unblock,
 } from "@/app/opsActions";
 import { CopyButton, UploadField } from "../Widgets";
@@ -216,33 +216,60 @@ function MyDevices({ known, here }: { known: Known[]; here: string }) {
   const nameOf = (d: Known) => names[d.did] ?? d.name;
   return (
     <Card title="Your devices" icon="device-desktop" state={<span className="ops-count">{known.length}</span>}>
-      <div className="hint">The browsers you sign in from. Your <b>default device</b> is greeted by name on the sign-in page, with your username already in, so getting back in is one tap. A browser is remembered from its first sign-in; Chrome and Edge on the same computer are two browsers, and clearing a browser&apos;s data makes it new again.</div>
+      <div className="hint">The browsers you sign in from. Your <b>default device</b> is greeted by name on the sign-in page. One marked <b>Remembered</b> opens the dashboard without your password; <b>Stop remembering</b> ends that from here, wherever that browser is, and signs it out. Chrome and Edge on the same computer are two browsers, and clearing a browser&apos;s data makes it new again.</div>
       <a.Msg />
       <ul className="ops-list">{known.map((d) => (
         <li key={d.did}>
           <i className={`ti ti-${/Android|iPhone|iPad/.test(d.guess) ? "device-mobile" : "device-laptop"} ops-li`} aria-hidden />
           <div className="grow">
-            <b>{d.name || d.guess || "A browser"}{d.main && <span className="ops-tag">Default</span>}{d.did === here && <span className="ops-tag">This one</span>}</b>
+            <b>{d.name || d.guess || "A browser"}{d.main && <span className="ops-tag">Default</span>}{d.did === here && <span className="ops-tag">This one</span>}{d.kept && <span className="ops-tag">Remembered</span>}</b>
             <small>{d.guess}{d.ip ? ` · ${d.ip}` : ""} · {d.signins} sign-in{d.signins === 1 ? "" : "s"} · last <When at={d.last} /></small>
             <div className="ops-row">
               <input className="inp" aria-label={`Name for ${d.guess}`} maxLength={40} placeholder={d.guess} value={nameOf(d)} onChange={(e) => setNames({ ...names, [d.did]: e.target.value })} />
               <button type="button" className="b-out b-sm" disabled={a.busy === d.did || nameOf(d) === d.name} onClick={() => void a.run(d.did, () => nameDevice(d.did, nameOf(d)))}><i className="ti ti-check" />Save name</button>
               {!d.main && <button type="button" className="b-mint b-sm" disabled={!!a.busy} onClick={() => void a.run(d.did, () => defaultDevice(d.did))}><i className="ti ti-star" />Make default</button>}
+              {d.kept && <Sure label="Stop remembering" yes="Yes, ask for my password" icon="lock" disabled={!!a.busy} onYes={() => void a.run(d.did, () => stopRemembering(d.did))} />}
               <Sure label="Forget" yes="Forget it" icon="trash" disabled={!!a.busy} onYes={() => void a.run(d.did, () => forgetDevice(d.did))} />
             </div>
           </div>
         </li>
       ))}</ul>
+      {known.some((d) => d.kept) && <div className="btns"><Sure label="Stop remembering all" yes="Yes, every browser needs my password" icon="lock" disabled={!!a.busy} onYes={() => void a.run("all", stopRememberingAll)} /></div>}
       {!known.length && <div className="hint">Your browsers appear here from their next sign-in.</div>}
     </Card>
   );
 }
 
-export type Known = { did: string; name: string; guess: string; ip: string; main: boolean; signins: number; last: string };
+export type Known = { did: string; name: string; guess: string; ip: string; main: boolean; signins: number; last: string; /** it holds a key: Remember this browser */ kept: boolean };
+
+/** Remember this browser and its PIN (2026-12-29, lib/auth.ts): one box each, as every feature has */
+function Remembered({ kept, hasPin }: { kept: number; hasPin: boolean }) {
+  const { ops, set } = useOps();
+  const a = useAct();
+  const [pin, setPinText] = useState(""), [pw, setPw] = useState("");
+  return (<>
+    <Card title="Remember this browser" icon="fingerprint" k="remember" flag={{ value: ops.remember.on, set: (v) => set("remember", { on: v }) }} state={<span className="ops-count">{kept} remembered</span>}>
+      <div className="hint">{ops.remember.on
+        ? <>The sign-in page has a <b>Remember this browser</b> tick. A browser you tick it on gets a secret key of its own and opens the dashboard with one button. Your password isn&apos;t saved, there or here, and the key doesn&apos;t follow your Gmail to other browsers. It lasts until you take it back under Your devices, change your password, clear that browser&apos;s data, or don&apos;t use it for 13 months.</>
+        : <>Off: every browser asks for your password, also the ones remembered before. They work again when you switch this back on.</>}</div>
+    </Card>
+    <Card title="PIN on remembered browsers" icon="lock" k="pin" flag={{ value: ops.pin.on, set: (v) => set("pin", { on: v }) }} state={<span className={`ops-count${hasPin ? " on" : ""}`}>{hasPin ? "PIN set" : "No PIN yet"}</span>}>
+      <div className="hint">{ops.pin.on
+        ? <>A remembered browser asks for this PIN, so someone else at that computer can&apos;t just press Continue. After 5 wrong tries it wants your full password.{!hasPin && " You choose it the first time you tick Remember this browser, or here."}</>
+        : <>Off: <b>anyone who can open a remembered browser can open your dashboard</b>, with one press.</>}</div>
+      <a.Msg />
+      <div className="ops-row">
+        <div className="fl"><label htmlFor="ops-pin">{hasPin ? "New PIN" : "Your PIN"}, 4 to 6 digits</label><PasswordInput id="ops-pin" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPinText(e.target.value.replace(/\D/g, ""))} /></div>
+        <div className="fl"><label htmlFor="ops-pinpw">Your password</label><PasswordInput id="ops-pinpw" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
+      </div>
+      <div className="btns"><button type="button" className="b-mint b-sm" disabled={pin.length < 4 || !pw || !!a.busy} onClick={async () => { if (await a.run("pin", () => setPin(pw, pin))) { setPinText(""); setPw(""); } }}><i className="ti ti-check" />{hasPin ? "Change PIN" : "Save PIN"}</button></div>
+    </Card>
+  </>);
+}
 
 // ================= Login & security =================
-export function SecurityTab({ twoStep, logins, devices, known, current, hereDevice, children }: {
-  twoStep: boolean; logins: { at: string; ok: boolean; ip: string; device: string; note: string }[];
+export function SecurityTab({ twoStep, logins, devices, known, current, hereDevice, hasPin, children }: {
+  twoStep: boolean; hasPin: boolean; logins: { at: string; ok: boolean; ip: string; device: string; note: string }[];
   devices: { sid: string; device: string; ip: string; created: string; seen: string }[]; known: Known[]; current: string; hereDevice: string; children: React.ReactNode;
 }) {
   const { ops, set } = useOps();
@@ -255,6 +282,7 @@ export function SecurityTab({ twoStep, logins, devices, known, current, hereDevi
         ? <>Closing the last dashboard tab signs that device out, and so does closing the browser, shutting the computer down or a flat battery &mdash; your default device included. Moving between dashboard pages and saving never sign you out. On a phone, leaving the dashboard for longer than this counts as closing it, so you sign in again when you come back.</>
         : <>Off: a sign-in lasts 30 days on each device, as it did before, until you log out.</>}</div>
     </Card>
+    <Remembered kept={known.filter((d) => d.kept).length} hasPin={hasPin} />
     <MyDevices known={known} here={hereDevice} />
     <TwoStep on={twoStep} />
     <Card title="Lock after wrong passwords" icon="lock" k="lockout" flag={{ value: ops.lockout.on, set: (v) => set("lockout", { on: v }) }}>
@@ -331,7 +359,7 @@ function TwoStep({ on }: { on: boolean }) {
       )}
       {on && !codes && (
         <div className="f">
-          <div className="fl"><label htmlFor="ops-2pw">{asking ? "Type your password to switch two-step login off" : "Your password, to change two-step login"}</label><PasswordInput id="ops-2pw" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} style={{ maxWidth: 280 }} /></div>
+          <div className="fl"><label htmlFor="ops-2pw">{asking ? "Type your password to switch two-step login off" : "Your password, to change two-step login"}</label><PasswordInput id="ops-2pw" value={pw} onChange={(e) => setPw(e.target.value)} style={{ maxWidth: 280 }} /></div>
           <div className="btns">
             <button type="button" className="b-out b-sm" disabled={!pw} onClick={fresh}><i className="ti ti-refresh" />New recovery codes</button>
             {asking
@@ -365,7 +393,7 @@ export function StatusTab({ useBlob, siteTitle, siteText, auto, links, host, has
     <Card title="Private mode" icon="lock-square" k="private" flag={{ value: ops.private.on, set: (v) => set("private", { on: v }) }} state={<span className={`ops-count${hasPrivatePw ? " on" : ""}`}>{hasPrivatePw ? "Password set" : "No password yet"}</span>}>
       <div className="hint">The site needs a password to view. For a site that isn&apos;t ready yet: it keeps visitors out, but it&apos;s a curtain, not a safe, so don&apos;t put secrets on it. Google is told to stay away while it&apos;s on. Maintenance mode wins if both are on.</div>
       <div className="fl"><label htmlFor="ops-ppw">The password visitors type (not your dashboard password)</label>
-        <div className="btns"><PasswordInput id="ops-ppw" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder={hasPrivatePw ? "Type a new one to change it" : "Choose a password"} style={{ maxWidth: 260 }} /><button type="button" className="b-mint b-sm" disabled={pw.length < 4 || !!pv.busy} onClick={async () => { if (await pv.run("pw", () => setPrivatePassword(pw))) setPw(""); }}>Save password</button></div></div>
+        <div className="btns"><PasswordInput id="ops-ppw" value={pw} onChange={(e) => setPw(e.target.value)} placeholder={hasPrivatePw ? "Type a new one to change it" : "Choose a password"} style={{ maxWidth: 260 }} /><button type="button" className="b-mint b-sm" disabled={pw.length < 4 || !!pv.busy} onClick={async () => { if (await pv.run("pw", () => setPrivatePassword(pw))) setPw(""); }}>Save password</button></div></div>
       <pv.Msg />
       <div className="f2"><Txt id="ops-pt" label="Headline" value={ops.private.title} max={80} onChange={(v) => set("private", { title: v }, true)} /><Txt id="ops-px" label="Words under it" value={ops.private.text} max={200} onChange={(v) => set("private", { text: v }, true)} /></div>
     </Card>

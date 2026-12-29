@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { query, queryOne } from "@/lib/db";
 import { getSettings } from "@/lib/data";
-import { checkCurrentPassword, currentSid, hashPassword, requireAdmin } from "@/lib/auth";
+import { checkCurrentPassword, currentSid, forgetAllBrowsers, hashPassword, pinTrouble, requireAdmin, savePin, thisDevice } from "@/lib/auth";
 import { cleanOps, type OpsSettings } from "@/lib/ops";
 import {
   allPictures, delSecret, getSecret, hashCodes, healthCheck, historyPush, makeBackup, newRecoveryCodes, newTotpSecret, readSnapshot,
@@ -81,8 +81,10 @@ export async function historyGoBack(id: number): Promise<R> {
 export async function signOutDevice(sid: string): Promise<R> {
   await requireAdmin();
   if (sid === (await currentSid())) return fail("That's this device. Use Log out instead.");
+  // and if it was a remembered browser it isn't any more, or it would be back with one press
+  await query("UPDATE devices SET key_hash='', key_at=NULL WHERE did=(SELECT did FROM sessions WHERE sid=$1) AND did <> $2", [String(sid), await thisDevice()]);
   await query("UPDATE sessions SET revoked=true WHERE sid=$1", [String(sid)]);
-  return { ok: true, note: "That device is signed out." };
+  return { ok: true, note: "That device is signed out, and needs your password next time." };
 }
 
 /* The owner's own browsers (2026-12-28, `devices` in lib/schema.ts, written at sign-in by `markDevice`). One is the default: the sign-in page
@@ -109,6 +111,31 @@ export async function forgetDevice(did: string): Promise<R> {
   await query("UPDATE sessions SET revoked=true WHERE did=$1", [did]);
   await query("DELETE FROM devices WHERE did=$1", [did]);
   return { ok: true, note: "Forgotten. It comes back as a new device the next time it signs in." };
+}
+
+/** Remember this browser, taken back from here for any of them (lib/auth.ts): its key is worthless at once, and its open dashboard is signed out */
+export async function stopRemembering(did: string): Promise<R> {
+  await requireAdmin();
+  if (!DID.test(did)) return fail("That device isn't in the list any more.");
+  const here = did === (await thisDevice());
+  await query("UPDATE devices SET key_hash='', key_at=NULL, pin_tries=0 WHERE did=$1", [did]);
+  if (!here) await query("UPDATE sessions SET revoked=true WHERE did=$1", [did]);
+  return { ok: true, note: here ? "This browser isn't remembered any more. You stay signed in now; next time it asks for your password." : "That browser is signed out and isn't remembered any more. It needs your password." };
+}
+export async function stopRememberingAll(): Promise<R> {
+  await requireAdmin();
+  await query("UPDATE sessions SET revoked=true WHERE did IN (SELECT did FROM devices WHERE key_hash <> '') AND did <> $1", [await thisDevice()]);
+  await forgetAllBrowsers();
+  return { ok: true, note: "No browser is remembered any more. Each one needs your password next time; you stay signed in here." };
+}
+/** the PIN every remembered browser asks for; it opens the dashboard, so changing it takes the password */
+export async function setPin(password: string, pin: string): Promise<R> {
+  await requireAdmin();
+  const trouble = pinTrouble(String(pin));
+  if (trouble) return fail(trouble);
+  if (!(await checkCurrentPassword(String(password)))) return fail("That password is wrong.");
+  await savePin(String(pin));
+  return { ok: true, note: "Your PIN is saved. Every remembered browser asks for it from now on." };
 }
 
 // ---------- two-step login ----------

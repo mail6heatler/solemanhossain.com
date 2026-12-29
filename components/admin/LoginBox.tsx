@@ -9,29 +9,29 @@ import { clockIn, dayIn } from "@/lib/visits";
  * Design and movement in `app/login.css`, the way in included. **Keep the way in there:** played by a script (GSAP, until 2026-12-29), the finished
  * card was drawn first, then hidden and played in once the script had arrived, and the owner saw it flick.
  *
- * Fast sign-in: a browser that has signed in before is greeted by the name the owner gave it (`knownDevice` in lib/auth.ts, from this browser's
- * own secret cookie), and "remember my details" keeps the username on this device while the **browser's own vault** keeps the password — the
- * owner's choice on 2026-12-28, so the password is never in the site's storage.
+ * Fast sign-in (2026-12-29): a browser the owner ticked Remember on gets one button, and the PIN if that's on. The site gave it a key of its own
+ * (lib/auth.ts); neither the site nor the browser keeps the password, which is why the boxes here are `PasswordInput`s and nothing is called
+ * "username" or "password" (names browsers look for).
  */
-const KEEP = "lc_admin_user";
 const hiBy = (h: number) => (h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Good night");
 const live = (tz: string) => { const d = new Date(); return `${hiBy(Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: tz }).format(d)))} · ${dayIn(d.toISOString(), tz)}, ${clockIn(d.toISOString(), tz)}`; };
 
-export default function LoginBox({ nick, initial, tz, device, gone }: {
-  nick: string; initial: string; tz: string; device: { name: string; main: boolean } | null; gone: boolean;
+export default function LoginBox({ nick, initial, tz, device, gone, here, canRemember }: {
+  nick: string; initial: string; tz: string; device: { name: string; main: boolean } | null; gone: boolean; canRemember: boolean;
+  /** this browser is remembered: does it ask for the PIN, was the PIN wrong too often, and the username, for when the password is used after all */
+  here: { pin: boolean; closed: boolean; username: string } | null;
 }) {
   const [state, action, pending] = useActionState(login, undefined);
-  const box = useRef<HTMLDivElement>(null), pw = useRef<HTMLInputElement>(null), user = useRef<HTMLInputElement>(null);
-  const [keep, setKeep] = useState(true), [now, setNow] = useState(() => live(tz)); // in the page from the start, so the line never changes under the eye
-  const code = state?.step === "code";
+  const box = useRef<HTMLDivElement>(null), first = useRef<HTMLInputElement>(null), go = useRef<HTMLButtonElement>(null), pw = useRef<HTMLInputElement>(null);
+  const [keep, setKeep] = useState(!!here), [byPw, setByPw] = useState(false), [now, setNow] = useState(() => live(tz)); // in the page from the start, so the line never changes under the eye
+  // which step shows: what the server asked for next, else this browser's own way in, else the password
+  const step = state?.step ?? (here && !here.closed && !byPw && !state?.usePw ? "browser" : "pw");
 
-  // the username this device remembered, so the password is all that's left to type (or for the vault to fill)
-  useEffect(() => {
-    let saved = "";
-    try { saved = localStorage.getItem(KEEP) ?? ""; } catch { /* a blocked store only costs the greeting */ }
-    setKeep(!!saved || !device);
-    if (saved && user.current && !user.current.value) { user.current.value = saved; pw.current?.focus(); } else user.current?.focus();
-  }, [device]);
+  useEffect(() => { if (state?.usePw) setByPw(true); }, [state]);
+  // the username used to be kept here; a browser is remembered by its key now
+  useEffect(() => { try { localStorage.removeItem("lc_admin_user"); } catch { /* nothing was kept */ } }, []);
+  // ready to type, or to press Enter on
+  useEffect(() => { if (step === "pw" && first.current?.value) pw.current?.focus(); else (first.current ?? go.current)?.focus(); }, [step]);
 
   // the live line: the owner's own clock, kept right without touching the page every second
   useEffect(() => {
@@ -40,7 +40,7 @@ export default function LoginBox({ nick, initial, tz, device, gone }: {
   }, [tz]);
 
   // a wrong password shakes the card, as a door that won't open
-  const err = state?.error ?? "";
+  const err = state?.error && (state.at ?? "pw") === step ? state.error : "";
   useEffect(() => {
     if (!err || !box.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const el = box.current;
@@ -51,11 +51,6 @@ export default function LoginBox({ nick, initial, tz, device, gone }: {
     return () => clearTimeout(t);
   }, [err, state]);
 
-  const remember = (ev: React.FormEvent<HTMLFormElement>) => {
-    const name = new FormData(ev.currentTarget).get("username");
-    try { if (keep && typeof name === "string" && name.trim()) localStorage.setItem(KEEP, name.trim()); else if (!keep) localStorage.removeItem(KEEP); } catch { /* nothing to remember with */ }
-  };
-
   const head = `${nick} admin`;
   return (
     <div className="lgn-box" ref={box}>
@@ -64,33 +59,57 @@ export default function LoginBox({ nick, initial, tz, device, gone }: {
       <p className="lgn-live"><i aria-hidden /><b suppressHydrationWarning>{now}</b></p>
 
       {gone && <div className="lgn-said" role="status"><i className="ti ti-shield-lock" aria-hidden /><span>You were signed out because the dashboard was closed. That&apos;s the lock you asked for &mdash; sign in and carry on.</span></div>}
-      {device && !code && <div className="lgn-hi"><i className={`ti ti-${device.main ? "star-filled" : "device-laptop"}`} aria-hidden /><span>Welcome back on <b>{device.name}</b>{device.main ? " · your default device" : ""}</span></div>}
+      {device && (step === "pw" || step === "browser") && <div className="lgn-hi"><i className={`ti ti-${device.main ? "star-filled" : "device-laptop"}`} aria-hidden /><span>Welcome back on <b>{device.name}</b>{device.main ? " · your default device" : ""}</span></div>}
 
-      {code ? (
-        <form action={action} className="lgn-f lgn-code" key="code">
-          <input type="hidden" name="ticket" value={state?.ticket ?? ""} />
-          <input type="hidden" name="username" value={state?.username ?? ""} />
-          <label htmlFor="c">6-digit code from your authenticator app</label>
-          <div className="lgn-iw"><i className="ti ti-shield-lock" aria-hidden /><input id="c" name="code" inputMode="numeric" autoComplete="one-time-code" required autoFocus placeholder="123 456" maxLength={20} /></div>
-          <details className="lgn-forgot"><summary>lost your phone?</summary><p>Type one of the recovery codes you saved when you set up two-step login. Each works once.</p></details>
+      <form action={action} className={`lgn-f${state || byPw ? " lgn-next" : ""}`} key={step} autoComplete="off">
+        <input type="hidden" name="how" value={step} />
+        {state?.ticket && <input type="hidden" name="ticket" value={state.ticket} />}
+
+        {step === "browser" && <>
+          {here?.pin && <>
+            <label htmlFor="n">your PIN</label>
+            <div className="lgn-iw"><i className="ti ti-lock" aria-hidden /><PasswordInput ref={first} id="n" name="pin" inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6} required placeholder="4 to 6 digits" title="4 to 6 digits" className="lgn-pin" wrap="pw-in" /></div>
+          </>}
           {err && <p className="lgn-err" role="alert">{err}</p>}
-          <button className="lgn-go" disabled={pending}><i className="ti ti-login-2" aria-hidden />{pending ? "checking…" : "sign in"}</button>
-        </form>
-      ) : (
-        <form action={action} className="lgn-f" onSubmit={remember} key="pw">
+          <button className="lgn-go" ref={go} disabled={pending}><i className="ti ti-login-2" aria-hidden />{pending ? "opening…" : `continue as ${nick}`}</button>
+          <button type="button" className="lgn-alt" onClick={() => setByPw(true)}>use my password instead</button>
+        </>}
+
+        {step === "pw" && <>
           <label htmlFor="u">username</label>
-          <div className="lgn-iw"><i className="ti ti-user" aria-hidden /><input ref={user} id="u" name="username" autoComplete="username" required defaultValue={state?.username ?? ""} /></div>
+          <div className="lgn-iw"><i className="ti ti-user" aria-hidden /><input ref={first} id="u" name="who" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} required defaultValue={state?.username || here?.username || ""} /></div>
           <label htmlFor="p">password</label>
-          <div className="lgn-iw"><i className="ti ti-lock" aria-hidden /><PasswordInput ref={pw} id="p" name="password" autoComplete="current-password" required placeholder="••••••••••" className="" wrap="pw-in" /></div>
-          <label className="lgn-tick">
-            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /><s aria-hidden />
-            <span>Remember my sign-in details<small>Your username stays on this device; your browser offers to keep the password in its own vault, so it fills in wherever you&apos;re signed into it.</small></span>
-          </label>
+          <div className="lgn-iw"><i className="ti ti-lock" aria-hidden /><PasswordInput ref={pw} id="p" name="word" required placeholder="••••••••••" className="" wrap="pw-in" /></div>
+          {canRemember && <label className="lgn-tick">
+            <input type="checkbox" name="remember" value="yes" checked={keep} onChange={(e) => setKeep(e.target.checked)} /><s aria-hidden />
+            <span>Remember this browser<small>Next time there&apos;s no password to type here. The password itself is never saved, and you can take this back from Settings on any device. Not on a computer other people use.</small></span>
+          </label>}
           {err && <p className="lgn-err" role="alert">{err}</p>}
           <button className="lgn-go" disabled={pending}><i className="ti ti-login-2" aria-hidden />{pending ? "signing in…" : "sign in"}</button>
           <details className="lgn-forgot"><summary>forgot password?</summary><p>The password saved as <b>ADMIN_PASSWORD</b> in your Vercel project settings always works as a recovery key. Use it to sign in, then set a new password in Settings.</p></details>
-        </form>
-      )}
+        </>}
+
+        {step === "code" && <>
+          <input type="hidden" name="who" value={state?.username ?? ""} />
+          <input type="hidden" name="remember" value={state?.remember ?? ""} />
+          <label htmlFor="c">6-digit code from your authenticator app</label>
+          <div className="lgn-iw"><i className="ti ti-shield-lock" aria-hidden /><input ref={first} id="c" name="code" inputMode="numeric" autoComplete="one-time-code" required placeholder="123 456" maxLength={20} /></div>
+          <details className="lgn-forgot"><summary>lost your phone?</summary><p>Type one of the recovery codes you saved when you set up two-step login. Each works once.</p></details>
+          {err && <p className="lgn-err" role="alert">{err}</p>}
+          <button className="lgn-go" disabled={pending}><i className="ti ti-login-2" aria-hidden />{pending ? "checking…" : "sign in"}</button>
+        </>}
+
+        {step === "pin" && <>
+          <p className="lgn-note">One more thing: choose a PIN. Your remembered browsers ask for it instead of the password, so nobody else at this one gets in.</p>
+          <label htmlFor="n1">new PIN, 4 to 6 digits</label>
+          <div className="lgn-iw"><i className="ti ti-lock" aria-hidden /><PasswordInput ref={first} id="n1" name="pin" inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6} required title="4 to 6 digits" className="lgn-pin" wrap="pw-in" /></div>
+          <label htmlFor="n2">the same PIN again</label>
+          <div className="lgn-iw"><i className="ti ti-lock" aria-hidden /><PasswordInput id="n2" name="pin2" inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6} required title="4 to 6 digits" className="lgn-pin" wrap="pw-in" /></div>
+          {err && <p className="lgn-err" role="alert">{err}</p>}
+          <button className="lgn-go" disabled={pending}><i className="ti ti-login-2" aria-hidden />{pending ? "saving…" : "save and go in"}</button>
+          <button className="lgn-alt" name="skip" value="1" formNoValidate disabled={pending}>don&apos;t remember this browser</button>
+        </>}
+      </form>
     </div>
   );
 }

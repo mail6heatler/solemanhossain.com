@@ -192,6 +192,10 @@ export const SCHEMA = [
   `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS bye_at TIMESTAMPTZ`,
   `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS did TEXT NOT NULL DEFAULT ''`,
   `CREATE TABLE IF NOT EXISTS devices (did TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', guess TEXT NOT NULL DEFAULT '', ip_hint TEXT NOT NULL DEFAULT '', main BOOLEAN NOT NULL DEFAULT false, signins INT NOT NULL DEFAULT 0, first_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
+  // Remember this browser (2026-12-29, lib/auth.ts): only a hash of the browser's own key, when it was last used, and wrong PINs in a row
+  `ALTER TABLE devices ADD COLUMN IF NOT EXISTS key_hash TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE devices ADD COLUMN IF NOT EXISTS key_at TIMESTAMPTZ`,
+  `ALTER TABLE devices ADD COLUMN IF NOT EXISTS pin_tries INT NOT NULL DEFAULT 0`,
   // the visitor log (2026-12-27, lib/visits.ts): a visitor is a browser (or several joined: `main` is the one they were joined into), a visit ends after
   // 30 minutes away, its steps are the sections and entries they were in and what they did, `pl` is one page load. Only the owner deletes from it.
   `CREATE TABLE IF NOT EXISTS visitors (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', auto_name TEXT NOT NULL DEFAULT '', star BOOLEAN NOT NULL DEFAULT false, note TEXT NOT NULL DEFAULT '', device TEXT NOT NULL DEFAULT '{}', ip TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '', loc TEXT NOT NULL DEFAULT '', me BOOLEAN NOT NULL DEFAULT false, main TEXT NOT NULL DEFAULT '', first_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,

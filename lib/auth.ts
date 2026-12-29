@@ -1,11 +1,11 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { getAuthRow, getSettings } from "./data";
 import { query, queryOne, type Row } from "./db";
 import { deviceName } from "./ops";
-import { ipHint, ipOf } from "./opsServer";
+import { getSecret, ipHint, ipOf, setSecret } from "./opsServer";
 
 const COOKIE = "lc_admin";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
@@ -76,7 +76,7 @@ async function markDevice(): Promise<string> {
   return did;
 }
 
-/** signs this device in: a session of its own (Settings → Your devices can sign it out alone), and the owner's mark for the site */
+/** signs this device in: a session of its own (Settings → Your devices can sign it out alone), and the owner's mark for the site. Answers which device it is */
 export async function createSession() {
   const { sessionVersion } = await getAuthRow();
   const h = await headers();
@@ -91,7 +91,70 @@ export async function createSession() {
   const jar = await cookies();
   jar.set(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: MAX_AGE });
   jar.set(OWNER_MARK, "1", { httpOnly: false, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: MAX_AGE });
+  return did;
 }
+
+/**
+ * Remember this browser (2026-12-29, the owner: "the site will save it with heavy protection", and removable from the dashboard anywhere).
+ * **The password is never kept, here or in the browser.** A remembered browser holds a key of its own, 256 random bits in a cookie no script can
+ * read, sent only to /admin; `devices.key_hash` has only its hash, so the database lets nobody in. Emptying `key_hash` (Settings → Your devices,
+ * a changed password, Log out everywhere) makes the browser's key worthless at once. The browser is only the first half: with `ops.pin` on it
+ * also asks for the owner's PIN, and with two-step login on still for the code.
+ */
+const KEY_COOKIE = "lc_key", KEY_PATH = "/admin";
+const keyHash = (key: string) => createHash("sha256").update(`browser:${key}`).digest("hex");
+const putKey = async (key: string) => (await cookies()).set(KEY_COOKIE, key, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: KEY_PATH, maxAge: DEVICE_AGE });
+
+/** this browser, if it's remembered and its key still holds */
+export async function rememberedHere(): Promise<{ did: string; tries: number; key: string } | null> {
+  if (!(await getSettings()).ops.remember.on) return null;
+  const jar = await cookies(), did = jar.get(DEVICE_COOKIE)?.value ?? "", key = jar.get(KEY_COOKIE)?.value ?? "";
+  if (!/^[a-f0-9]{24}$/.test(did) || !/^[a-f0-9]{64}$/.test(key)) return null;
+  const row = await queryOne<Row>("SELECT pin_tries FROM devices WHERE did=$1 AND key_hash=$2 AND key_at > NOW() - INTERVAL '400 days'", [did, keyHash(key)]);
+  return row ? { did, key, tries: Number(row.pin_tries) } : null;
+}
+/** gives this browser a new key (the tick on the sign-in page), once the password was right */
+export async function rememberBrowser(did: string) {
+  if (!did || !(await getSettings()).ops.remember.on) return;
+  const key = randomBytes(32).toString("hex");
+  await query("UPDATE devices SET key_hash=$2, key_at=NOW(), pin_tries=0 WHERE did=$1", [did, keyHash(key)]);
+  await putKey(key);
+}
+/** used again: its 400 days, the longest a browser keeps a cookie, start over */
+export async function keepBrowser() {
+  const here = await rememberedHere();
+  if (!here) return;
+  await query("UPDATE devices SET key_at=NOW(), pin_tries=0 WHERE did=$1", [here.did]);
+  await putKey(here.key);
+}
+/** signed in with the tick off: this browser stops being remembered */
+export async function forgetBrowser(did: string) {
+  if (did) await query("UPDATE devices SET key_hash='', key_at=NULL, pin_tries=0 WHERE did=$1", [did]);
+  (await cookies()).delete({ name: KEY_COOKIE, path: KEY_PATH });
+}
+/** every browser needs the password again */
+export const forgetAllBrowsers = () => query("UPDATE devices SET key_hash='', key_at=NULL, pin_tries=0");
+
+/** One PIN for every remembered browser, 4 to 6 digits. Mixed with the server's own secret before it's hashed, or so few digits could be guessed from the hash. */
+export const PIN_TRIES = 5;
+const pinMix = (pin: string) => createHmac("sha256", secret()).update(`pin:${pin}`).digest("hex");
+export const hasPin = async () => !!(await getSecret("pin_hash"));
+export const savePin = (pin: string) => setSecret("pin_hash", hashPassword(pinMix(pin)));
+/** what's wrong with a PIN someone chose, or "" */
+export function pinTrouble(pin: string) {
+  if (!/^\d{4,6}$/.test(pin)) return "A PIN is 4 to 6 digits.";
+  const steps = new Set(Array.from(pin).slice(1).map((c, i) => Number(c) - Number(pin[i])));
+  return steps.size === 1 && [0, 1, -1].includes([...steps][0]) ? "That one is too easy to guess. Pick digits that don't repeat or count up." : "";
+}
+/** Tries a PIN. The try is counted before it's checked, so many at once can't get past the limit; after PIN_TRIES this browser needs the password. Answers the tries left, or "ok". */
+export async function tryPin(did: string, pin: string): Promise<"ok" | number> {
+  const row = await queryOne<Row>("UPDATE devices SET pin_tries=pin_tries+1 WHERE did=$1 AND pin_tries < $2 RETURNING pin_tries", [did, PIN_TRIES]);
+  if (!row) return 0;
+  if (!verifyHash(pinMix(pin), await getSecret("pin_hash"))) return PIN_TRIES - Number(row.pin_tries);
+  await query("UPDATE devices SET pin_tries=0 WHERE did=$1", [did]);
+  return "ok";
+}
+
 /** this device's session, to mark it in the list of devices */
 export async function currentSid() {
   const token = (await cookies()).get(COOKIE)?.value;
@@ -191,12 +254,12 @@ export async function knownDevice(): Promise<{ name: string; main: boolean } | n
   return row ? { name: String(row.name || row.guess || "this device"), main: !!row.main } : null;
 }
 
-/** proof that the password was right, for the two-step login's second step (5 minutes) */
-export async function makeTicket() {
-  return new SignJWT({ t: "2fa" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("5m").sign(secret());
+/** proof that the steps before were right, for the next one (5 minutes): "2fa" may type the code, "pin" (password and code both done) may choose the PIN */
+export async function makeTicket(t: "2fa" | "pin") {
+  return new SignJWT({ t }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("5m").sign(secret());
 }
-export async function checkTicket(t: string) {
-  try { return (await jwtVerify(t, secret())).payload.t === "2fa"; } catch { return false; }
+export async function checkTicket(ticket: string, t: "2fa" | "pin") {
+  try { return (await jwtVerify(ticket, secret())).payload.t === t; } catch { return false; }
 }
 
 /** Call at the top of every admin page and every action that changes data. */

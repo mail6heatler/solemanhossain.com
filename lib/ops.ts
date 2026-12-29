@@ -13,6 +13,10 @@ export type OpsSettings = {
   lock: { on: boolean; minutes: number };
   loginLog: { on: boolean };
   twoStep: { on: boolean };
+  /** the sign-in page's Remember this browser (2026-12-29): the browser gets a key of its own, never the password */
+  remember: { on: boolean };
+  /** a remembered browser also asks for the owner's PIN (kept hashed in `secrets`) */
+  pin: { on: boolean };
   maintenance: { on: boolean; title: string; text: string; emoji: string };
   private: { on: boolean; title: string; text: string };
   noindex: boolean;
@@ -47,6 +51,8 @@ export const DEFAULT_OPS: OpsSettings = {
   lock: { on: true, minutes: 2 },
   loginLog: { on: true },
   twoStep: { on: false },
+  remember: { on: true },
+  pin: { on: true },
   maintenance: { on: false, title: "Back soon", text: "I'm making a few changes. Please come back in a little while.", emoji: "🛠️" },
   private: { on: false, title: "This site is private for now", text: "Enter the password to come in." },
   noindex: false,
@@ -81,6 +87,8 @@ export function cleanOps(raw: unknown): OpsSettings {
     lock: { on: flag(obj(o.lock).on, d.lock.on), minutes: num(obj(o.lock).minutes, d.lock.minutes, OPS_LIMITS.lockMinutes) },
     loginLog: { on: flag(obj(o.loginLog).on, d.loginLog.on) },
     twoStep: { on: flag(obj(o.twoStep).on, d.twoStep.on) },
+    remember: { on: flag(obj(o.remember).on, d.remember.on) },
+    pin: { on: flag(obj(o.pin).on, d.pin.on) },
     maintenance: { on: flag(m.on, d.maintenance.on), title: txt(m.title, d.maintenance.title, 80), text: txt(m.text, d.maintenance.text, 300), emoji: txt(m.emoji, d.maintenance.emoji, 8) },
     private: { on: flag(pr.on, d.private.on), title: txt(pr.title, d.private.title, 80), text: txt(pr.text, d.private.text, 200) },
     noindex: flag(o.noindex, d.noindex),

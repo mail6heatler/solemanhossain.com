@@ -196,10 +196,12 @@ export async function restoreHistory(id: number) {
 }
 
 // ---------- login protection ----------
+/** a wrong PIN in the login history. Those have a limit of their own (`tryPin` in lib/auth.ts), so the lockout leaves them out: the password they lead to must still work */
+export const WRONG_PIN = "wrong PIN";
 export async function loginBlocked(ipH: string): Promise<number> {
   const o = (await getSettings()).ops.lockout;
   if (!o.on) return 0;
-  const r = await queryOne(`SELECT COUNT(*)::int AS n, MIN(at) AS first FROM (SELECT at FROM login_log WHERE ip_hash=$1 AND NOT ok AND at > NOW() - ($2 || ' minutes')::interval ORDER BY at DESC LIMIT $3) x`, [ipH, String(o.minutes), o.tries]);
+  const r = await queryOne(`SELECT COUNT(*)::int AS n, MIN(at) AS first FROM (SELECT at FROM login_log WHERE ip_hash=$1 AND NOT ok AND note <> '${WRONG_PIN}' AND at > NOW() - ($2 || ' minutes')::interval ORDER BY at DESC LIMIT $3) x`, [ipH, String(o.minutes), o.tries]);
   if (Number(r?.n ?? 0) < o.tries) return 0;
   const waited = (Date.now() - new Date(r!.first).getTime()) / 60000;
   return Math.max(1, Math.ceil(o.minutes - waited));

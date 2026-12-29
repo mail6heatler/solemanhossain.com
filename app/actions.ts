@@ -1,7 +1,7 @@
 "use server";
 
 import { after } from "next/server";
-import { alertOwner, binItems, binSection, binWhere, historyPush, ipHash, ipOf, loginBlocked, logLogin, spamVerdict, totpOk, useRecoveryCode, getSecret } from "@/lib/opsServer";
+import { alertOwner, binItems, binSection, binWhere, historyPush, ipHash, ipOf, loginBlocked, logLogin, spamVerdict, totpOk, useRecoveryCode, getSecret, WRONG_PIN } from "@/lib/opsServer";
 import { noteAct } from "@/lib/visitsServer";
 import { deviceName } from "@/lib/ops";
 import { cleanLaunch } from "@/lib/launch";
@@ -34,7 +34,8 @@ import { headers } from "next/headers";
 import { query, queryOne } from "@/lib/db";
 import { getComments, getSettings, type Comment } from "@/lib/data";
 import {
-  checkCurrentPassword, checkLogin, checkTicket, createSession, currentSid, destroySession, hashPassword, isAdmin, makeTicket, requireAdmin,
+  checkCurrentPassword, checkLogin, checkTicket, createSession, currentSid, destroySession, forgetAllBrowsers, forgetBrowser, hashPassword, hasPin, isAdmin, keepBrowser, makeTicket, pinTrouble,
+  rememberBrowser, rememberedHere, requireAdmin, savePin, tryPin,
 } from "@/lib/auth";
 import { cleanStyle } from "@/lib/contentStyle";
 import { BANNER_KINDS, cleanAdminNav, cleanRibbonSize, cleanRowSpeed, EFFECTS, FAN_THEME_KEYS, isSafeUrl, LAYOUTS, MOODS, parseLinks, parseMedia, SELECTABLE, type BannerKind, type Effects, type Skin, type SiteSettings, type Social } from "@/lib/settings";
@@ -115,48 +116,87 @@ async function saveSettingsData(patch: Partial<SiteSettings>, label = "Settings 
 }
 
 // ---------- auth ----------
-type LoginState = { error?: string; username?: string; step?: "code"; ticket?: string };
+type LoginStep = "pw" | "browser" | "code" | "pin";
+/** `at` is the step an error belongs to; `step` moves the page on; `usePw`: this browser's own way in is closed, so ask for the password */
+type LoginState = { at?: LoginStep; error?: string; username?: string; step?: "code" | "pin"; ticket?: string; remember?: string; usePw?: boolean };
 /**
- * Signing in: a lockout after too many wrong tries from one place (Settings → Login protection), every try in the login
- * history, and, with two-step login on, a second step that asks for the code from the owner's authenticator app
- * (or a recovery code, once). The ticket proves the password was right for the next 5 minutes.
+ * Signing in: a lockout after too many wrong tries from one place (Settings → Login protection) and every try in the login history.
+ * The steps, by the form's `how`:
+ *  - `pw`: username and password. With two-step login on, then `code` (the owner's app, or a recovery code once). With Remember this browser
+ *    ticked and no PIN chosen yet, then `pin`.
+ *  - `browser`: a remembered browser (lib/auth.ts), with the PIN if that's on, then `code` as above.
+ * A ticket proves the steps before were right for the next 5 minutes.
  */
 export async function login(_prev: LoginState | undefined, fd: FormData): Promise<LoginState> {
   if (!process.env.ADMIN_PASSWORD) return { error: "ADMIN_PASSWORD is not set on the server." };
   if (process.env.NODE_ENV === "production" && (process.env.AUTH_SECRET ?? "").length < 16)
     return { error: "AUTH_SECRET is not set on the server (needs 16+ characters)." };
-  const h = await headers();
-  const ip = ipOf(h), device = deviceName(h.get("user-agent") ?? ""), username = str(fd, "username", 100);
-  const wait = await loginBlocked(ipHash(ip));
-  if (wait) return { error: `Too many wrong tries. Try again in ${wait} minute${wait === 1 ? "" : "s"}.`, username };
+  const h = await headers(), { ops } = await getSettings();
+  const ip = ipOf(h), device = deviceName(h.get("user-agent") ?? ""), username = str(fd, "who", 100);
+  const how = str(fd, "how", 10) as LoginStep, ticket = str(fd, "ticket", 1000);
   const slow = () => new Promise((r) => setTimeout(r, 900)); // slows down guessing
+  const twoStep = ops.twoStep.on ? await getSecret("2fa_secret") : "";
+  /** what the tick asked for: "yes" remember, "keep" it's a remembered browser signing in, "" don't */
+  const remember = str(fd, "remember", 5);
 
-  const ticket = str(fd, "ticket", 1000);
-  if (ticket) {
-    if (!(await checkTicket(ticket))) return { error: "That took a while, so sign in again from the start.", username };
+  const enter = async (note: string, keep: string): Promise<never> => {
+    await logLogin(true, ip, device, note);
+    const did = await createSession();
+    if (keep === "yes") await rememberBrowser(did); else if (keep === "keep") await keepBrowser(); else await forgetBrowser(did);
+    redirect("/admin");
+  };
+  /** the password (and code) were right: in, or first to choosing the PIN that a remembered browser will ask for */
+  const passed = async (note = ""): Promise<LoginState> => {
+    if (remember === "yes" && ops.remember.on && ops.pin.on && !(await hasPin())) return { step: "pin", ticket: await makeTicket("pin") };
+    return enter(note, remember);
+  };
+
+  if (how === "browser") {
+    const here = await rememberedHere();
+    if (!here) return { at: "pw", usePw: true, error: "This browser isn't remembered any more, so sign in with your password." };
+    if (ops.pin.on) {
+      const left = (await hasPin()) ? await tryPin(here.did, str(fd, "pin", 12)) : 0;
+      if (left !== "ok") {
+        await logLogin(false, ip, device, WRONG_PIN);
+        await slow();
+        return left ? { at: "browser", error: `Wrong PIN. ${left} ${left === 1 ? "try" : "tries"} left, then it asks for your password.` }
+          : { at: "pw", usePw: true, error: "Too many wrong PINs on this browser, so it needs your password this time." };
+      }
+    }
+    if (twoStep) return { step: "code", ticket: await makeTicket("2fa"), remember: "keep" };
+    return enter("remembered browser", "keep");
+  }
+
+  if (how === "pin") {
+    if (!(await checkTicket(ticket, "pin"))) return { at: "pw", usePw: true, error: "That took a while, so sign in again from the start." };
+    if (fd.get("skip")) return enter("", "");
+    const pin = str(fd, "pin", 12), trouble = pinTrouble(pin) || (pin !== str(fd, "pin2", 12) ? "The two PINs don't match." : "");
+    if (trouble) return { at: "pin", step: "pin", ticket, error: trouble };
+    await savePin(pin);
+    return enter("this browser is remembered now", "yes");
+  }
+
+  const wait = await loginBlocked(ipHash(ip));
+  if (wait) return { at: how === "code" ? "code" : "pw", ...(how === "code" ? { step: "code" as const, ticket, remember } : {}), error: `Too many wrong tries. Try again in ${wait} minute${wait === 1 ? "" : "s"}.`, username };
+
+  if (how === "code") {
+    if (!(await checkTicket(ticket, "2fa"))) return { at: "pw", usePw: true, error: "That took a while, so sign in again from the start.", username };
     const code = str(fd, "code", 20).replace(/\s/g, "");
-    const good = totpOk(await getSecret("2fa_secret"), code) || (code.length > 6 && (await useRecoveryCode(code)));
-    if (!good) {
+    if (!(twoStep && totpOk(twoStep, code)) && !(code.length > 6 && (await useRecoveryCode(code)))) {
       await logLogin(false, ip, device, "wrong code");
       await slow();
-      return { step: "code", ticket, username, error: "That code didn't work. Type the one showing now." };
+      return { at: "code", step: "code", ticket, username, remember, error: "That code didn't work. Type the one showing now." };
     }
-    await logLogin(true, ip, device, code.length > 6 ? "with a recovery code" : "with a code from the app");
-    await createSession();
-    redirect("/admin");
+    return passed(code.length > 6 ? "with a recovery code" : "with a code from the app");
   }
 
-  const ok = await checkLogin(username, String(fd.get("password") ?? ""));
-  if (!ok) {
+  if (!(await checkLogin(username, String(fd.get("word") ?? "")))) {
     await logLogin(false, ip, device, "wrong password");
     await slow();
-    return { error: "Wrong username or password.", username };
+    return { at: "pw", error: "Wrong username or password.", username };
   }
-  const s = await getSettings();
-  if (s.ops.twoStep.on && (await getSecret("2fa_secret"))) return { step: "code", ticket: await makeTicket(), username };
-  await logLogin(true, ip, device);
-  await createSession();
-  redirect("/admin");
+  if (twoStep) return { step: "code", ticket: await makeTicket("2fa"), username, remember };
+  return passed();
 }
 
 export async function logout() {
@@ -168,6 +208,7 @@ export async function logoutEverywhere() {
   await requireAdmin();
   await query("UPDATE settings SET session_version = session_version + 1 WHERE id=1");
   await query("UPDATE sessions SET revoked=true");
+  await forgetAllBrowsers(); // a remembered browser would walk straight back in
   await destroySession();
   redirect("/admin/login");
 }
@@ -181,8 +222,9 @@ export async function changePassword(_prev: { error?: string; ok?: string } | un
   if (next.length < 8) return { error: "New password needs at least 8 characters." };
   if (next !== confirm) return { error: "The two new passwords don't match." };
   await query("UPDATE settings SET password_hash=$1, session_version = session_version + 1 WHERE id=1", [hashPassword(next)]);
+  await forgetAllBrowsers();
   await createSession(); // keep this device logged in, log out every other one
-  return { ok: "Password changed. Other devices were logged out." };
+  return { ok: "Password changed. Other devices were logged out, and every remembered browser needs the new password." };
 }
 
 // ---------- hero (G0) ----------

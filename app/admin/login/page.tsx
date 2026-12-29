@@ -1,6 +1,6 @@
 import "../../login.css";
 import { redirect } from "next/navigation";
-import { isAdmin, knownDevice } from "@/lib/auth";
+import { hasPin, isAdmin, knownDevice, PIN_TRIES, rememberedHere } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import LoginBox from "@/components/admin/LoginBox";
 import { LOOK_SCRIPT } from "@/lib/adminLook";
@@ -12,7 +12,9 @@ export const viewport = { colorScheme: "dark" as const, themeColor: "#070b0d" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ gone?: string }> }) {
   if (await isAdmin()) redirect("/admin");
-  const [s, device, { gone }] = await Promise.all([getSettings(), knownDevice(), searchParams]);
+  const [s, device, { gone }, mine, pin] = await Promise.all([getSettings(), knownDevice(), searchParams, rememberedHere(), hasPin()]);
+  // a remembered browser's own way in is closed after too many wrong PINs, and while the PIN is on but none is chosen yet
+  const here = mine && { pin: s.ops.pin.on, closed: s.ops.pin.on && (!pin || mine.tries >= PIN_TRIES), username: s.adminUsername };
   const nick = (s.nickname || s.fullName).split(" ")[0];
   return (
     <main className="lgn">
@@ -27,6 +29,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         initial={(s.nickname || s.fullName).slice(0, 1).toUpperCase()}
         tz={s.timezone || "Asia/Dhaka"}
         device={device}
+        here={here}
+        canRemember={s.ops.remember.on}
         /* "you were signed out" is only true for a browser that has signed in before; a stranger landing on /admin sees nothing about it */
         gone={gone === "1" && !!device}
       />
