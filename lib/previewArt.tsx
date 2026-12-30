@@ -5,7 +5,7 @@ import sharp from "sharp";
 import type { ReactNode } from "react";
 import { queryOne } from "./db";
 import { MOODS, SKIN_INFO, type SiteSettings, type Skin } from "./settings";
-import { PREVIEW } from "./preview";
+import { PREVIEW, siteOrigin } from "./preview";
 import { GROTESK, SYNE } from "./previewWidths";
 
 // Draws the 1200 × 630 pictures apps show under a shared link (see lib/preview.ts). The words are set by next/og, which knows only
@@ -72,8 +72,9 @@ async function load(url: string): Promise<Buffer | null> {
       const f = await queryOne("SELECT data, mime FROM files WHERE id = $1", [mine[1]]);
       return f && String(f.mime).startsWith("image/") ? Buffer.from(f.data as Uint8Array) : null;
     }
-    if (!/^https:\/\//i.test(url)) return null;
-    const r = await fetch(url, { signal: AbortSignal.timeout(9000) });
+    const own = url.startsWith("/projects/"); // the project cards' pictures, which come with the site itself
+    if (!own && !/^https:\/\//i.test(url)) return null;
+    const r = await fetch(own ? siteOrigin() + url : url, { signal: AbortSignal.timeout(9000) });
     if (!r.ok || Number(r.headers.get("content-length") ?? 0) > 25_000_000) return null;
     return Buffer.from(await r.arrayBuffer());
   } catch { return null; }

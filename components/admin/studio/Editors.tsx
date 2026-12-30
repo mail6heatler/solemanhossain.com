@@ -8,6 +8,7 @@ import { SCRAP_DAYS, SCRAP_LOOKS, SCRAP_MOTIFS, scrapLookOf, scrapMotifOf, type 
 import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
 import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf, voteWordOf, type ComicAnyLook } from "@/lib/comicItem";
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
+import { PROJECT_FIELDS, PROJECT_HINTS, PROJECT_LOOKS, isProjectLook } from "@/lib/projectCard";
 import { MAX_TICKS, TRIP_VEHICLES, type TickLine } from "@/lib/tripPass";
 import { codeFor, tripContext } from "@/components/site/TripFrame";
 import { cleanStyle, isCustom, mergeStyles } from "@/lib/contentStyle";
@@ -23,6 +24,7 @@ import Av from "@/components/site/Av";
 
 /** What each card look does with an entry's words, said under the Looks like box. */
 const NOTE_HINTS: Record<string, string> = {
+  ...PROJECT_HINTS,
   manual: "Your photo is on the cover. Date is the version, Place is “made in”, tags are what it runs on, and each paragraph or line of the text is a numbered step.",
   sign: "The title is painted on the sign, in the colour of its Mood. The rest sits under it.",
   story: "The first picture fills the card, with a bar at the top for each picture. The subsection is the sticker.",
@@ -80,6 +82,8 @@ const NAMES: Record<string, string> = {
   bubble: "Speech bubble", sfx: "Sound effect", record: "Record", award: "Details", map: "Map", days: "Ticked days", streak: "Streak", scene: "Drawing", badge: "Patch", motif: "Decoration", company: "Company", span: "Dates", chips: "Card chips", reader: "Card reader", sign: "Signature", seal: "Gold seal", owner: "Your name",
   spine: "Spine", line: "Line that stuck", shot: "Phone screen", panel: "Writing panel", player: "Screen & type",
   route: "Route", passinfo: "Pass details", times: "Times", stub: "Stub & barcode", ticks: "Tick lines", passname: "Name on the pass", pass: "Pass details", vehicle: "Vehicle",
+  project: "Card details", "pj-art": "Drawing", "pj-num": "Counter", "pj-switch": "Switch", "pj-key": "Colour-coded words", "pj-phone": "Phone", "pj-points": "Short points", "pj-res": "Result", "pj-scores": "Scores",
+  "pj-say": "What it says", "pj-ask": "Questions", "pj-pad": "Arrow pad", "pj-fly": "Big button", "pj-bar": "Address bar", "pj-pick": "Theme dots", "pj-chat": "Chat", "pj-note": "Small note",
   url: "Address bar", codeview: "Code view", sheet: "Spreadsheet", term: "Terminal", board: "Sticky notes", screen: "Screen", brand: "Name plate", controls: "Buttons",
 };
 const BY_LOOK: Record<string, Record<string, string>> = {
@@ -93,6 +97,10 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   notes: { sub: "Window name", band: "Title bar", tags: "Folders", body: "Notes", face: "Dock icon" },
   console: { title: "Game title", status: "Quest progress", face: "Dock icon" },
   browser: { sub: "Window name", band: "Title bar", face: "Dock icon" },
+  ...Object.fromEntries(PROJECT_LOOKS.map(([k]) => [k, { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", face: "Dock icon" }])),
+  cabin: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", face: "Dock icon", "pj-art": "Window with the flame" },
+  mobile: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", face: "Dock icon", pic: "Screens on the phone" },
+  scanner: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", face: "Dock icon", pic: "Scan and heatmap" },
   ticket: { sub: "Carrier", band: "Pass band", title: "Destination", status: "Stamp", art: "Vehicle" },
   camera: { sub: "Camera name", band: "Camera top", status: "Stamp", art: "Vehicle" },
   bucket: { band: "Note top", art: "Bucket", status: "Stamp" },
@@ -149,9 +157,10 @@ export type Ed = {
   setFvPartSize: (key: string, size: PartSize | undefined, stroke?: number) => void;
 };
 /** Boxes that are the card's own design, with nothing to type: they can only be sized and moved. */
-const DESIGN = ["face", "sticker", "specs", "stats", "bars", "art", "band", "code", "open", "codeview", "sheet", "screen", "brand", "controls", "stub", "spine", "panel", "shot", "record", "chips", "reader", "seal", "owner"];
+const DESIGN = ["face", "sticker", "specs", "stats", "bars", "art", "band", "code", "open", "codeview", "sheet", "screen", "brand", "controls", "stub", "spine", "panel", "shot", "record", "chips", "reader", "seal", "owner", "pj-switch", "pj-pad", "pj-pick"];
 /** Boxes whose words are edited somewhere else: the comment box with the reaction bar's switches, the full view's other pictures with the pictures. */
-const ALIAS: Record<string, string> = { tabs: "reacts", "t-react": "reacts", "t-talk": "reacts", "t-share": "reacts", "t-open": "reacts", strip: "reacts", comments: "reacts", gallery: "pic", url: "links", board: "body", term: "status", route: "pass", passinfo: "pass", times: "pass", passname: "pass", bubble: "title", company: "award", span: "award", sign: "award", specs: "award", streak: "days", map: "place", scene: "motif", badge: "motif" };
+const ALIAS: Record<string, string> = { tabs: "reacts", "t-react": "reacts", "t-talk": "reacts", "t-share": "reacts", "t-open": "reacts", strip: "reacts", comments: "reacts", gallery: "pic", url: "links", board: "body", term: "status", route: "pass", passinfo: "pass", times: "pass", passname: "pass", bubble: "title", company: "award", span: "award", sign: "award", specs: "award", streak: "days", map: "place", scene: "motif", badge: "motif", "pj-phone": "pic",
+  "pj-num": "project", "pj-key": "project", "pj-points": "project", "pj-res": "project", "pj-scores": "project", "pj-say": "project", "pj-ask": "project", "pj-fly": "project", "pj-bar": "project", "pj-chat": "project", "pj-note": "project" };
 
 /** Show and Hide for each box of the card buttons panel (React, Comment, Share, Open, LIVE). `above` names a level that hides it anyway. */
 function BoxToggles({ shown, above, onFlip }: { shown: (k: BarBox) => boolean; above: (k: BarBox) => string; onFlip: (k: BarBox, on: boolean) => void }) {
@@ -402,6 +411,7 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
     }
     case "pass": return <PassFields ed={ed} />;
     case "award": return <AwardFields ed={ed} />;
+    case "project": case "pj-art": return <ProjectFields ed={ed} />;
     case "motif": return <MotifField ed={ed} />;
     case "days": return (
       <div className="fl stu-f">
@@ -476,6 +486,19 @@ function PassFields({ ed }: { ed: Ed }) {
     <div className="f3">{F("report", "Reporting", "9:30 AM", 30)}{F("depart", "Departure", "10:15 AM", 30)}{F("journey", "Journey", "8 hours", 30)}</div>
     <div className="f3">{F("seat", "Seat", "Automatic", 12)}{F("flight", "Flight or trip no.", "Automatic", 16)}{F("passenger", "Passenger", c.passenger)}</div>
     {F("name", "Name on the pass", vehicleName, 30)}
+  </>;
+}
+
+/** What a project's card says beyond its title, line, pictures and buttons (lib/projectCard.ts): one box per piece of its drawing. */
+function ProjectFields({ ed }: { ed: Ed }) {
+  const it = ed.item!, more = it.card.more ?? {};
+  if (!isProjectLook(ed.card)) return <p className="hint" style={{ margin: 0 }}>This card has no details of its own. Choose a look like Spacecraft panel or App on a phone under Looks like and its boxes appear here.</p>;
+  return <>
+    {PROJECT_FIELDS[ed.card].map((f) => (
+      <Txt key={f.k} label={f.label} value={more[f.k] ?? ""} placeholder={f.ph} max={f.max} area={f.area} hint={f.hint}
+        onChange={(v) => ed.setItem({ card: { ...it.card, more: { ...more, [f.k]: v } } }, `pj-${f.k}`)} />
+    ))}
+    <span className="hint">An empty box leaves that piece off the card. The story and the tags show on the project&apos;s own page.</span>
   </>;
 }
 

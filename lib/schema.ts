@@ -713,6 +713,48 @@ export const SCHEMA = [
   // 2026-12-29, the owner: "remove the telegram system from settings now". The bot's token, its name, the owner's chat and the last alert's time go with it
   `WITH first AS (INSERT INTO done_once (key) VALUES ('telegram-out') ON CONFLICT DO NOTHING RETURNING key)
    DELETE FROM secrets WHERE key IN ('tg_token', 'tg_bot', 'tg_chat', 'tg_last') AND EXISTS (SELECT 1 FROM first)`,
+  // 2026-12-30, the owner kept all eight project cards of a preview ("keep all, build them on the real site"): each project in Made drawn as the thing it is
+  // (lib/projectCard.ts), with a line of its own, real links and APEX as a new card. First the cards as they were are kept in `secrets` (never sent to a
+  // browser), so the old words can be put back; the owner's stories stay as they wrote them
+  `INSERT INTO secrets (key, value)
+   SELECT 'g2_cards_before', json_agg(row_to_json(i))::text FROM items i JOIN sections s ON s.id = i.section_id WHERE s.slug = 'made' HAVING COUNT(*) > 0
+   ON CONFLICT (key) DO NOTHING`,
+  // the same order as now, with room left between two cards for a new one
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g2-cards-order') ON CONFLICT DO NOTHING RETURNING key),
+   o AS (SELECT i.id, ROW_NUMBER() OVER (ORDER BY i.sort, i.id) * 10 AS n FROM items i JOIN sections s ON s.id = i.section_id WHERE s.slug = 'made')
+   UPDATE items i SET sort = o.n FROM o WHERE o.id = i.id AND EXISTS (SELECT 1 FROM first)`,
+  // APEX, right after HEARTH and with its card's settings, only where HEARTH is (so a fresh database doesn't get it)
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g2-card-apex') ON CONFLICT DO NOTHING RETURNING key)
+   INSERT INTO items (section_id, category, type, title, subtitle, body, tags, links, sort, style, talk, card, media, image_url)
+   SELECT i.section_id, '', 'post', 'APEX', 'My own gym and meal tracker, as a real Android app.',
+     'APEX keeps my weight, protein, calories, water, steps and workouts in one place, with history and streaks.
+
+It''s a real Android app, built from one file. Everything stays on the phone, so it works with no internet, and meals are named in Bangla.
+
+When there''s a new version, APEX offers it the next time you open it.',
+     'Android, Offline, Bangla', '[{"label": "Download", "url": "https://github.com/mail6heatler/apex/releases/latest/download/Apex.apk"}, {"label": "GitHub", "url": "https://github.com/mail6heatler/apex"}]', i.sort + 5, i.style, i.talk, '{"look": "mobile", "face": "/projects/apex-icon.svg", "more": {"points": "Works offline\\nMeals named in Bangla\\nUpdates itself", "notice": "Update Apex: version 1.0.7"}}',
+     '[{"url": "/projects/apex-1.jpg", "type": "image"}, {"url": "/projects/apex-2.jpg", "type": "image"}, {"url": "/projects/apex-3.jpg", "type": "image"}]', '/projects/apex-1.jpg'
+   FROM items i JOIN sections s ON s.id = i.section_id
+   WHERE s.slug = 'made' AND s.layout = 'windows' AND i.title = 'Project-HEARTH' AND EXISTS (SELECT 1 FROM first)
+     AND NOT EXISTS (SELECT 1 FROM items x WHERE x.section_id = i.section_id AND x.title ILIKE 'apex')
+   LIMIT 1`,
+  // a card's sizes dragged for the old window go (they'd misplace the new pieces), its dock icon stays; ThinkBound's long name moves into its story;
+  // EyeHealth's screenshot is the same one with the line of a phone number cut off
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g2-cards') ON CONFLICT DO NOTHING RETURNING key),
+   v (was, title, subtitle, tags, card, links, media) AS (VALUES
+     ('Project-HEARTH', 'Project HEARTH', 'Fire burns as a ball in space. This turns NASA''s tests into safety answers for crews.', 'NASA data, AI agent, Space', '{"look": "cabin", "more": {"num": "847", "label": "NASA fire tests, cleaned up", "key": "Supported, Extrapolated, No data"}}', '[{"label": "Live site", "url": "https://project-hearth-five.vercel.app"}, {"label": "GitHub", "url": "https://github.com/mail6heatler/Project-HEARTH"}]', ''),
+     ('EyeHealth AI', 'EyeHealth AI', '7 AI models raced to sort eye scans into 8 types. Mine won, and it shows where it looked.', 'AI, Health', '{"look": "scanner", "more": {"result": "Diabetic retinopathy", "sure": "92% sure", "scores": "75.07, 80.86, 82.18, 82.29, 83.04, 87.89, 91.68", "best": "Ours", "note": "Student research, not a medical tool"}}', '[{"label": "GitHub", "url": "https://github.com/mail6heatler/EyeHealthAI"}]', '[{"url": "/projects/eye-scan.jpg", "type": "image"}, {"url": "/projects/eye-heat.jpg", "type": "image"}, {"url": "/projects/eye-app.jpg", "type": "image"}]'),
+     ('Flappy Bird: Dark Continetnt', 'Flappy Bird: Dark Continent', 'My spooky take on the classic, made in Python. A pipe is half a point, a coin is two.', 'Python, Pygame, Game', '{"look": "arcade", "more": {"press": "Flap"}}', '[{"label": "GitHub", "url": "https://github.com/mail6heatler/Flappy_Bird_Dark-Continetnt-"}]', ''),
+     ('ThinkBound', 'ThinkBound', 'Think as long as it takes. Not a token more.', 'LLM, vLLM, Research', '{"look": "ladder", "more": {"q1": "Easy", "a1": "Good enough at 1K. Stop.", "q2": "Harder", "a2": "Good enough at 4K. Stop.", "q3": "Too hard", "a3": "Still not sure at 16K, so it says so.", "note": "Research in progress. The ladder is an illustration."}}', '[{"label": "GitHub", "url": "https://github.com/mail6heatler/ThinkBound"}]', ''),
+     ('solemanhossain.com', 'solemanhossain.com', 'You''re inside it right now. I built the site, its themes and the private dashboard that runs it.', 'Next.js, PostgreSQL, three.js', '{"look": "mirror", "more": {"address": "solemanhossain.vercel.app", "name": "Shourobh", "head": "Curious by Nature.", "hello": "Say hello"}}', '[{"label": "GitHub", "url": "https://github.com/mail6heatler/solemanhossain.com"}]', ''),
+     ('Plant Disease Classifier', 'Plant Disease Classifier', 'Show it a leaf, by photo or live camera, and it names the plant and what''s wrong with it.', 'Python, PyTorch, Tkinter', '{"look": "leafy", "more": {"result": "Blueberry leaf", "sure": "93.7% sure", "stamp": "Healthy", "note": "Neural network and desktop app, in Python"}}', '[{"label": "GitHub", "url": "https://github.com/mail6heatler/Plant_Diseas_Detection_and_Quality_Classification"}]', ''),
+     ('Bank Customer Service Chatbot', 'Bank Chatbot', 'It looks in the bank''s own document first, then answers.', 'Python, RAG, Llama 3.2', '{"look": "lookup", "more": {"question": "What is the account opening process?", "source": "bank.pdf", "steps": "Fill in the signature card\\nFill in the application form\\nAn officer checks it\\nPay in your first deposit\\nGet your cheque book", "note": "Runs on your own computer, with Llama 3.2"}}', '[{"label": "GitHub", "url": "https://github.com/mail6heatler/RAG_Chatbot"}]', ''))
+   UPDATE items i SET title = v.title, subtitle = v.subtitle, tags = CASE WHEN i.tags = '' THEN v.tags ELSE i.tags END, links = v.links,
+     body = CASE WHEN i.title = 'ThinkBound' AND i.subtitle ILIKE 'ThinkBound: %' THEN '**' || SUBSTRING(i.subtitle FROM 13) || '**' || E'\\n\\n' || i.body ELSE i.body END,
+     card = ((CASE WHEN i.card LIKE '{%' THEN i.card::jsonb - 'parts' ELSE '{}'::jsonb END) || v.card::jsonb)::text,
+     media = CASE WHEN v.media = '' THEN i.media ELSE v.media END, image_url = CASE WHEN v.media = '' THEN i.image_url ELSE '/projects/eye-scan.jpg' END
+   FROM sections s, v
+   WHERE s.id = i.section_id AND s.slug = 'made' AND s.layout = 'windows' AND i.type = 'post' AND i.title = v.was AND EXISTS (SELECT 1 FROM first)`,
 ];
 
 type SeedItem = {

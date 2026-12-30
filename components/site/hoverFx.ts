@@ -209,7 +209,7 @@ export function startHoverFx(fx: HoverFxFlags) {
     on("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
       // on the reaction bar the card settles flat: tilting would slide the small buttons out from under the mouse
-      const el = (e.target as Element).closest?.(".card-foot, .reacts, .win-url a, .tv-panel") ? null : (e.target as Element).closest?.(TILT) as HTMLElement | null;
+      const el = (e.target as Element).closest?.(".card-foot, .reacts, .win-url a, .tv-panel, .pj-hot, .pj-b") ? null : (e.target as Element).closest?.(TILT) as HTMLElement | null;
       if (cur && cur.el !== el) { cur.trx = cur.try_ = cur.tlift = 0; cur = null; }
       if (el) {
         let t = live.get(el);
@@ -442,6 +442,13 @@ export function startHoverFx(fx: HoverFxFlags) {
         [".shelf-row, .tl-row", "c-big", "Read"],
         [".win-url a", "c-link", "Visit"],
         [".dock-i", "c-link", "Jump"],
+        [".pj-b", "c-link", "Visit"],
+        [".pj-scan, .pj-sheet", "c-link", "Look closer"],
+        [".pj-game, .pj-fly", "c-link", "Play"],
+        [".pj-phone", "c-link", "Next screen"],
+        [".pj-hall", "c-link", "Go deeper"],
+        [".pj-sw", "c-link", "Switch"],
+        [".pj-dots button, .pj-qs button", "c-link", "Pick"],
         [".card", "c-big", "Open"],
         ["a.ph-tile", "c-big", "Open"],
         [".post h3 a, .more-media, .md a", "c-link", "Read"],

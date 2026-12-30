@@ -12,6 +12,7 @@ import Reactions from "./Reactions";
 import BackLink from "./BackLink";
 import { FvShots } from "./FvShots";
 import { partFn, type PartAttrs, type PartFn } from "./cardParts";
+import { isProjectLook, projectFacts } from "@/lib/projectCard";
 
 /** Which parts of a full view have something in them. The dashboard asks too, to say what isn't on the page yet. */
 export function fvPresent(it: Item, reactions: boolean, layout = "notes"): Record<FvPart, boolean> {
@@ -19,7 +20,7 @@ export function fvPresent(it: Item, reactions: boolean, layout = "notes"): Recor
   return {
     pic: seen.length > 0,
     title: true,
-    facts: !!(it.date_label || it.location || it.status || MOODS[it.mood]) || cardLookOf(layout, it) === "fact" || cardLookOf(layout, it) === "ticket",
+    facts: !!(it.date_label || it.location || it.status || MOODS[it.mood]) || cardLookOf(layout, it) === "fact" || cardLookOf(layout, it) === "ticket" || projectFacts(cardLookOf(layout, it), it.card.more).length > 0,
     quote: !!it.fv.quote,
     story: !!it.body.trim() || (it.type === "poll" && it.poll_options.length > 0) || (cardLookOf(layout, it) === "bucket" && it.pass.ticks.length > 0) || (layout === "study" && !!it.study.line),
     gallery: seen.length > 1 || it.media.some((m) => m.type === "audio"),
@@ -43,7 +44,8 @@ export const FACT_NAMES: Record<string, Partial<Record<"date" | "place" | "mood"
 const BASE_NAMES = { date: "When", place: "Where", mood: "Mood", status: "Status" };
 /** A window's full view keeps its address bar as the band at the top: the link, or the file the app has open. */
 function winBand(look: string, it: Item, slug: string) {
-  const link = it.links.find((x) => /^https?:/.test(x.url)), file = fileName(it.title);
+  const web = it.links.filter((x) => /^https?:/.test(x.url)), file = fileName(it.title);
+  const link = web.find((x) => !/\.(apk|exe|dmg|zip|pdf)$/i.test(x.url)) ?? web[0]; // the project's place on the web, not its download
   if (look === "console") return "QUEST·BOY";
   if (link) return shortUrl(link.url);
   return look === "sheet" ? `${file}.xlsx` : look === "notes" ? `notes/${file}.md` : `~/${slug}/${file}`;
@@ -68,6 +70,7 @@ export default function EntryFull({ item, section, settings, factNo, index, edit
   const facts: [string, string, string][] = [];
   if (card === "manual" && owner) facts.push(["Model", owner, ""]);
   if (section.layout === "awards") for (const [k, val] of awardFacts(item)) if (val) facts.push([k, val, "specs"]);
+  if (section.layout === "windows") for (const [k, val] of projectFacts(card, item.card.more)) facts.push([k, val, ""]);
   for (const k of ["date", "place", "mood", "status"] as const) {
     const v = k === "date" ? item.date_label : k === "place" ? item.location : k === "mood" ? (mood ? `${mood.emoji} ${mood.label}` : "") : item.status || (card === "fact" ? "Rare" : "");
     if (v) facts.push([name(k), v, k]);
@@ -121,7 +124,7 @@ export default function EntryFull({ item, section, settings, factNo, index, edit
   };
 
   return (
-    <article className={`fv fvk-${card} lay-${look.layout} bg-${look.bg} open-${look.open}`} style={mood ? ({ "--mood": mood.color } as React.CSSProperties) : undefined}>
+    <article className={`fv fvk-${section.layout === "windows" && isProjectLook(card) ? "browser" : card} lay-${look.layout} bg-${look.bg} open-${look.open}`} style={mood ? ({ "--mood": mood.color } as React.CSSProperties) : undefined}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {look.bg === "pic" && wash && <img className="fv-wash" src={wash} alt="" aria-hidden />}
       <div className="fv-top">

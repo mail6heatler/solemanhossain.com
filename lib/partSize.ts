@@ -16,6 +16,7 @@ export const SIZED_PARTS = ["sub", "title", "subtitle", "body", "pic", "gallery"
   "reacts", "comments", "open", "tabs", "t-react", "t-talk", "t-share", "t-open", "strip", "face", "sticker", "specs", "stats", "bars", "art", "band", "code",
   "url", "codeview", "sheet", "term", "board", "screen", "brand", "controls",
   "route", "passinfo", "times", "stub", "ticks", "passname", "spine", "line", "shot", "panel", "bubble", "sfx", "record", "company", "span", "chips", "reader", "sign", "seal", "owner", "map", "days", "streak", "scene", "badge",
+  "pj-art", "pj-num", "pj-switch", "pj-key", "pj-phone", "pj-points", "pj-res", "pj-scores", "pj-say", "pj-ask", "pj-pad", "pj-fly", "pj-bar", "pj-pick", "pj-chat", "pj-note",
   "head", "live", "roles", "now", "clock", "greeting", "buttons", "photo", "skills", "cue", "mast", "lines",
   "cw-face", "cw-me", "cw-links", "cw-pins", "cw-head", "cw-thread", "cw-form", "cw-quick"] as const;
 

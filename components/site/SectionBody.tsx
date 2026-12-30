@@ -23,6 +23,9 @@ import ChatWindow from "./ChatWindow";
 import NoteCard from "./NoteCard";
 import StickerBar from "./StickerBar";
 import WinCard from "./WinCard";
+import ProjectFx from "./ProjectFx";
+import { isProjectLook } from "@/lib/projectCard";
+import { winLookOf } from "@/lib/cardLook";
 import TripCard from "./TripCard";
 import StudyCard from "./StudyCard";
 import ComicCard from "./ComicCard";
@@ -450,7 +453,9 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
       const m = lookFor(it).hide("pic") ? undefined : it.media[0];
       return { title: it.title, href: href(section, it), pic: it.card.face || (m?.type === "image" ? m.url : m?.thumb ?? "") };
     });
-    return row("grid3 win-row", <>{windows}</>, <Dock items={dock} />);
+    // projects drawn as the thing they are (ProjectCard.tsx) don't overlap like windows do, and get their movement from ProjectFx
+    const drawn = items.some((it) => isProjectLook(winLookOf(it.category, it.card.look)));
+    return row(`grid3 win-row${drawn ? " pj-row" : ""}`, <>{windows}{drawn && <ProjectFx motion={fx.windowfx} />}</>, <Dock items={dock} />);
   }
 
   // cards (default); as a bento grid the first (featured) card gets the big tile

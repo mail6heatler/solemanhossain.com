@@ -1,9 +1,11 @@
 import type { Item } from "@/lib/data";
 import type { Look } from "@/lib/contentStyle";
 import { questProgress, winLookOf } from "@/lib/cardLook";
+import { isProjectLook } from "@/lib/projectCard";
 import Markdown from "./Markdown";
 import PollCard from "./PollCard";
 import { Cover, MediaBadges } from "./Media";
+import ProjectCard from "./ProjectCard";
 import { Box, CardLink, LinkButtons, Meta, partFn, type PartAttrs, type PartFn } from "./cardParts";
 
 export const fileName = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "project";
@@ -42,7 +44,9 @@ export default function WinCard({ it, l, href, home, slug, vt, zoom, confetti = 
   /** the sticker buttons (StickerBar.tsx), which bring their own Open button; given the card's part function, so each button and the strip can be sized */ bar?: (p: PartFn) => React.ReactNode;
 }) {
   const p: PartFn = partFn(edit, it.card.parts);
-  const look = winLookOf(it.category, it.card.look);
+  const chosen = winLookOf(it.category, it.card.look), drawn = isProjectLook(chosen);
+  if (drawn && it.type !== "poll") return <ProjectCard it={it} l={l} look={chosen} href={href} edit={edit} foot={foot} bar={bar} />;
+  const look = drawn ? "browser" : chosen; // a poll needs its options, which a project's drawing has no room for
   const pic = it.media[0] && !l.hide("pic");
   const link = it.links.find((x) => /^https?:/.test(x.url));
   const code = (look === "browser" || look === "code") && !it.media[0] && !l.hide("pic") && it.type !== "poll"; // its tags are then in the code

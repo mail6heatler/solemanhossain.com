@@ -7,6 +7,7 @@ import { studyLookOf, type StudyInfo, type StudyLook } from "./studyItem";
 import { comicLookOf, comicPollOf, type ComicAnyLook, type ComicInfo } from "./comicItem";
 import { awardLookOf, type AwardInfo, type AwardLook } from "./awardItem";
 import { scrapLookOf, type ScrapInfo, type ScrapLook } from "./scrapItem";
+import { PROJECT_LOOKS, cleanMore, type ProjectMore } from "./projectCard";
 
 export const NOTE_LOOKS = [
   ["manual", "Instruction manual"],
@@ -21,6 +22,7 @@ export const WIN_LOOKS = [
   ["notes", "Notes app"],
   ["console", "Pocket games console"],
   ["browser", "Browser window"],
+  ...PROJECT_LOOKS, // a project drawn as the thing it is (lib/projectCard.ts), only ever chosen by hand
 ] as const;
 export const TRIP_LOOKS = [
   ["ticket", "Boarding pass"],
@@ -33,7 +35,8 @@ export type NoteLook = (typeof NOTE_LOOKS)[number][0];
 export type TripLook = (typeof TRIP_LOOKS)[number][0];
 export type WinLook = (typeof WIN_LOOKS)[number][0];
 export type CardInfo = { look: NoteLook | WinLook | TripLook | ""; /** the size of each part the owner dragged in the live editor (lib/partSize.ts) */ parts?: PartSizes;
-  /** this card's own photo (the manual's photo, the story's face); without one the card uses the hero photo */ face?: string };
+  /** this card's own photo (the manual's photo, the story's face); without one the card uses the hero photo */ face?: string;
+  /** a project card's own details (lib/projectCard.ts) */ more?: ProjectMore };
 export const EMPTY_CARD: CardInfo = { look: "" };
 
 const KEYS: string[] = [...NOTE_LOOKS.map(([k]) => k), ...WIN_LOOKS.map(([k]) => k), ...TRIP_LOOKS.map(([k]) => k)];
@@ -46,7 +49,8 @@ export function cleanCard(raw: unknown): CardInfo {
   } catch { /* unreadable: treat as empty */ }
   const parts = cleanPartSizes(o.parts);
   const face = typeof o.face === "string" && o.face.length <= 2000 && /^(https:\/\/|\/)/.test(o.face.trim()) ? o.face.trim() : "";
-  return { look: KEYS.includes(String(o.look)) ? (o.look as CardInfo["look"]) : "", ...(Object.keys(parts).length ? { parts } : {}), ...(face ? { face } : {}) };
+  const more = cleanMore(o.more);
+  return { look: KEYS.includes(String(o.look)) ? (o.look as CardInfo["look"]) : "", ...(Object.keys(parts).length ? { parts } : {}), ...(face ? { face } : {}), ...(Object.keys(more).length ? { more } : {}) };
 }
 
 /** G1: the manual for who they are, a protest sign for beliefs, a story for what's on now, a collectible card for facts. */

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Box } from "./Box";
+import { PROJECT_HINTS } from "@/lib/projectCard";
 import { NOTE_LOOKS, WIN_LOOKS, noteLookOf, winLookOf, type CardInfo } from "@/lib/cardLook";
 
 const NOTE_HINTS: Record<string, string> = {
@@ -11,6 +12,7 @@ const NOTE_HINTS: Record<string, string> = {
   plain: "The plain note.",
 };
 const WIN_HINTS: Record<string, string> = {
+  ...PROJECT_HINTS,
   sheet: "A spreadsheet of its details: status, when, where, tools (tags) and link. The first picture sits in it like a chart.",
   code: "Its details written as code, with a terminal under it that says its Status.",
   notes: "The first three lines of the text become sticky notes; tags are the folders.",
@@ -42,7 +44,7 @@ export default function CardLookPanel({ open, initial, category, kind }: { open:
       <Box name="panel" title="Card look" icon="cards" open={open}>
         <div className="f">
           <div className="fl"><label htmlFor="card-look">Looks like</label>
-            <select id="card-look" value={c.look} onChange={(e) => setC({ look: e.target.value as CardInfo["look"] })}>
+            <select id="card-look" value={c.look} onChange={(e) => setC({ ...c, look: e.target.value as CardInfo["look"] })}>
               <option value="">Automatic, from its subsection: {autoName}</option>
               {list.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </select>

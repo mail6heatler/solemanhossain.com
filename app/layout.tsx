@@ -17,6 +17,7 @@ import "./popnews.css";
 import "./power.css";
 import "./cursors.css";
 import "./scrollhint.css";
+import "./projects.css";
 import { getSettings } from "@/lib/data";
 import { homeCard, previewTags, siteOrigin } from "@/lib/preview";
 import IconFallback from "@/components/IconFallback";

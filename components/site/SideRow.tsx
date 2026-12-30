@@ -457,7 +457,10 @@ export default function SideRow({ className, fx, children, after }: { className:
     measure();
     document.fonts?.ready.then(measure).catch(() => {});
 
+    // someone is using a card (a project's game or switch, projectsEngine.ts): the row waits that long, on phones too, where only a finger down stops it
+    const holdOn = (e: Event) => { waitAtLeast((e as CustomEvent<number>).detail); steer(); };
     o.addEventListener("row-go", goTo);
+    o.addEventListener("row-hold", holdOn);
     w.addEventListener("pointermove", mouseMoved, { passive: true });
     w.addEventListener("pointerleave", mouseLeft, { passive: true });
     w.addEventListener("touchstart", fingerDown, { passive: true });
@@ -488,6 +491,7 @@ export default function SideRow({ className, fx, children, after }: { className:
       inView.disconnect();
       press.current = () => {};
       o.removeEventListener("row-go", goTo);
+      o.removeEventListener("row-hold", holdOn);
       w.removeEventListener("pointermove", mouseMoved);
       w.removeEventListener("pointerleave", mouseLeft);
       w.removeEventListener("touchstart", fingerDown);

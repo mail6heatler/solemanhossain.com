@@ -421,7 +421,7 @@ export const HELP: Record<string, Help> = {
   },
   windowfx: {
     title: "App windows pop open, with a bouncing dock",
-    what: "A section laid out as App windows (like Made) shows each project as a small app window on a desktop, with a dock of icons below. With this on, windows pop open as they arrive, their address bar fills like a page loading, and the dock's icons grow under the mouse and bounce when clicked. With it off they look the same but stay still.",
+    what: "A section laid out as App windows (like Made) shows each project as a small app window on a desktop, with a dock of icons below. With this on, windows pop open as they arrive, their address bar fills like a page loading, and the dock's icons grow under the mouse and bounce when clicked. Projects drawn as the thing they are (a spacecraft panel, an app on a phone, a small game) play a short show as they come on screen. With it off they look the same but stay still; their buttons, lens and game still work.",
     how: ["Switch on and save.", "To use it on another section, choose “App windows” as its layout, under Section settings."],
     preview: "/?demo=windowfx",
   },
