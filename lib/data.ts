@@ -322,16 +322,16 @@ export async function countUnread() {
 
 // ---------- stats ----------
 export async function getStats() {
-  const today = await queryOne("SELECT visitors, views FROM stats_daily WHERE day = CURRENT_DATE");
-  const week = await queryOne("SELECT COALESCE(SUM(visitors),0)::int AS v FROM stats_daily WHERE day > CURRENT_DATE - 7");
-  const top = await queryOne(
-    `SELECT sv.slug, SUM(sv.n)::int AS n, COALESCE(NULLIF(MAX(s.nav_label), ''), MAX(s.title)) AS title FROM section_views sv LEFT JOIN sections s ON s.slug = sv.slug
-     WHERE sv.day > CURRENT_DATE - 30 GROUP BY sv.slug ORDER BY n DESC LIMIT 1`);
-  const polls = await queryOne("SELECT COUNT(*)::int AS n FROM items WHERE type='poll' AND visible");
-  const last14 = await query(
-    `SELECT to_char(d::date, 'YYYY-MM-DD') AS day, COALESCE(s.visitors, 0)::int AS visitors
+  const [today, week, top, polls, last14] = await Promise.all([
+    queryOne("SELECT visitors, views FROM stats_daily WHERE day = CURRENT_DATE"),
+    queryOne("SELECT COALESCE(SUM(visitors),0)::int AS v FROM stats_daily WHERE day > CURRENT_DATE - 7"),
+    queryOne(`SELECT sv.slug, SUM(sv.n)::int AS n, COALESCE(NULLIF(MAX(s.nav_label), ''), MAX(s.title)) AS title FROM section_views sv LEFT JOIN sections s ON s.slug = sv.slug
+     WHERE sv.day > CURRENT_DATE - 30 GROUP BY sv.slug ORDER BY n DESC LIMIT 1`),
+    queryOne("SELECT COUNT(*)::int AS n FROM items WHERE type='poll' AND visible"),
+    query(`SELECT to_char(d::date, 'YYYY-MM-DD') AS day, COALESCE(s.visitors, 0)::int AS visitors
      FROM generate_series(CURRENT_DATE - 13, CURRENT_DATE, '1 day') d
-     LEFT JOIN stats_daily s ON s.day = d::date ORDER BY d`);
+     LEFT JOIN stats_daily s ON s.day = d::date ORDER BY d`),
+  ]);
   return {
     visitorsToday: Number(today?.visitors ?? 0),
     viewsToday: Number(today?.views ?? 0),

@@ -3,7 +3,7 @@
 // in the `secrets` table, never in the settings document.
 import { createHash, createHmac, randomBytes } from "crypto";
 import { gunzipSync, gzipSync } from "zlib";
-import { query, queryOne, type Row } from "./db";
+import { query, queryOne, wakeDb, type Row } from "./db";
 import { getSettings } from "./data";
 import type { OpsSettings } from "./ops";
 import { safetyOf } from "./safety";
@@ -201,25 +201,18 @@ export async function restoreHistory(id: number) {
 export const WRONG_PIN = "wrong PIN";
 /** a finger or face that wasn't the one kept for that browser (lib/fingerprint.ts); like a wrong PIN, it never locks the password */
 export const WRONG_FINGER = "fingerprint or face refused";
-export async function loginBlocked(ipH: string): Promise<number> {
-  const o = (await getSettings()).ops.lockout;
-  if (!o.on) return 0;
+/** What this place has left: the minutes it's locked out for (0: it isn't), and the wrong tries before that, or undefined with the lockout off (the last one
+ *  gets a warning). One look at the login history answers both. `o` is the lockout's settings, where they're already known. */
+export async function loginLimit(ipH: string, o?: OpsSettings["lockout"]): Promise<{ wait: number; tries?: number }> {
+  o ??= (await getSettings()).ops.lockout;
+  if (!o.on) return { wait: 0 };
   const r = await queryOne(`SELECT COUNT(*)::int AS n, MIN(at) AS first FROM (SELECT at FROM login_log WHERE ip_hash=$1 AND NOT ok AND note NOT IN ('${WRONG_PIN}', '${WRONG_FINGER}') AND at > NOW() - ($2 || ' minutes')::interval ORDER BY at DESC LIMIT $3) x`, [ipH, String(o.minutes), o.tries]);
-  if (Number(r?.n ?? 0) < o.tries) return 0;
-  const waited = (Date.now() - new Date(r!.first).getTime()) / 60000;
-  return Math.max(1, Math.ceil(o.minutes - waited));
+  const tries = Math.max(0, o.tries - Number(r?.n ?? 0));
+  return { tries, wait: tries ? 0 : Math.max(1, Math.ceil(o.minutes - (Date.now() - new Date(r!.first).getTime()) / 60000)) };
 }
-/** how many wrong tries this place still has before that, or undefined with the lockout off: the last one gets a warning */
-export async function triesLeft(ipH: string): Promise<number | undefined> {
-  const o = (await getSettings()).ops.lockout;
-  if (!o.on) return undefined;
-  const r = await queryOne(`SELECT COUNT(*)::int AS n FROM login_log WHERE ip_hash=$1 AND NOT ok AND note NOT IN ('${WRONG_PIN}', '${WRONG_FINGER}') AND at > NOW() - ($2 || ' minutes')::interval`, [ipH, String(o.minutes)]);
-  return Math.max(0, o.tries - Number(r?.n ?? 0));
-}
-export async function logLogin(ok: boolean, ip: string, device: string, note = "") {
-  const s = await getSettings();
-  // failed tries are always kept a while, because the lockout counts them; successful ones only with the history switch on
-  if (ok && !s.ops.loginLog.on) return;
+/** failed tries are always kept a while, because the lockout counts them; successful ones only with the history switch on (`history`) */
+export async function logLogin(ok: boolean, ip: string, device: string, note = "", history = true) {
+  if (ok && !history) return;
   await query("INSERT INTO login_log (ok, ip_hash, ip_hint, device, note) VALUES ($1,$2,$3,$4,$5)", [ok, ipHash(ip), ipHint(ip), device.slice(0, 60), note.slice(0, 80)]);
 }
 export async function listLogins() {
@@ -395,12 +388,18 @@ export async function dailyChecks() {
 }
 /** a browser whose key still holds (lib/auth.ts), in SQL */
 export const KEPT = "key_hash <> '' AND key_at > NOW() - INTERVAL '400 days'";
-export async function overviewLive() {
-  const s = await getSettings();
+/** how fast the database answers, for the Overview's live line. Asked by itself: beside other questions it would wait its turn, and the number would be theirs */
+export async function dbSpeed() {
+  await wakeDb();
   const t0 = Date.now();
   await queryOne("SELECT 1");
-  const dbMs = Date.now() - t0;
-  const [files, last, bin, failed, unanswered, browsers, health, speed, pinHash] = await Promise.all([
+  return Date.now() - t0;
+}
+export async function overviewLive(dbMs: number) {
+  const days14 = "generate_series(CURRENT_DATE - 13, CURRENT_DATE, '1 day') d";
+  const day = "to_char(d::date, 'YYYY-MM-DD')";
+  const [s, files, last, bin, failed, unanswered, browsers, health, speed, pinHash, series, views, live, hist] = await Promise.all([
+    getSettings(),
     queryOne("SELECT COALESCE(SUM(size),0)::bigint AS bytes FROM files"),
     queryOne("SELECT created_at FROM backups ORDER BY id DESC LIMIT 1"),
     queryOne("SELECT COUNT(*)::int AS n FROM bin"),
@@ -410,10 +409,6 @@ export async function overviewLive() {
     // remembered browsers, and how many have a finger or face (the safety score, lib/safety.ts)
     queryOne(`SELECT COUNT(*)::int AS kept, COUNT(*) FILTER (WHERE fp_id <> '')::int AS fingers FROM devices WHERE ${KEPT}`),
     getSecret("health_last"), getSecret("speed_last"), getSecret("pin_hash"),
-  ]);
-  const days14 = "generate_series(CURRENT_DATE - 13, CURRENT_DATE, '1 day') d";
-  const day = "to_char(d::date, 'YYYY-MM-DD')";
-  const [series, views, live, hist] = await Promise.all([
     query(`SELECT ${day} AS day,
         (SELECT COUNT(*) FROM login_log WHERE ok AND at::date = d::date)::int AS sign_ok,
         (SELECT COUNT(*) FROM login_log WHERE NOT ok AND at::date = d::date)::int AS sign_bad,

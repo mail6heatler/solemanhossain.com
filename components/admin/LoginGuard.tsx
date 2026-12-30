@@ -11,7 +11,7 @@ import { AIM, CAMERA, deskArt, FIG_TALL, GRIP, guardArt, LAMP, layer, LENS, TABL
  * with every wrong try** (the owner, the same day): he peeks over the card (1), comes with his torch (2), stands there with his arms crossed while the
  * page goes darker (3), leans in close in shades under a slow red light, because one try is left (4), and then the lights go out and the page is an
  * interrogation room: a lamp swinging over the form, him behind a table with a case file (5), and the door shut while the place is locked out (`left`).
- * LoginBox.tsx decides which. **It's for fun:** the limits are the server's (`tryPin`, `loginBlocked`), he never says which part was wrong, the words
+ * LoginBox.tsx decides which. **It's for fun:** the limits are the server's (`tryPin`, `loginLimit`), he never says which part was wrong, the words
  * beside him are decoration (the form says what happened), and the form can be read and used in every scene.
  *
  * His drawings are loginArt.ts. He's above the card where there's room, beside it (`by`) on a wide but short screen, and in the room beside it
@@ -19,8 +19,8 @@ import { AIM, CAMERA, deskArt, FIG_TALL, GRIP, guardArt, LAMP, layer, LENS, TABL
  *
  * **He arrives once per scene** (2026-12-29, the owner: in the interrogation room he popped away and came back on every wrong try). The drawing is
  * built again only when the scene changes (`level`, or which side he's on), never on another try at the same one; then only his bubble changes, with
- * the new line. **Nothing of his moves on a wrong try** (the owner, 2026-12-30): the card shakes alone, and app/login.css takes that shake back off
- * his layer, which lives inside the card.
+ * the new line. **Nothing of his moves on a wrong try** (the owner, 2026-12-30): he's beside the card in `.lgn-wrap`, which keeps still, and only the
+ * card shakes.
  */
 export type { GuardLevel } from "./loginArt";
 type Lines = Pick<OpsSettings["guard"], "first" | "caught" | "stern" | "last" | "sit" | "locked">;

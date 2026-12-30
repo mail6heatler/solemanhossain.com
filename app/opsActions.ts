@@ -10,7 +10,7 @@ import {
   restoreBin, restoreHistory, restoreSnapshot, setSecret, totpOk,
 } from "@/lib/opsServer";
 import { chatWhere } from "@/lib/chat";
-import { overviewLive as overviewLiveData, scanHealth as scanHealthNow, speedTest as speedTestNow } from "@/lib/opsServer";
+import { dbSpeed, overviewLive as overviewLiveData, scanHealth as scanHealthNow, speedTest as speedTestNow } from "@/lib/opsServer";
 
 type R = { ok: true; note?: string } | { ok: false; error: string };
 const refresh = () => revalidatePath("/", "layout");
@@ -281,6 +281,6 @@ export async function saveUsername(name: string): Promise<R> {
 }
 
 // ---------- the Overview's live cards ----------
-export async function liveOverview() { await requireAdmin(); return overviewLiveData(); }
+export async function liveOverview() { await requireAdmin(); return overviewLiveData(await dbSpeed()); }
 export async function healthNow() { await requireAdmin(); return scanHealthNow(); }
 export async function speedNow() { await requireAdmin(); return speedTestNow(); }

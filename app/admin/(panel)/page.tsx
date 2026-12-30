@@ -8,7 +8,7 @@ import CountUp from "@/components/admin/CountUp";
 import LiveCards from "@/components/admin/LiveCards";
 import VisitorBox from "@/components/admin/visitors/VisitorBox";
 import Av from "@/components/site/Av";
-import { overviewLive } from "@/lib/opsServer";
+import { dbSpeed, overviewLive } from "@/lib/opsServer";
 import { visitorBox } from "@/lib/visitsServer";
 import { siteHost } from "@/lib/preview";
 
@@ -31,10 +31,10 @@ function ago(iso: string) {
  * activity timeline and the sections as cards. Colours come from the dashboard theme's tokens (app/adminOverview.css).
  */
 export default async function Overview() {
-  await requireAdmin();
-  const liveData = await overviewLive(); // pages render in parallel with the layout, so each page must check too
-  const [settings, stats, sections, counts, recent, msgs, unread, live, reactions, recentReactions, visitors] = await Promise.all([
-    getSettings(), getStats(), getSections(), getItemCounts(), getRecentItems(5), getMessages(), countUnread(), getLiveCount(),
+  await requireAdmin(); // pages render in parallel with the layout, so each page must check too
+  const dbMs = await dbSpeed(); // before the rest, all asked at once
+  const [liveData, settings, stats, sections, counts, recent, msgs, unread, live, reactions, recentReactions, visitors] = await Promise.all([
+    overviewLive(dbMs), getSettings(), getStats(), getSections(), getItemCounts(), getRecentItems(5), getMessages(), countUnread(), getLiveCount(),
     getReactionTotals(), getRecentReactions(5), visitorBox().catch((e) => { console.error("visitorBox", e); return { now: 0, total: 0, rows: [] }; }),
   ]);
   const tz = settings.timezone || "Asia/Dhaka", now = new Date();

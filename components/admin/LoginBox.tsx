@@ -76,6 +76,9 @@ export default function LoginBox({ nick, initial, face, tz, device, gone, here, 
     } catch { setSaid("Nothing was read. Try another way in."); } // closed, or it took too long: not a wrong try
     finally { setScanning(false); }
   };
+  // the dashboard is a program of its own on the host, asleep until somebody opens it, and waking it takes a second or two. It's woken while the owner
+  // types, so it opens at once; without a session it only answers "sign in first" (requireAdmin), which nobody sees
+  useEffect(() => { void fetch("/admin", { redirect: "manual", cache: "no-store" }).catch(() => {}); }, []);
   // the username used to be kept here; a browser is remembered by its key now
   useEffect(() => { try { localStorage.removeItem("lc_admin_user"); } catch { /* nothing was kept */ } }, []);
   // ready to type, or to press Enter on
@@ -137,8 +140,10 @@ export default function LoginBox({ nick, initial, face, tz, device, gone, here, 
   if (state?.step === "pin" && state.oldPin !== undefined) old.current = state.oldPin;
   const oldPin = old.current, head = `${nick} admin`;
   return (
-    <div className="lgn-box" ref={box}>
+    <div className="lgn-wrap">
+      {/* beside the card, not in it: the card shakes after a wrong try, and nothing of his may move with it */}
       {guard && level > 0 && <LoginGuard m={guard.m} lines={guard.lines} level={level as GuardLevel} turn={Math.max(1, miss)} left={left} />}
+    <div className="lgn-box" ref={box}>
       {face ? <LoginFace art={face.art} vars={face.vars} wait={pending} out={!!guard && level > 0} no={guard ? 0 : no} /> : <div className="lgn-key" aria-hidden>{initial}</div>}
       <h1>{Array.from(head).map((c, i) => <span key={i} style={{ "--i": i } as React.CSSProperties}>{c}</span>)}</h1>
       <p className="lgn-live"><i aria-hidden /><b suppressHydrationWarning>{now}</b></p>
@@ -207,6 +212,7 @@ export default function LoginBox({ nick, initial, face, tz, device, gone, here, 
           <button className="lgn-alt" name="skip" value="1" formNoValidate disabled={pending}>don&apos;t remember this browser</button>
         </>}
       </form>
+    </div>
     </div>
   );
 }

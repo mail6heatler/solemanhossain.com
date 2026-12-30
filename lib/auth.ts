@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { getAuthRow, getSettings } from "./data";
-import { query, queryOne, type Row } from "./db";
+import { query, queryOne, wakeDb, type Row } from "./db";
 import { deviceName, PIN_LENGTH } from "./ops";
 import { getSecret, ipHint, ipOf, setSecret } from "./opsServer";
 
@@ -78,10 +78,9 @@ async function markDevice(): Promise<string> {
 
 /** signs this device in: a session of its own (Settings → Your devices can sign it out alone), and the owner's mark for the site. Answers which device it is */
 export async function createSession() {
-  const { sessionVersion } = await getAuthRow();
   const h = await headers();
   const sid = randomBytes(12).toString("hex");
-  const did = await markDevice().catch(() => "");
+  const [{ sessionVersion }, did] = await Promise.all([getAuthRow(), markDevice().catch(() => "")]);
   await query("INSERT INTO sessions (sid, device, ip_hint, did) VALUES ($1,$2,$3,$4)", [sid, deviceName(h.get("user-agent") ?? ""), ipHint(ipOf(h)), did]);
   const token = await new SignJWT({ role: "admin", v: sessionVersion, sid })
     .setProtectedHeader({ alg: "HS256" })
@@ -108,24 +107,24 @@ const KEY_COOKIE = "lc_key", KEY_PATH = "/admin";
 const keyHash = (key: string) => createHash("sha256").update(`browser:${key}`).digest("hex");
 const putKey = async (key: string) => (await cookies()).set(KEY_COOKIE, key, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: KEY_PATH, maxAge: DEVICE_AGE });
 
-/** this browser, if it's remembered and its key still holds */
-export async function rememberedHere(): Promise<{ did: string; tries: number; key: string; /** a finger or face is set up on it */ finger: boolean } | null> {
-  if (!(await getSettings()).ops.remember.on) return null;
+type Remembered = { did: string; tries: number; key: string; /** a finger or face is set up on it */ finger: boolean };
+/** this browser, if it's remembered and its key still holds. `on` is the switch (`ops.remember`), where the settings are already read */
+export async function rememberedHere(on?: boolean): Promise<Remembered | null> {
+  if (!(on ?? (await getSettings()).ops.remember.on)) return null;
   const jar = await cookies(), did = jar.get(DEVICE_COOKIE)?.value ?? "", key = jar.get(KEY_COOKIE)?.value ?? "";
   if (!/^[a-f0-9]{24}$/.test(did) || !/^[a-f0-9]{64}$/.test(key)) return null;
   const row = await queryOne<Row>("SELECT pin_tries, fp_id <> '' AS finger FROM devices WHERE did=$1 AND key_hash=$2 AND key_at > NOW() - INTERVAL '400 days'", [did, keyHash(key)]);
   return row ? { did, key, tries: Number(row.pin_tries), finger: !!row.finger } : null;
 }
 /** gives this browser a new key (the tick on the sign-in page), once the password was right */
-export async function rememberBrowser(did: string) {
-  if (!did || !(await getSettings()).ops.remember.on) return;
+export async function rememberBrowser(did: string, on: boolean) {
+  if (!did || !on) return;
   const key = randomBytes(32).toString("hex");
   await query("UPDATE devices SET key_hash=$2, key_at=NOW(), pin_tries=0 WHERE did=$1", [did, keyHash(key)]);
   await putKey(key);
 }
-/** used again: its 400 days, the longest a browser keeps a cookie, start over */
-export async function keepBrowser() {
-  const here = await rememberedHere();
+/** used again: its 400 days, the longest a browser keeps a cookie, start over. `here` is what `rememberedHere` just said */
+export async function keepBrowser(here: Remembered | null) {
   if (!here) return;
   await query("UPDATE devices SET key_at=NOW(), pin_tries=0 WHERE did=$1", [here.did]);
   await putKey(here.key);
@@ -141,6 +140,8 @@ export const forgetAllBrowsers = () => query(`UPDATE devices SET ${FORGET_KEY}`)
 /** One PIN for every remembered browser, PIN_LENGTH digits. Mixed with the server's own secret before it's hashed, or so few digits could be guessed from the hash. */
 export const PIN_TRIES = 5;
 const pinMix = (pin: string) => createHmac("sha256", secret()).update(`pin:${pin}`).digest("hex");
+/** the PIN as it's kept: its hash ("" without one), and whether it has the digits its boxes take */
+export async function pinKept() { const [hash, len] = await Promise.all([getSecret("pin_hash"), getSecret("pin_len")]); return { hash, fits: len === String(PIN_LENGTH) }; }
 export const hasPin = async () => !!(await getSecret("pin_hash"));
 export async function savePin(pin: string) { await setSecret("pin_hash", hashPassword(pinMix(pin))); await setSecret("pin_len", String(PIN_LENGTH)); }
 /** Until 2026-12-29 a PIN could have 4 to 6 digits, and its hash doesn't say how many. This is true once one was chosen, or used, in the four boxes; until then
@@ -152,13 +153,13 @@ export function pinTrouble(pin: string) {
   const steps = new Set(Array.from(pin).slice(1).map((c, i) => Number(c) - Number(pin[i])));
   return steps.size === 1 && [0, 1, -1].includes([...steps][0]) ? "That one is too easy to guess. Pick digits that don't repeat or count up." : "";
 }
-/** Tries a PIN. The try is counted before it's checked, so many at once can't get past the limit; after PIN_TRIES this browser needs the password. Answers the tries left, or "ok". */
-export async function tryPin(did: string, pin: string): Promise<"ok" | number> {
+/** Tries a PIN against the one kept (`pinKept`). The try is counted before it's checked, so many at once can't get past the limit; after PIN_TRIES this browser needs the password. Answers the tries left, or "ok". */
+export async function tryPin(did: string, pin: string, kept: { hash: string; fits: boolean }): Promise<"ok" | number> {
+  if (!kept.hash) return 0;
   const row = await queryOne<Row>("UPDATE devices SET pin_tries=pin_tries+1 WHERE did=$1 AND pin_tries < $2 RETURNING pin_tries", [did, PIN_TRIES]);
   if (!row) return 0;
-  if (!verifyHash(pinMix(pin), await getSecret("pin_hash"))) return PIN_TRIES - Number(row.pin_tries);
-  await query("UPDATE devices SET pin_tries=0 WHERE did=$1", [did]);
-  if (pin.length === PIN_LENGTH && !(await pinFits())) await setSecret("pin_len", String(PIN_LENGTH));
+  if (!verifyHash(pinMix(pin), kept.hash)) return PIN_TRIES - Number(row.pin_tries);
+  await Promise.all([query("UPDATE devices SET pin_tries=0 WHERE did=$1", [did]), pin.length === PIN_LENGTH && !kept.fits ? setSecret("pin_len", String(PIN_LENGTH)) : null]);
   return "ok";
 }
 
@@ -196,9 +197,8 @@ const saidBye = (row: Row) => (row.bye_at ? Date.now() - new Date(String(row.bye
 
 /** this session is alive: the dashboard is open on it, or was a moment ago */
 export async function sessionLive(sid: string): Promise<{ row: Row; live: boolean } | null> {
-  const row = await queryOne<Row>("SELECT revoked, last_seen, bye_at FROM sessions WHERE sid=$1", [sid]);
+  const [row, win] = await Promise.all([queryOne<Row>("SELECT revoked, last_seen, bye_at FROM sessions WHERE sid=$1", [sid]), lockWindowMs()]);
   if (!row || row.revoked) return null;
-  const win = await lockWindowMs();
   return { row, live: !win || (silentFor(row) <= win && saidBye(row) <= BYE_GRACE_MS) };
 }
 /** the dashboard is open here: said on every ping and on every dashboard page and save */
@@ -232,11 +232,10 @@ export async function isAdmin() {
   try {
     const { payload } = await jwtVerify(token, secret());
     if (payload.role !== "admin") return false;
-    const { sessionVersion } = await getAuthRow();
+    const [{ sessionVersion }, s] = await Promise.all([getAuthRow(), payload.sid ? sessionLive(String(payload.sid)) : null]);
     if (payload.v !== sessionVersion) return false;
     // a device signed out on its own (Settings → Your devices); sign-ins from before devices were listed have no session id
     if (payload.sid) {
-      const s = await sessionLive(String(payload.sid));
       // only refused here, never closed: this runs on the public site too (marking the owner's own visits), where nothing should be written
       if (!s || !s.live) return false;
       if (silentFor(s.row) > 60_000) await query("UPDATE sessions SET last_seen=NOW(), bye_at=NULL WHERE sid=$1", [String(payload.sid)]);
@@ -271,7 +270,7 @@ export async function checkTicket(ticket: string, t: "2fa" | "pin") {
 
 /** Call at the top of every admin page and every action that changes data. */
 export async function requireAdmin() {
-  if (!(await isAdmin())) redirect("/admin/login?gone=1");
+  if (!(await isAdmin())) { await wakeDb(); redirect("/admin/login?gone=1"); } // the sign-in page asks for the dashboard once to wake it up (LoginBox.tsx), and its database with it
   // a dashboard page or a save is the owner being here: it takes back a closing tab's goodbye, so moving between pages never signs them out
   await touchSession().catch(() => {});
 }
