@@ -21,7 +21,8 @@ export default function ProjectCard({ it, l, look, href, edit, foot, bar }: {
   const title = <h3 className={`pj-t${long}`} {...p("title")}>{it.title}</h3>;
   const line = it.subtitle && !l.hide("subtitle") ? <p className="pj-p" {...p("subtitle")}>{it.subtitle}</p> : null;
   const status = it.status && !(it.pinned && /feature/i.test(it.status)) ? it.status : "";
-  const meta = <Meta it={{ ...it, status }} showStatus hideDate={l.hide("date")} p={p} />;
+  // the Subsection stays on the project's own page: here the look already says what it is
+  const meta = <Meta it={{ ...it, status }} showCat={false} showStatus hideDate={l.hide("date")} p={p} />;
   const note = v("note") ? <small className="pj-note" {...p("pj-note")}>{v("note")}</small> : null;
   const links = it.links.length > 0 && (
     <span className="pj-links" {...p("links")}>

@@ -755,6 +755,11 @@ When there''s a new version, APEX offers it the next time you open it.',
      media = CASE WHEN v.media = '' THEN i.media ELSE v.media END, image_url = CASE WHEN v.media = '' THEN i.image_url ELSE '/projects/eye-scan.jpg' END
    FROM sections s, v
    WHERE s.id = i.section_id AND s.slug = 'made' AND s.layout = 'windows' AND i.type = 'post' AND i.title = v.was AND EXISTS (SELECT 1 FROM first)`,
+  // the other projects' Subsection is "Project"; APEX, made by the step above, takes the one its neighbours have
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g2-apex-sub') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE items i SET category = n.category
+   FROM sections s, (SELECT i2.section_id, i2.category FROM items i2 WHERE i2.title = 'Project HEARTH') n
+   WHERE s.id = i.section_id AND n.section_id = i.section_id AND s.slug = 'made' AND i.title = 'APEX' AND i.category = '' AND EXISTS (SELECT 1 FROM first)`,
 ];
 
 type SeedItem = {
