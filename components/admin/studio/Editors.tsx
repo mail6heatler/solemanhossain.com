@@ -8,7 +8,8 @@ import { SCRAP_DAYS, SCRAP_LOOKS, SCRAP_MOTIFS, scrapLookOf, scrapMotifOf, type 
 import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
 import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf, voteWordOf, type ComicAnyLook } from "@/lib/comicItem";
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
-import { PROJECT_FIELDS, PROJECT_HINTS, PROJECT_LOOKS, isProjectLook } from "@/lib/projectCard";
+import { PROJECT_LOOKS } from "@/lib/projectCard";
+import { DRAWN_HINTS, drawnFields, isDrawnLook, isMeLook } from "@/lib/meCard";
 import { MAX_TICKS, TRIP_VEHICLES, type TickLine } from "@/lib/tripPass";
 import { codeFor, tripContext } from "@/components/site/TripFrame";
 import { cleanStyle, isCustom, mergeStyles } from "@/lib/contentStyle";
@@ -24,7 +25,7 @@ import Av from "@/components/site/Av";
 
 /** What each card look does with an entry's words, said under the Looks like box. */
 const NOTE_HINTS: Record<string, string> = {
-  ...PROJECT_HINTS,
+  ...DRAWN_HINTS,
   manual: "Your photo is on the cover. Date is the version, Place is “made in”, tags are what it runs on, and each paragraph or line of the text is a numbered step.",
   sign: "The title is painted on the sign, in the colour of its Mood. The rest sits under it.",
   story: "The first picture fills the card, with a bar at the top for each picture. The subsection is the sticker.",
@@ -84,6 +85,7 @@ const NAMES: Record<string, string> = {
   route: "Route", passinfo: "Pass details", times: "Times", stub: "Stub & barcode", ticks: "Tick lines", passname: "Name on the pass", pass: "Pass details", vehicle: "Vehicle",
   project: "Card details", "pj-art": "Drawing", "pj-num": "Counter", "pj-switch": "Switch", "pj-key": "Colour-coded words", "pj-phone": "Phone", "pj-points": "Short points", "pj-res": "Result", "pj-scores": "Scores",
   "pj-say": "What it says", "pj-ask": "Questions", "pj-pad": "Arrow pad", "pj-fly": "Big button", "pj-bar": "Address bar", "pj-pick": "Theme dots", "pj-chat": "Chat", "pj-note": "Small note",
+  "me-spec": "Facts on the pack", "me-eye": "What the eye says", "me-now": "Where you are",
   url: "Address bar", codeview: "Code view", sheet: "Spreadsheet", term: "Terminal", board: "Sticky notes", screen: "Screen", brand: "Name plate", controls: "Buttons",
 };
 const BY_LOOK: Record<string, Record<string, string>> = {
@@ -101,6 +103,14 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   cabin: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", face: "Dock icon", "pj-art": "Window with the flame" },
   mobile: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", face: "Dock icon", pic: "Screens on the phone" },
   scanner: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", face: "Dock icon", pic: "Scan and heatmap" },
+  toybox: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Toy behind the plastic", "pj-fly": "Try me button", sticker: "Warning tape", date: "Version", place: "Made in", face: "Photo of the toy" },
+  lantern: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Poster in the dark", "pj-say": "Whisper" },
+  magnet: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", "pj-art": "Magnet and its words", "pj-ask": "The two buttons" },
+  discman: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", title: "Song", pic: "CD case", "pj-art": "CD player", "pj-fly": "Play button", brand: "Name on the player" },
+  novel: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", title: "Book", pic: "Cover", "pj-art": "The book" },
+  telly: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", title: "Show", pic: "Channels", "pj-art": "The TV" },
+  couplet: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Picture on the page", "pj-art": "The page", "pj-say": "Couplets" },
+  perfume: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", "pj-art": "The bottle", "pj-say": "Words in the air", "pj-fly": "Spray button" },
   ticket: { sub: "Carrier", band: "Pass band", title: "Destination", status: "Stamp", art: "Vehicle" },
   camera: { sub: "Camera name", band: "Camera top", status: "Stamp", art: "Vehicle" },
   bucket: { band: "Note top", art: "Bucket", status: "Stamp" },
@@ -160,7 +170,7 @@ export type Ed = {
 const DESIGN = ["face", "sticker", "specs", "stats", "bars", "art", "band", "code", "open", "codeview", "sheet", "screen", "brand", "controls", "stub", "spine", "panel", "shot", "record", "chips", "reader", "seal", "owner", "pj-switch", "pj-pad", "pj-pick"];
 /** Boxes whose words are edited somewhere else: the comment box with the reaction bar's switches, the full view's other pictures with the pictures. */
 const ALIAS: Record<string, string> = { tabs: "reacts", "t-react": "reacts", "t-talk": "reacts", "t-share": "reacts", "t-open": "reacts", strip: "reacts", comments: "reacts", gallery: "pic", url: "links", board: "body", term: "status", route: "pass", passinfo: "pass", times: "pass", passname: "pass", bubble: "title", company: "award", span: "award", sign: "award", specs: "award", streak: "days", map: "place", scene: "motif", badge: "motif", "pj-phone": "pic",
-  "pj-num": "project", "pj-key": "project", "pj-points": "project", "pj-res": "project", "pj-scores": "project", "pj-say": "project", "pj-ask": "project", "pj-fly": "project", "pj-bar": "project", "pj-chat": "project", "pj-note": "project" };
+  "pj-num": "project", "pj-key": "project", "pj-points": "project", "pj-res": "project", "pj-scores": "project", "pj-say": "project", "pj-ask": "project", "pj-fly": "project", "pj-bar": "project", "pj-chat": "project", "pj-note": "project", "me-spec": "date", "me-eye": "project", "me-now": "project" };
 
 /** Show and Hide for each box of the card buttons panel (React, Comment, Share, Open, LIVE). `above` names a level that hides it anyway. */
 function BoxToggles({ shown, above, onFlip }: { shown: (k: BarBox) => boolean; above: (k: BarBox) => string; onFlip: (k: BarBox, on: boolean) => void }) {
@@ -489,16 +499,16 @@ function PassFields({ ed }: { ed: Ed }) {
   </>;
 }
 
-/** What a project's card says beyond its title, line, pictures and buttons (lib/projectCard.ts): one box per piece of its drawing. */
+/** What a drawn card says beyond its title, line, pictures and buttons (lib/projectCard.ts, lib/meCard.ts): one box per piece of its drawing. */
 function ProjectFields({ ed }: { ed: Ed }) {
   const it = ed.item!, more = it.card.more ?? {};
-  if (!isProjectLook(ed.card)) return <p className="hint" style={{ margin: 0 }}>This card has no details of its own. Choose a look like Spacecraft panel or App on a phone under Looks like and its boxes appear here.</p>;
+  if (!isDrawnLook(ed.card)) return <p className="hint" style={{ margin: 0 }}>This card has no details of its own. Choose a drawn look, like {ed.kind === "notes" ? "CD player or Old TV" : "Spacecraft panel or App on a phone"}, under Looks like and its boxes appear here.</p>;
   return <>
-    {PROJECT_FIELDS[ed.card].map((f) => (
+    {drawnFields(ed.card).map((f) => (
       <Txt key={f.k} label={f.label} value={more[f.k] ?? ""} placeholder={f.ph} max={f.max} area={f.area} hint={f.hint}
         onChange={(v) => ed.setItem({ card: { ...it.card, more: { ...more, [f.k]: v } } }, `pj-${f.k}`)} />
     ))}
-    <span className="hint">An empty box leaves that piece off the card. The story and the tags show on the project&apos;s own page.</span>
+    <span className="hint">{isMeLook(ed.card) ? "An empty box uses the design's own word, or leaves that piece off the card. The story and the tags show on the card's own page." : "An empty box leaves that piece off the card. The story and the tags show on the project's own page."}</span>
   </>;
 }
 
@@ -694,7 +704,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
               ? <Sw label="Trips come alive" hint="The vehicle travels the route and each frame wakes as it arrives: the camera records, the bucket's handle swings, the stamp lands." on={draft.tripfx} onChange={(tripfx) => ed.setDraft((d) => ({ ...d, tripfx }))} />
               : ed.kind === "windows"
               ? <Sw label="Windows come alive" hint="Windows pop open as they arrive, their apps start up and the dock swells and bounces." on={draft.windowfx} onChange={(windowfx) => ed.setDraft((d) => ({ ...d, windowfx }))} />
-              : <Sw label="Cards come alive" hint="The manual opens, the sign waves, the story's bars run, light sweeps a collectible card." on={draft.notefx} onChange={(notefx) => ed.setDraft((d) => ({ ...d, notefx }))} />}
+              : <Sw label="Cards come alive" hint="Each card's own little show: the disc spins, the pen writes, the TV changes channel, the manual opens." on={draft.notefx} onChange={(notefx) => ed.setDraft((d) => ({ ...d, notefx }))} />}
             <Sw label="Full views arrive piece by piece" hint="An opened card's parts unfold, rise or zoom in, and its detail cards straighten when pointed at." on={draft.fullfx} onChange={(fullfx) => ed.setDraft((d) => ({ ...d, fullfx }))} />
           </div>
           <span className="hint">Every other effect is on the <a href="/admin/appearance">Appearance</a> page.</span>

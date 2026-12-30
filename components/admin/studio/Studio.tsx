@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { Item, Section } from "@/lib/data";
 import { LIVE_THEMES, MOODS, SKIN_LABELS, hasStudio, type Skin } from "@/lib/settings";
 import { cardLookOf } from "@/lib/cardLook";
-import { isProjectLook } from "@/lib/projectCard";
+import { isDrawnLook } from "@/lib/meCard";
 import { LIMITS, SIZE_PRESETS, cleanStyle, isCustom, lookOf, mergeStyles } from "@/lib/contentStyle";
 import { FV_PARTS, fvBoxes, fvLook, fvPlace, type FvBox, type FvPart } from "@/lib/fullView";
 import { pinnedFirst, toSave, withOps, type StudioData, type StudioDraft, type StudioSection, type TalkOp } from "@/lib/studio";
@@ -586,7 +586,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
       {missing.map((k) => <button key={k} type="button" onClick={(e) => openPop("card", k, e.currentTarget.getBoundingClientRect())}>＋ {partName(k, card)}</button>)}
       {item.type === "poll" && <button type="button" onClick={(e) => openPop("card", "poll", e.currentTarget.getBoundingClientRect())}>Poll options</button>}
       {win && <button type="button" onClick={(e) => openPop("card", "face", e.currentTarget.getBoundingClientRect())}>{item.card.face ? "Dock icon" : "＋ Dock icon"}</button>}
-      {win && isProjectLook(card) && <button type="button" onClick={(e) => openPop("card", "project", e.currentTarget.getBoundingClientRect())}>Card details</button>}
+      {isDrawnLook(card) && <button type="button" onClick={(e) => openPop("card", "project", e.currentTarget.getBoundingClientRect())}>Card details</button>}
       {trips && <><button type="button" onClick={(e) => openPop("card", "pass", e.currentTarget.getBoundingClientRect())}>Pass details</button><button type="button" onClick={(e) => openPop("card", "ticks", e.currentTarget.getBoundingClientRect())}>Tick lines</button><button type="button" onClick={(e) => openPop("card", "vehicle", e.currentTarget.getBoundingClientRect())}>Vehicle</button></>}
       {shelf && <><button type="button" onClick={(e) => openPop("card", "line", e.currentTarget.getBoundingClientRect())}>{item.study.line ? "Line that stuck" : "＋ Line that stuck"}</button>{card === "player" && <button type="button" onClick={(e) => openPop("card", "player", e.currentTarget.getBoundingClientRect())}>Screen &amp; type</button>}</>}
       {comic && <button type="button" onClick={(e) => openPop("card", "sfx", e.currentTarget.getBoundingClientRect())}>{item.comic.sfx ? "Sound effect" : "＋ Sound effect"}</button>}
@@ -731,7 +731,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
               </div>
               <aside className="stu-parts">
                 <span className="stu-k">Parts you can change</span>
-                {(face === "sec" ? Object.keys(SEC_NAMES) : face === "fv" ? ["fv", ...FV_PARTS.map(([k]) => `fvb:${k}`)] : [...CARD_KEYS, ...(item?.type === "poll" ? ["poll"] : []), ...(win ? [...(isProjectLook(card) ? ["project"] : []), "face"] : []), ...(trips ? ["pass", "ticks", "vehicle"] : []), ...(shelf ? ["player", "line"] : []), ...(comic ? ["sfx"] : []), ...(wall ? ["award", "face"] : []), ...(book ? ["days"] : [])]).map((k) => (
+                {(face === "sec" ? Object.keys(SEC_NAMES) : face === "fv" ? ["fv", ...FV_PARTS.map(([k]) => `fvb:${k}`)] : [...CARD_KEYS, ...(item?.type === "poll" ? ["poll"] : []), ...(isDrawnLook(card) ? ["project"] : []), ...(win || card === "toybox" ? ["face"] : []), ...(trips ? ["pass", "ticks", "vehicle"] : []), ...(shelf ? ["player", "line"] : []), ...(comic ? ["sfx"] : []), ...(wall ? ["award", "face"] : []), ...(book ? ["days"] : [])]).map((k) => (
                   <button key={k} type="button" disabled={face !== "sec" && !item} className={pop?.key === k ? "on" : ""} onClick={(e) => openPop(face === "sec" ? "sec" : face, k, e.currentTarget.getBoundingClientRect())}>
                     {face === "sec" ? SEC_NAMES[k] : k === "fv" ? "Layout & options" : partName(k, card)}<i className="ti ti-chevron-right" />
                   </button>
@@ -748,7 +748,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
 
       {pop && (
         <Popover key={`${pop.scope}:${pop.key.startsWith("fv") ? "fv" : pop.scope === "sec" ? "sec" : "card"}`} x={pop.x} y={pop.y} title={popTitle} onClose={() => setPop(null)}
-          foot={pop.scope !== "sec" && item && !pop.key.startsWith("fv") ? <><span>Also on this card:</span>{[...CARD_KEYS, "quote", ...(item.type === "poll" ? ["poll"] : []), ...(win ? [...(isProjectLook(card) ? ["project"] : []), "face"] : []), ...(trips ? ["pass", "ticks", "vehicle"] : []), ...(shelf ? ["player", "line"] : []), ...(comic ? ["sfx"] : []), ...(wall ? ["award", "face"] : []), ...(book ? ["days"] : [])].map((k) => <button key={k} type="button" className={k === pop.key ? "on" : ""} onClick={() => setPop({ ...pop, key: k })}>{partName(k, card)}</button>)}</>
+          foot={pop.scope !== "sec" && item && !pop.key.startsWith("fv") ? <><span>Also on this card:</span>{[...CARD_KEYS, "quote", ...(item.type === "poll" ? ["poll"] : []), ...(isDrawnLook(card) ? ["project"] : []), ...(win || card === "toybox" ? ["face"] : []), ...(trips ? ["pass", "ticks", "vehicle"] : []), ...(shelf ? ["player", "line"] : []), ...(comic ? ["sfx"] : []), ...(wall ? ["award", "face"] : []), ...(book ? ["days"] : [])].map((k) => <button key={k} type="button" className={k === pop.key ? "on" : ""} onClick={() => setPop({ ...pop, key: k })}>{partName(k, card)}</button>)}</>
             : pop.key.startsWith("fv") ? <><span>Full view:</span><button type="button" className={pop.key === "fv" ? "on" : ""} onClick={() => setPop({ ...pop, key: "fv" })}>Options</button>{FV_PARTS.map(([k, label]) => <button key={k} type="button" className={pop.key === `fvb:${k}` ? "on" : ""} onClick={() => setPop({ ...pop, key: `fvb:${k}` })}>{label}</button>)}</> : null}>
           {pop.scope === "sec" ? <SectionEditor ed={ed} focus={pop.key} /> : pop.key === "fv" || pop.key.startsWith("fvb:") ? <FullEditor ed={ed} k={pop.key} /> : <div key={`${sel}:${pop.key}`} className="stu-fields"><CardEditor ed={ed} k={pop.key} where={pop.scope === "fv" ? "fv" : "card"} /></div>}
         </Popover>

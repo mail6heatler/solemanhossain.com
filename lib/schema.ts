@@ -760,6 +760,27 @@ When there''s a new version, APEX offers it the next time you open it.',
    UPDATE items i SET category = n.category
    FROM sections s, (SELECT i2.section_id, i2.category FROM items i2 WHERE i2.title = 'Project HEARTH') n
    WHERE s.id = i.section_id AND n.section_id = i.section_id AND s.slug = 'made' AND i.title = 'APEX' AND i.category = '' AND EXISTS (SELECT 1 FROM first)`,
+  // 2026-12-30, the owner: the same for Me, "no preview direct so it in site with keep option": each entry drawn as the thing it's about (lib/meCard.ts), with the
+  // song's, the book's and the show's own names as titles and what the title used to say as the small label. The cards as they were are kept first
+  `INSERT INTO secrets (key, value)
+   SELECT 'g1_cards_before', json_agg(row_to_json(i))::text FROM items i JOIN sections s ON s.id = i.section_id WHERE s.slug = 'me' HAVING COUNT(*) > 0
+   ON CONFLICT (key) DO NOTHING`,
+  // the stories, pictures, order and subsections stay; sizes dragged for the old cards go, because they'd misplace the new pieces
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g1-cards') ON CONFLICT DO NOTHING RETURNING key),
+   v (was, title, subtitle, card, links) AS (VALUES
+     ('Hi there', '', '', '{"look": "toybox", "more": {"says": "Hello, I''m Shourobh. Batteries not included.\\nError 404: serious mode not found.\\nPlease don''t return me, the shop is closed.", "stamp": "Handle with care"}}', ''),
+     ('The Promise Neverland', 'The Promised Neverland', '', '{"look": "lantern", "more": {"say": "Shh. Mama is listening."}}', ''),
+     ('You pull what you are', '', '', '{"look": "magnet", "more": {"q1": "Good vibes", "good": "Kindness, Luck, Calm", "a1": "Bring calm, and calm finds you.", "q2": "Bad vibes", "bad": "Drama, Stress, Excuses", "a2": "Bring drama, and drama moves in."}}', ''),
+     ('On Repeat', 'I Want It That Way', 'Backstreet Boys, 1999. Been listening to it for quite some time.', '{"look": "discman", "more": {"kick": "On repeat", "name": "SHOURO-MAN"}}', '[{"label": "Listen", "url": "https://www.youtube.com/watch?v=4fndeDfaWCg"}]'),
+     ('Reading this book', '1984', 'George Orwell, 1949. A world where the government controls the news, the past, even your thoughts.', '{"look": "novel", "more": {"kick": "Reading now", "by": "George Orwell", "eye": "I''m watching you.", "inside": "My takeaway: think for yourself, and keep the freedom to question."}}', ''),
+     ('Watching Right Now', 'Band of Brothers', 'HBO, 2001. Ten episodes with Easy Company.', '{"look": "telly", "more": {"kick": "Watching right now"}}', ''),
+     ('Love Sayeri', '', '', '{"look": "couplet", "more": {"verses": "Capturing the universe of human emotion,\\ntwo lines at a time.\\n\\nHazaaron khwahishen aisi ke har khwahish pe dam nikle\\nBahut nikle mere armaan lekin phir bhi kam nikle\\n- Mirza Ghalib\\n\\nIshq ne Ghalib nikamma kar diya\\nWarna hum bhi aadmi the kaam ke\\n- Mirza Ghalib"}}', ''),
+     ('Scent is Sexy', '', '', '{"look": "perfume", "more": {"label": "Eau de Shourobh", "say": "Shourobh means fragrance in Bangla."}}', ''))
+   UPDATE items i SET title = CASE WHEN v.title = '' THEN i.title ELSE v.title END, subtitle = CASE WHEN v.subtitle = '' THEN i.subtitle ELSE v.subtitle END,
+     links = CASE WHEN v.links = '' OR i.links LIKE '[{%' THEN i.links ELSE v.links END,
+     card = ((CASE WHEN i.card LIKE '{%' THEN i.card::jsonb - 'parts' ELSE '{}'::jsonb END) || v.card::jsonb)::text
+   FROM sections s, v
+   WHERE s.id = i.section_id AND s.slug = 'me' AND s.layout = 'notes' AND i.type = 'post' AND i.title = v.was AND EXISTS (SELECT 1 FROM first)`,
 ];
 
 type SeedItem = {

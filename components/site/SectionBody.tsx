@@ -25,7 +25,8 @@ import StickerBar from "./StickerBar";
 import WinCard from "./WinCard";
 import ProjectFx from "./ProjectFx";
 import { isProjectLook } from "@/lib/projectCard";
-import { winLookOf } from "@/lib/cardLook";
+import { isMeLook } from "@/lib/meCard";
+import { noteLookOf, winLookOf } from "@/lib/cardLook";
 import TripCard from "./TripCard";
 import StudyCard from "./StudyCard";
 import ComicCard from "./ComicCard";
@@ -390,6 +391,7 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
           <NoteCard key={it.id} it={it} l={lookFor(it)} index={i} factNo={factNo.get(it.id) ?? i + 1} bar={(p) => <StickerBar id={it.id} href={href(section, it)} label={it.title} talk={it.talk} parts={stickerParts(p)} reactions={fx.reactions} />} href={href(section, it)}
             owner={owner} face={it.card.face ? <img src={it.card.face} alt="" loading="lazy" /> : face} vt={vt(it.id)} zoom={zoom(it)} confetti={fx.confetti} />
         ))}
+        {items.some((it) => isMeLook(noteLookOf(it.category, it.card.look))) && <ProjectFx motion={fx.notefx} of="me" />}
       </>
     ));
   }

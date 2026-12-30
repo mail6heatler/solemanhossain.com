@@ -3,10 +3,10 @@ import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "./fx";
 
 /**
- * Wakes G2's project cards: downloads projectsEngine.ts when their section is about to show. It draws nothing (`data-rider`, so the row doesn't count it as a
- * card). `motion` is the windowfx switch: off, the cards play no shows, but their switches, lens and game still answer.
+ * Wakes the drawn cards of Made or Me: downloads their engine (projectsEngine.ts, meEngine.ts) when the section is about to show. It draws nothing (`data-rider`, so the row doesn't count it as a
+ * card). `motion` is the section's movement switch: off, the cards play no shows, but their switches, lens and game still answer.
  */
-export default function ProjectFx({ motion }: { motion: boolean }) {
+export default function ProjectFx({ motion, of = "projects" }: { motion: boolean; of?: "projects" | "me" }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const row = ref.current?.parentElement, near = row?.closest<HTMLElement>(".side") ?? row; // the row itself moves sideways, off the screen
@@ -15,10 +15,10 @@ export default function ProjectFx({ motion }: { motion: boolean }) {
     const io = new IntersectionObserver((es) => {
       if (!es.some((e) => e.isIntersecting)) return;
       io.disconnect();
-      import("./projectsEngine").then((m) => { if (!gone) stop = m.startProjects(row, motion && !prefersReducedMotion()); }).catch(() => {});
+      (of === "me" ? import("./meEngine") : import("./projectsEngine")).then((m) => { if (!gone) stop = m.start(row, motion && !prefersReducedMotion()); }).catch(() => {});
     }, { rootMargin: "60% 0px" });
     io.observe(near);
     return () => { gone = true; io.disconnect(); stop(); };
-  }, [motion]);
+  }, [motion, of]);
   return <span ref={ref} data-rider hidden />;
 }

@@ -1,8 +1,10 @@
 import type { Item } from "@/lib/data";
 import { MOODS } from "@/lib/settings";
 import { noteLookOf } from "@/lib/cardLook";
+import { isMeLook } from "@/lib/meCard";
 import type { Look } from "@/lib/contentStyle";
 import Markdown from "./Markdown";
+import MeCard from "./MeCard";
 import PollCard from "./PollCard";
 import { Cover, MediaBadges } from "./Media";
 import { Box, CardLink, LinkButtons, Meta, partFn, type PartAttrs, type PartFn } from "./cardParts";
@@ -18,7 +20,9 @@ export default function NoteCard({ it, l, index, factNo, foot, bar, href, owner,
   href: string; owner: string; face: React.ReactNode; vt?: React.CSSProperties; zoom?: React.ReactNode; confetti?: boolean; edit?: boolean;
 }) {
   const p: PartFn = partFn(edit, it.card.parts);
-  const look = noteLookOf(it.category, it.card.look);
+  const chosen = noteLookOf(it.category, it.card.look), drawn = isMeLook(chosen);
+  if (drawn && it.type !== "poll") return <MeCard it={it} l={l} look={chosen} href={href} owner={owner} edit={edit} foot={foot} bar={bar} />;
+  const look = drawn ? "plain" : chosen; // a poll needs its options, which a drawing has no room for
   const m = l.hide("pic") ? undefined : it.media.find((x) => x.type !== "audio");
   const pics = it.media.filter((x) => x.type !== "audio").length;
   const mood = MOODS[it.mood];

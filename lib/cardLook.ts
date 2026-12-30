@@ -8,6 +8,7 @@ import { comicLookOf, comicPollOf, type ComicAnyLook, type ComicInfo } from "./c
 import { awardLookOf, type AwardInfo, type AwardLook } from "./awardItem";
 import { scrapLookOf, type ScrapInfo, type ScrapLook } from "./scrapItem";
 import { PROJECT_LOOKS, cleanMore, type ProjectMore } from "./projectCard";
+import { ME_LOOKS } from "./meCard";
 
 export const NOTE_LOOKS = [
   ["manual", "Instruction manual"],
@@ -15,6 +16,7 @@ export const NOTE_LOOKS = [
   ["story", "Story"],
   ["fact", "Collectible card"],
   ["plain", "Plain note"],
+  ...ME_LOOKS, // an entry drawn as the thing it's about (lib/meCard.ts), only ever chosen by hand
 ] as const;
 export const WIN_LOOKS = [
   ["sheet", "Spreadsheet"],
@@ -36,7 +38,7 @@ export type TripLook = (typeof TRIP_LOOKS)[number][0];
 export type WinLook = (typeof WIN_LOOKS)[number][0];
 export type CardInfo = { look: NoteLook | WinLook | TripLook | ""; /** the size of each part the owner dragged in the live editor (lib/partSize.ts) */ parts?: PartSizes;
   /** this card's own photo (the manual's photo, the story's face); without one the card uses the hero photo */ face?: string;
-  /** a project card's own details (lib/projectCard.ts) */ more?: ProjectMore };
+  /** a drawn card's own details (lib/projectCard.ts, lib/meCard.ts) */ more?: ProjectMore };
 export const EMPTY_CARD: CardInfo = { look: "" };
 
 const KEYS: string[] = [...NOTE_LOOKS.map(([k]) => k), ...WIN_LOOKS.map(([k]) => k), ...TRIP_LOOKS.map(([k]) => k)];

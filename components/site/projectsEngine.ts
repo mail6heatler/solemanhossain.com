@@ -1,50 +1,9 @@
-/**
- * What brings G2's project cards to life (ProjectCard.tsx draws them finished; ProjectFx.tsx downloads this). Each card has its own short show, played as it
- * comes on screen and again later when it comes back, at most two cards at a time and never while the page scrolls; and its own thing to do: a switch, a
- * phone to tap, a beam and a lens to move, questions to press, a site to go into, a game. Doing it ends the show, and a moving row waits meanwhile
- * ("row-hold", SideRow). Only transform, opacity and classes change, and nothing runs for a card that's off the screen.
- */
-type Ctl = { /** plays the show; `ok` turns false when it should stop */ show?: (ok: () => boolean) => Promise<void>; /** puts it back to how it stands finished */ rest?: () => void; /** on or off the screen */ play?: (on: boolean) => void; off?: () => void };
-type Kit = { el: HTMLElement; /** movement is allowed */ lively: () => boolean; /** the visitor is using it */ used: (ms?: number) => void; on: (t: EventTarget, type: string, fn: (e: never) => void, o?: AddEventListenerOptions) => void };
-
-const AGAIN_MS = 16000; // a card that comes back plays its show again, but not sooner than this
-const AT_ONCE = 2;
-const HOLD_MS = 6000; // how long a moving row waits after someone used a card
-const ARMED_MS = 7000; // after a tap on the scan or the leaf, a finger drags there instead of swiping the row
-
-const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const one = <T extends Element = HTMLElement>(el: Element, s: string) => el.querySelector<T>(s);
-const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
-/** Runs `f` with 0 to 1 over `ms`, once a frame, until `ok` says no. */
-const over = (ms: number, ok: () => boolean, f: (p: number) => void) => new Promise<void>((done) => {
-  const t0 = performance.now();
-  const step = (t: number) => { if (!ok()) return done(); const p = clamp((t - t0) / ms, 0, 1); f(p); if (p < 1) requestAnimationFrame(step); else done(); };
-  requestAnimationFrame(step);
-});
+import { HOLD_MS, clamp, one, over, pointAt, startShows, wait, type Ctl, type Kit } from "./cardShows";
 
 /**
- * A place on something as a share of its width and height, for the beam and the lens. The mouse moves it by passing over; a click opens the project, like
- * anywhere else on a card. A finger's swipe still moves the row: a tap moves it there, and after a tap a finger can drag it for a while.
+ * What G2's project cards do (ProjectCard.tsx draws them finished; ProjectFx.tsx downloads this): a short show each, and its own thing to do: a switch, a
+ * phone to tap, a beam and a lens to move, questions to press, a site to go into, a game. When and how often they play is cardShows.ts.
  */
-function pointAt(k: Kit, box: HTMLElement, move: (x: number, y: number) => void, leave: () => void) {
-  let r = box.getBoundingClientRect(), at = 0, armed = 0, told = 0;
-  const go = (e: PointerEvent) => {
-    if (performance.now() - at > 200) { r = box.getBoundingClientRect(); at = performance.now(); }
-    move(clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1));
-  };
-  k.on(box, "pointermove", (e: PointerEvent) => { if (e.pointerType === "mouse" ? e.movementX || e.movementY : box.classList.contains("pj-armed")) { if (performance.now() - told > 500) { told = performance.now(); k.used(); } go(e); } }, { passive: true });
-  k.on(box, "pointerleave", (e: PointerEvent) => { if (e.pointerType === "mouse") leave(); });
-  k.on(box, "click", (e: PointerEvent) => {
-    if (e.pointerType === "mouse") { one<HTMLAnchorElement>(k.el, ".card-link")?.click(); return; }
-    k.used(ARMED_MS + 500);
-    at = 0;
-    go(e);
-    box.classList.add("pj-armed");
-    clearTimeout(armed);
-    armed = window.setTimeout(() => box.classList.remove("pj-armed"), ARMED_MS);
-  });
-}
-
 const cards: Record<string, (k: Kit) => Ctl> = {
   /** the flame changes from Earth's to space's while the counter runs up */
   cabin(k) {
@@ -295,63 +254,4 @@ function arcade(k: Kit): Ctl {
   };
 }
 
-export function startProjects(row: HTMLElement, motion: boolean) {
-  const root = document.documentElement, side = row.closest(".side"), stops: (() => void)[] = [];
-  const lively = () => motion && !root.classList.contains("lite");
-  type Card = { el: HTMLElement; ctl: Ctl; on: boolean; busy: boolean; turn: number; last: number };
-  const all: Card[] = [], queue: Card[] = [];
-  let running = 0, timer = 0, ended = false;
-
-  const pump = () => {
-    clearTimeout(timer);
-    if (ended || !lively()) { queue.length = 0; return; }
-    if (queue.length && (root.classList.contains("scrolling") || document.hidden)) { timer = window.setTimeout(pump, 250); return; }
-    while (running < AT_ONCE && queue.length) {
-      const c = queue.shift()!;
-      if (!c.on || c.busy || !c.ctl.show) continue;
-      const me = ++c.turn;
-      c.busy = true; running++;
-      c.ctl.show(() => c.turn === me && !ended).catch(() => {}).finally(() => { c.busy = false; c.last = performance.now(); running--; pump(); });
-    }
-  };
-
-  for (const el of Array.from(row.querySelectorAll<HTMLElement>(".pj"))) {
-    const make = cards[Object.keys(cards).find((k) => el.classList.contains(`pj-${k}`)) ?? ""];
-    if (!make) continue;
-    const c: Card = { el, ctl: {}, on: false, busy: false, turn: 0, last: -AGAIN_MS };
-    c.ctl = make({
-      el, lively,
-      used: (ms = HOLD_MS) => { c.turn++; c.last = performance.now(); side?.dispatchEvent(new CustomEvent("row-hold", { detail: ms })); },
-      on: (t, type, fn, o) => { t.addEventListener(type, fn as unknown as EventListener, o); stops.push(() => t.removeEventListener(type, fn as unknown as EventListener, o)); },
-    });
-    all.push(c);
-  }
-
-  const io = new IntersectionObserver((es) => {
-    for (const e of es) {
-      const c = all.find((x) => x.el === e.target);
-      if (!c || c.on === e.isIntersecting) continue;
-      c.on = e.isIntersecting;
-      c.el.classList.toggle("pj-on", c.on && lively());
-      c.ctl.play?.(c.on);
-      if (!c.on) { c.turn++; c.ctl.rest?.(); } // it stands finished again by the time it's back
-      else if (performance.now() - c.last > AGAIN_MS) queue.push(c);
-    }
-    timer = window.setTimeout(pump, 350);
-  }, { threshold: 0.55 });
-  all.forEach((c) => io.observe(c.el));
-
-  const calm = () => { queue.length = 0; all.forEach((c) => { c.turn++; c.ctl.rest?.(); c.el.classList.remove("pj-on"); c.ctl.play?.(false); }); };
-  const seen = () => all.forEach((c) => c.ctl.play?.(c.on && !document.hidden));
-  window.addEventListener("lc-lite", calm);
-  document.addEventListener("visibilitychange", seen);
-  return () => {
-    ended = true;
-    clearTimeout(timer);
-    io.disconnect();
-    window.removeEventListener("lc-lite", calm);
-    document.removeEventListener("visibilitychange", seen);
-    stops.forEach((f) => f());
-    all.forEach((c) => c.ctl.off?.());
-  };
-}
+export const start = (row: HTMLElement, motion: boolean) => startShows(row, motion, cards, "pj-");

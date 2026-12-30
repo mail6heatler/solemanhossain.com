@@ -175,7 +175,7 @@ export const EFFECTS = [
   { key: "studyfx", group: "Layout", label: "Study shelf: a lamp travels along, TVs power on, books and phones wake up" },
   { key: "comicfx", group: "Layout", label: "Comic strip: a brain flies along and pops each panel" },
   { key: "awardfx", group: "Layout", label: "Achievement wall: a spotlight travels along and each card comes alive" },
-  { key: "notefx", group: "Layout", label: "Notes: a manual, a protest sign, a story and a collectible card come alive" },
+  { key: "notefx", group: "Layout", label: "Notes: the toy, the lantern, the magnet, the CD player and the other cards come alive" },
   { key: "fullfx", group: "Layout", label: "Full view: an opened note arrives piece by piece, and its details and picture move" },
   { key: "scrapfx", group: "Layout", label: "Scrapbook pages: a pencil travels along and each page comes alive" },
   { key: "chatfx", group: "Layout", label: "Chat window comes alive: messages pop in, typing dots, hearts, a moving wallpaper" },
