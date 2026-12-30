@@ -12,6 +12,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 ## Decisions for the owner
 
 - On 2026-12-26 the owner said to keep everything changed until then, so nothing from before that day is waiting for a keep or undo.
+- **The owner handles these two themselves (2026-12-30):** the Terms box (at the last check no ordinary visitor had agreed since 2026-12-27, so the visitor log stays nearly empty) and their finished CV. Both moved from Waiting to Later on the task board at their request; don't bring them up again unless they do.
 - **Not needed (2026-12-26):** the one-screen full view (the preview with four looks for an opened card). The owner removed it from the task board; don't bring it up again.
 - **For later (2026-12-26):** photos for Kaptai, Devotakhum, Cox's Bazar, train surfing, the local bus, the metro and Sajek in Adventures. The owner says when.
 - The Résumé button opens the owner's own CV since 2026-12-26: a draft they're finishing and will upload again. The file it replaced was deleted from storage the same day. When the finished CV is up and the button opens it, delete the draft (`media/my-resume-tP9K…pdf`) too: the owner agreed to both, and to using the site's storage key for these two (`npx vercel env run -e production -- node <script>` from a linked scratch folder, with `del` from `@vercel/blob`, nothing written to disk). Not with the dashboard's Unused uploads as it is, which ticks every unused file at first.
