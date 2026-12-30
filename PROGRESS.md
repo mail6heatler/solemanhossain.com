@@ -22,7 +22,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
-## G2 · Made: every project its own card (2026-12-30, live)
+## G2 · Made: every project its own card (2026-12-30, live, kept 2026-12-30)
 
 - **The ask:** more interesting project cards with great looks, and a card for APEX (`mail6heatler/apex`). "Go" to the plan, then "keep all, build them on the real site" after the private preview (https://claude.ai/artifact/6VckrmxfC7PJFCz492Qthv).
 - **Live:** eight cards: the owner's seven in the order they had, and APEX (new) near the front. Each has a new line, tags where it had none, and clean buttons (Live site, Download, GitHub). How they work: "Project cards" in `CLAUDE.md`.
@@ -30,7 +30,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - **Undo:** git tag `before-project-cards` for the design. The words come back from `g2_cards_before`.
 - **Checked** on a throwaway copy with the seven real entries: six screen sizes from 320 to 1920 wide, and every switch, button, the game, the beam and the lens with a mouse and with a finger. Not tried: a real phone.
 - **Left out on purpose:** CV Verdict (its site asks for a login) and GRIT.
-- **Waiting for the owner:** is EyeHealth AI the project behind their IEEE paper? If so, say it on the card and link the paper. Flappy Bird's screenshot shows their email in the game's credits, as it always did.
+- **Waiting for the owner:** is EyeHealth AI the project behind their IEEE paper? If so, say it on the card and link the paper. Flappy Bird's screenshot shows their email in the game's credits, as it always did; they were told, and said "keep all", so leave it unless they ask.
 
 ## LATER, TOGETHER: login and phone notifications (planned 2026-12-29, nothing built)
 
