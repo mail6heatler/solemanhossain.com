@@ -179,7 +179,7 @@ export async function login(_prev: LoginState | undefined, fd: FormData): Promis
       const left = await tryPin(here.did, str(fd, "pin", 12), pin);
       if (left !== "ok") {
         await missed(WRONG_PIN, async () => {});
-        return left ? { at: "browser", miss: true, tries: left, error: `Wrong PIN. ${left} ${left === 1 ? "try" : "tries"} left, then it asks for your password.` }
+        return left ? { at: "browser", miss: true, tries: left, error: `Wrong PIN. ${left === 1 ? "One try" : `${left} tries`} left.` }
           : scans ? { at: "browser", miss: true, pinShut: true, room: true, error: "Too many wrong PINs on this browser. Use your finger or face, or your password." }
           : { at: "pw", usePw: true, miss: true, room: true, error: "Too many wrong PINs on this browser, so it needs your password this time." };
       }

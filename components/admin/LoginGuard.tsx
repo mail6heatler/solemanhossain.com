@@ -4,30 +4,33 @@ import { createPortal } from "react-dom";
 import { toonVars } from "@/components/site/AwardToon";
 import type { MascotSettings } from "@/lib/mascot";
 import type { OpsSettings } from "@/lib/ops";
-import { AIM, CAMERA, deskArt, FIG_TALL, GRIP, guardArt, LAMP, layer, LENS, TABLE, torchArt, TORCH_ABOVE, TORCH_BESIDE, turn, type GuardLevel, type P } from "./loginArt";
+import { CAMERA, CUT, deskArt, FIG_TALL, GRIP, guardArt, H, LAMP, layer, LENS, TABLE, turn, type GuardLevel, type P } from "./loginArt";
 
 /**
  * Mini Shourobh on guard at the sign-in page (2026-12-29, the owner's pick; `settings.ops.guard`, styles in app/loginGuard.css). **He gets more serious
  * with every wrong try** (the owner, the same day): he peeks over the card (1), comes with his torch (2), stands there with his arms crossed while the
- * page goes darker (3), leans in close in shades under a slow red light, because one try is left (4), and then the lights go out and the page is an
+ * page goes darker (3), points a pistol at whoever is reading, in shades under a slow red light, because one try is left (4), and then the lights go out and the page is an
  * interrogation room: a lamp swinging over the form, him behind a table with a case file (5), and the door shut while the place is locked out (`left`).
  * LoginBox.tsx decides which. **It's for fun:** the limits are the server's (`tryPin`, `loginLimit`), he never says which part was wrong, the words
  * beside him are decoration (the form says what happened), and the form can be read and used in every scene.
  *
- * His drawings are loginArt.ts. He's above the card where there's room, beside it (`by`) on a wide but short screen, and in the room beside it
- * wherever there's width; on a small phone the card moves down for him (`--lgg-room`). The room itself goes behind the card, in the page's stage.
+ * His drawings are loginArt.ts. **He has one spot and one size, whatever happens** (the owner, 2026-12-30: "it should be fixed and totally unmovable"; until
+ * then each scene had a place and a scale of its own, and a longer message made the card taller and him ride up with it):
+ *  - on a wide screen without much room above the card he stands beside it, head to shoes, on a floor measured from the middle of the page (`floor`), never
+ *    from the card, so a card that changes height leaves him alone;
+ *  - elsewhere he stands behind the card, cut by its top edge; on a small phone the card moves down for him once, at the first wrong try (`--lgg-room`).
+ * From the first wrong try to the fourth he's the same element (`lgg-him`): he peeks, takes his place, and from then on only his arms, his face and his
+ * head change. The room (5) is another place, and it comes with the lights going out.
  *
- * **He arrives once per scene** (2026-12-29, the owner: in the interrogation room he popped away and came back on every wrong try). The drawing is
- * built again only when the scene changes (`level`, or which side he's on), never on another try at the same one; then only his bubble changes, with
- * the new line. **Nothing of his moves on a wrong try** (the owner, 2026-12-30): he's beside the card in `.lgn-wrap`, which keeps still, and only the
- * card shakes.
+ * He's beside the card in `.lgn-wrap`, which keeps still, so the card's shake after a wrong try isn't his. On another try at the same scene only his
+ * bubble changes, with the new line.
  */
 export type { GuardLevel } from "./loginArt";
 type Lines = Pick<OpsSettings["guard"], "first" | "caught" | "stern" | "last" | "sit" | "locked">;
-/** above the card: where his drawing is cut by its edge, how tall that drawing is, and how much bigger he is drawn; beside it he's drawn whole */
-const CUT = [0, 113, 226, 226, 250, TABLE], FIG = [0, 250, 250, 250, FIG_TALL, 250], ZOOM = [0, 1, 1, 1, 1, 1];
-/** how much of him stands above the card */
-const tall = (l: GuardLevel) => (CUT[l] - 14) * ZOOM[l];
+/** how much of him stands above the card at most (behind it, or behind his table), in the drawing's units: one number for every scene, so his size never changes */
+const TALL = 220;
+/** half the card at its tallest step (username and password). On a wide page this decides where he stands, so another step doesn't put him elsewhere */
+const HALF_CARD = 280;
 const versions = (t: string) => t.split("|").map((x) => x.trim()).filter(Boolean);
 export const pickLine = (t: string, i = Math.floor(Math.random() * 99)) => { const v = versions(t); return v[i % (v.length || 1)] ?? ""; };
 const SAYS = ["first", "first", "caught", "stern", "last", "sit"] as const;
@@ -40,63 +43,68 @@ export default function LoginGuard({ m, lines, level, turn: nth, left = 0, still
   /** a fixed size, for the preview in Settings */ still?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState<{ by: boolean; s: number; /** the card's top, and whether there's room for the door beside it */ top: number; wide: boolean } | null>(null);
+  const [fit, setFit] = useState<{ by: boolean; s: number; /** beside the card: how far below the middle of the page he stands */ floor: number; /** the card's top, and whether there's room for the door beside it */ top: number; wide: boolean } | null>(null);
   const [stage, setStage] = useState<HTMLElement | null>(null);
+  const seated = level === 5;
+  useLayoutEffect(() => {
+    const st = ref.current?.offsetParent?.parentElement;
+    if (!st) return;
+    st.dataset.lgg = String(level);
+    return () => { delete st.dataset.lgg; };
+  }, [level]);
   useLayoutEffect(() => {
     const box = ref.current?.offsetParent as HTMLElement | null, st = box?.parentElement;
     if (!box || !st) return;
     setStage(st);
-    st.dataset.lgg = String(level);
-    const done = () => { st.style.removeProperty("--lgg-room"); delete st.dataset.lgg; };
-    if (still) { setFit({ by: false, s: still, top: box.offsetTop, wide: false }); return done; }
+    if (still) { setFit({ by: false, s: still, floor: 0, top: box.offsetTop, wide: false }); return; }
     const look = () => {
       st.style.removeProperty("--lgg-room");
-      const s = Math.min(0.95, (box.offsetTop - 10) / tall(level)), wide = box.offsetLeft >= 340;
-      if (wide && (level === 5 || s < 0.7)) setFit({ by: true, s: 0.95, top: box.offsetTop, wide });
-      else if (s >= 0.6) setFit({ by: false, s, top: box.offsetTop, wide });
-      else { st.style.setProperty("--lgg-room", `${Math.ceil(tall(level) * 0.6) + 12}px`); setFit({ by: false, s: 0.6, top: box.offsetTop, wide }); }
+      const mid = st.clientHeight / 2, wide = box.offsetLeft >= 340, floor = Math.min(232, mid - 16);
+      const s = Math.min(0.95, ((wide ? Math.min(box.offsetTop, mid - HALF_CARD) : box.offsetTop) - 10) / TALL);
+      if (wide && (seated || s < 0.7)) setFit({ by: true, s: Math.min(0.95, (mid + floor - 70) / FIG_TALL), floor, top: box.offsetTop, wide }); // 70: his bubble, over his head
+      else if (s >= 0.6) setFit({ by: false, s, floor, top: box.offsetTop, wide });
+      else { st.style.setProperty("--lgg-room", `${Math.ceil(TALL * 0.6) + 12}px`); setFit({ by: false, s: 0.6, floor, top: box.offsetTop, wide }); }
     };
     look();
-    // the card grows as the message comes; its place on the stage is asked again then, not while anything moves
     const ro = new ResizeObserver(look);
     ro.observe(box);
     window.addEventListener("resize", look);
-    return () => { ro.disconnect(); window.removeEventListener("resize", look); done(); };
-  }, [level, still]);
+    return () => { ro.disconnect(); window.removeEventListener("resize", look); st.style.removeProperty("--lgg-room"); };
+  }, [seated, still]);
 
   const by = !!fit?.by;
   const art = useMemo(() => guardArt(m, level, by), [m, level, by]);
-  const arm = by ? TORCH_BESIDE : TORCH_ABOVE, torch = useMemo(() => (level === 2 ? torchArt(arm) : null), [level, arm]);
-  // the light: from the whole width of the lens, in the hand's own layers, so it can never leave the torch
+  const lens = art.arm?.lens;
+  // the light: from the whole width of the lens, on the same turn as the arm that holds the torch, so it can never leave it
   const beam = useMemo(() => {
-    const [a, b, c, d] = ([[LENS, -29], [LENS, -5], [LENS + 560, 150], [LENS + 560, -184]] as P[]).map((q) => turn(q, arm.aim, arm.w).map((n) => n.toFixed(1)).join(","));
-    const [p, q] = [turn([LENS, -17], arm.aim, arm.w), turn([LENS + 480, -17], arm.aim, arm.w)];
-    return layer(`<defs><linearGradient id="lggBeam" gradientUnits="userSpaceOnUse" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"><stop offset="0" stop-color="#fff1b8" stop-opacity=".75"/><stop offset=".4" stop-color="#fff1b8" stop-opacity=".26"/><stop offset="1" stop-color="#fff1b8" stop-opacity="0"/></linearGradient></defs><path d="M${a} L${b} L${c} L${d} Z" fill="url(#lggBeam)"/>`);
-  }, [arm]);
+    if (!lens) return "";
+    const wide = by ? 165 : 240, go = (q: P) => turn(q, lens.aim, lens.o), [a, b, c, d] = ([[LENS, -17], [LENS, 17], [LENS + 560, wide], [LENS + 560, -wide]] as P[]).map((q) => go(q).map((n) => n.toFixed(1)).join(",")), [p, q] = [go([LENS, 0]), go([LENS + 480, 0])];
+    return layer(`<defs><linearGradient id="lggBeam" gradientUnits="userSpaceOnUse" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"><stop offset="0" stop-color="#fff1b8" stop-opacity=".75"/><stop offset=".4" stop-color="#fff1b8" stop-opacity=".26"/><stop offset="1" stop-color="#fff1b8" stop-opacity="0"/></linearGradient></defs><path d="M${a} L${b} L${c} L${d} Z" fill="url(#lggBeam)"/>`, `0 0 240 ${FIG_TALL}`);
+  }, [lens, by]);
   const mins = `${left} minute${left === 1 ? "" : "s"}`, key = left && level === 5 ? "locked" : SAYS[level];
   const say = pickLine(lines[key], level === 5 && left ? 0 : Math.max(0, nth - level)).replaceAll("{min}", mins);
-  const u = fit ? fit.s * ZOOM[level] : 0;
   return (
-    <div ref={ref} className={`lgg lgg-l${level}${by ? " lgg-by" : ""}`} style={fit ? ({ ...toonVars(m), "--u": `${u.toFixed(3)}px`, "--fig": FIG[level], "--cut": by && level !== 5 ? FIG[level] : CUT[level] === TABLE ? 200 : CUT[level], "--edge": CUT[level] } as React.CSSProperties) : undefined} aria-hidden="true">
-      {fit && <div className="lgg-all" key={`${level}-${by}`}>
+    <div ref={ref} className={`lgg lgg-l${level}${by ? " lgg-by" : ""}`} style={fit ? ({ ...toonVars(m), "--u": `${fit.s.toFixed(3)}px`, "--floor": `${fit.floor}px`, "--fig": seated ? H : FIG_TALL, "--cut": seated ? 200 : by ? FIG_TALL : CUT, "--edge": seated ? TABLE : CUT } as React.CSSProperties) : undefined} aria-hidden="true">
+      {fit && <div className="lgg-all" key={`${seated}-${by}`}>
         <div className="lgg-fig">
           <div className="lgg-cut"><div className="lgg-him">
-            <L c="lgg-body" svg={art.body} /><L c="lgg-head" about={[120, 152]} svg={art.head} />
-            {torch && <Y c="lgg-fore" about={arm.e}><L svg={torch.arm} /></Y>}
-            {art.gun && <Y c="lgg-gun" about={AIM.s}><L svg={art.gun} /></Y>}
+            <L c="lgg-body" svg={art.body} />
+            {art.arms && <L c="lgg-arms" key={`arms${level}`} svg={art.arms} />}
+            <L c="lgg-head" key={`head${level}`} about={[120, 152]} svg={art.head} />
+            {art.arm && <L c={lens ? "lgg-fore" : "lgg-gun"} key={`arm${level}`} about={art.arm.about} svg={art.arm.svg} />}
           </div></div>
-          {torch && <Y c="lgg-fore" about={arm.e}><L c="lgg-beam" svg={beam} /></Y>}
-          {level === 5 && <><i className="lgg-table" /><L c="lgg-desk" svg={deskArt()} /></>}
+          {art.arm && beam && <Y c="lgg-fore" about={art.arm.about}><L c="lgg-beam" svg={beam} /></Y>}
+          {seated && <><i className="lgg-table" /><L c="lgg-desk" svg={deskArt()} /></>}
         </div>
-        {/* a hand on the edge only where he peeks: his arms are behind the card there. Leaning in, his own forearms go down behind it instead */}
-        {level === 1 && <><i className="lgg-grip lgg-ga" dangerouslySetInnerHTML={{ __html: HAND }} /><i className="lgg-grip lgg-gb" dangerouslySetInnerHTML={{ __html: HAND }} /></>}
+        {/* his hands on the edge while he peeks: both over the top, or one round the card's side */}
+        {level === 1 && <><i className="lgg-grip lgg-ga" dangerouslySetInnerHTML={{ __html: HAND }} />{!by && <i className="lgg-grip lgg-gb" dangerouslySetInnerHTML={{ __html: HAND }} />}</>}
         <p className="lgg-say" key={nth}>{say}</p>
       </div>}
       {fit && stage && level > 2 && createPortal(<Room level={level} left={left} top={fit.top} wide={fit.wide} by={by} small={still} />, stage)}
     </div>
   );
 }
-const HAND = `<svg class="mz-svg" viewBox="-24 -38 48 53" aria-hidden="true" focusable="false">${GRIP}</svg>`; // room above the hand for its shirt cuff
+const HAND = `<svg class="mz-svg" viewBox="-24 -20 48 40" aria-hidden="true" focusable="false">${GRIP}</svg>`; // the edge is its middle line
 
 /** what the page turns into behind the card: darker (3), a slow red light (4), the interrogation room (5) */
 function Room({ level, left, top, wide, by, small }: { level: GuardLevel; left: number; top: number; wide: boolean; by: boolean; small?: number }) {
