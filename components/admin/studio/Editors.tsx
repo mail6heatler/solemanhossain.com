@@ -9,6 +9,7 @@ import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type 
 import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf, voteWordOf, type ComicAnyLook } from "@/lib/comicItem";
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
 import { PROJECT_LOOKS, isProjectLook } from "@/lib/projectCard";
+import { isLifeLook } from "@/lib/lifeCard";
 import { DRAWN_HINTS, drawnFields, isDrawnLook } from "@/lib/drawnCard";
 import { MAX_TICKS, TRIP_VEHICLES, type TickLine } from "@/lib/tripPass";
 import { codeFor, tripContext } from "@/components/site/TripFrame";
@@ -88,6 +89,8 @@ const NAMES: Record<string, string> = {
   "me-spec": "Facts on the pack", "me-eye": "What the eye says", "me-now": "Where you are", "id-try": "Label on the shelf",
   url: "Address bar", codeview: "Code view", sheet: "Spreadsheet", term: "Terminal", board: "Sticky notes", screen: "Screen", brand: "Name plate", controls: "Buttons",
 };
+/** what Life's drawn cards call their parts (lib/lifeCard.ts); what isn't on the front is on the back */
+const LIFE_PARTS = { subtitle: "Line under the title", body: "Story (on the back)", tags: "Tags (on the back)", sub: "Looks like & subsection", date: "Date (on the back)", place: "Place (on the back)", mood: "Mood (on the back)", status: "Status (on the back)", links: "Buttons (on the back)", pic: "Pictures", scene: "Drawing without a picture", "pj-ask": "Main button", "pj-switch": "Button that turns it over" };
 const BY_LOOK: Record<string, Record<string, string>> = {
   manual: { date: "Version", place: "Made in", tags: "Runs on", body: "Steps", sub: "Manual name" },
   sign: { title: "Slogan", mood: "Paint colour", body: "Small print" },
@@ -120,6 +123,13 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   coil: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Framed picture", "pj-art": "The coil", "pj-fly": "Switch" },
   dots: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Picture", "pj-art": "The year", "pj-say": "What it comes to", "pj-ask": "Slider" },
   muncher: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Picture", "pj-art": "The machine", "pj-fly": "Feed button", "pj-num": "Books eaten" },
+  trunk: { ...LIFE_PARTS, "pj-art": "The trunk", "pj-num": "Painted on the trunk" },
+  shirt: { ...LIFE_PARTS, "pj-art": "The shirt", "pj-num": "Pocket", "pj-key": "Signatures" },
+  lift: { ...LIFE_PARTS, "pj-art": "The lift", "pj-pad": "Floors", "pj-note": "Plate over the doors" },
+  gig: { ...LIFE_PARTS, "pj-art": "The stage", "pj-num": "Song counter" },
+  turf: { ...LIFE_PARTS, "pj-art": "The pitch", "pj-res": "Scoreboard", "pj-fly": "Goal" },
+  tong: { ...LIFE_PARTS, "pj-art": "The tea stall", "pj-num": "Stall's sign" },
+  gym: { ...LIFE_PARTS, "pj-art": "The gym", "pj-num": "Rep counter", days: "Plates (ticked days)" },
   ticket: { sub: "Carrier", band: "Pass band", title: "Destination", status: "Stamp", art: "Vehicle" },
   camera: { sub: "Camera name", band: "Camera top", status: "Stamp", art: "Vehicle" },
   bucket: { band: "Note top", art: "Bucket", status: "Stamp" },
@@ -177,6 +187,8 @@ export type Ed = {
 };
 /** Boxes that are the card's own design, with nothing to type: they can only be sized and moved. */
 const DESIGN = ["face", "sticker", "specs", "stats", "bars", "art", "band", "code", "open", "codeview", "sheet", "screen", "brand", "controls", "stub", "spine", "panel", "shot", "record", "chips", "reader", "seal", "owner", "pj-switch", "pj-pad", "pj-pick"];
+/** On Life's drawn cards a floor is a picture, and the button that turns the card over has its word in Card details. */
+const LIFE_OPENS: Record<string, string> = { "pj-pad": "pic", "pj-switch": "project" };
 /** Boxes whose words are edited somewhere else: the comment box with the reaction bar's switches, the full view's other pictures with the pictures. */
 const ALIAS: Record<string, string> = { tabs: "reacts", "t-react": "reacts", "t-talk": "reacts", "t-share": "reacts", "t-open": "reacts", strip: "reacts", comments: "reacts", gallery: "pic", url: "links", board: "body", term: "status", route: "pass", passinfo: "pass", times: "pass", passname: "pass", bubble: "title", company: "award", span: "award", sign: "award", specs: "award", streak: "days", map: "place", scene: "motif", badge: "motif", "pj-phone": "pic",
   "pj-num": "project", "pj-key": "project", "pj-points": "project", "pj-res": "project", "pj-scores": "project", "pj-say": "project", "pj-ask": "project", "pj-fly": "project", "pj-bar": "project", "pj-chat": "project", "pj-note": "project", "me-spec": "date", "me-eye": "project", "me-now": "project", "id-try": "project" };
@@ -290,7 +302,7 @@ export function CardEditor({ ed, k: asked, where = "card" }: { ed: Ed; k: string
   // on a trip, the drawn vehicle and the postage stamp are the Vehicle, which can be chosen
   const k = ed.kind === "tickets" && asked === "art" && ed.card !== "bucket" ? "vehicle" : ed.kind === "study" && asked === "screen" ? "player" : asked;
   return <>
-    {k === "face" && where === "card" && ed.item ? <FaceField ed={ed} /> : DESIGN.includes(k) ? <p className="hint" style={{ margin: 0 }}>This box is part of the {where === "fv" ? "full view's" : "card's"} own design: there&apos;s nothing to type in it, but you can size it and move it anywhere.</p> : <CardFields ed={ed} k={ALIAS[k] ?? k} />}
+    {k === "face" && where === "card" && ed.item ? <FaceField ed={ed} /> : DESIGN.includes(k) && !(isLifeLook(ed.card) && k in LIFE_OPENS) ? <p className="hint" style={{ margin: 0 }}>This box is part of the {where === "fv" ? "full view's" : "card's"} own design: there&apos;s nothing to type in it, but you can size it and move it anywhere.</p> : <CardFields ed={ed} k={(isLifeLook(ed.card) && LIFE_OPENS[k]) || (ALIAS[k] ?? k)} />}
     {ed.item && (SIZED_PARTS as readonly string[]).includes(asked) && <PartSizeFields ed={ed} k={asked} where={where} />}
   </>;
 }
@@ -511,13 +523,13 @@ function PassFields({ ed }: { ed: Ed }) {
 /** What a drawn card says beyond its title, line, pictures and buttons (lib/projectCard.ts, lib/meCard.ts): one box per piece of its drawing. */
 function ProjectFields({ ed }: { ed: Ed }) {
   const it = ed.item!, more = it.card.more ?? {};
-  if (!isDrawnLook(ed.card)) return <p className="hint" style={{ margin: 0 }}>This card has no details of its own. Choose a drawn look, like {ed.kind === "notes" ? "CD player or Old TV" : ed.kind === "study" ? "Podcast studio or Lightning coil" : "Spacecraft panel or App on a phone"}, under Looks like and its boxes appear here.</p>;
+  if (!isDrawnLook(ed.card)) return <p className="hint" style={{ margin: 0 }}>This card has no details of its own. Choose a drawn look, like {ed.kind === "notes" ? "CD player or Old TV" : ed.kind === "study" ? "Podcast studio or Lightning coil" : ed.kind === "scrapbook" ? "Tin trunk or Penalty kick" : "Spacecraft panel or App on a phone"}, under Looks like and its boxes appear here.</p>;
   return <>
     {drawnFields(ed.card).map((f) => (
       <Txt key={f.k} label={f.label} value={more[f.k] ?? ""} placeholder={f.ph} max={f.max} area={f.area} hint={f.hint}
         onChange={(v) => ed.setItem({ card: { ...it.card, more: { ...more, [f.k]: v } } }, `pj-${f.k}`)} />
     ))}
-    <span className="hint">{!isProjectLook(ed.card) ? "An empty box uses the design's own word, or leaves that piece off the card. The story and the tags show on the card's own page." : "An empty box leaves that piece off the card. The story and the tags show on the project's own page."}</span>
+    <span className="hint">{isLifeLook(ed.card) ? "An empty box uses the design's own word. The pictures, their order, the story and the ticked days have boxes of their own." : !isProjectLook(ed.card) ? "An empty box uses the design's own word, or leaves that piece off the card. The story and the tags show on the card's own page." : "An empty box leaves that piece off the card. The story and the tags show on the project's own page."}</span>
   </>;
 }
 
@@ -702,7 +714,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
         <div className="fl stu-f"><span className="lab">{SEC_NAMES.motion} (for the whole site)</span>
           <div className="stu-switches">
             {ed.kind === "scrapbook"
-              ? <Sw label="Pages come alive" hint="A black marker travels the row and wakes the page it reaches: it lifts, the tape is pressed, the stamps and the patch land, the pin drops, the plates go on the bar, the time card is punched in, the pile fans out." on={draft.scrapfx} onChange={(scrapfx) => ed.setDraft((d) => ({ ...d, scrapfx }))} />
+              ? <Sw label="Pages come alive" hint="A black marker travels the row and wakes the page it reaches: it lifts, the tape is pressed, the stamps and the patch land, the pin drops, the plates go on the bar, the time card is punched in, the pile fans out. A trunk, a shirt, a lift, a stage, a pitch, a tea stall or a gym brings out its next picture." on={draft.scrapfx} onChange={(scrapfx) => ed.setDraft((d) => ({ ...d, scrapfx }))} />
               : ed.kind === "awards"
               ? <Sw label="The wall comes alive" hint="A spotlight travels the wall and wakes the card it reaches: a staff card scans, a certificate's seal shines, flashes go off on the red carpet." on={draft.awardfx} onChange={(awardfx) => ed.setDraft((d) => ({ ...d, awardfx }))} />
               : ed.kind === "comic"

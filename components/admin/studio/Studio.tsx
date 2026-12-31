@@ -6,6 +6,7 @@ import { LIVE_THEMES, MOODS, SKIN_LABELS, hasStudio, type Skin } from "@/lib/set
 import { cardLookOf } from "@/lib/cardLook";
 import { isDrawnLook } from "@/lib/drawnCard";
 import { isIdeaLook } from "@/lib/ideaCard";
+import { isLifeLook } from "@/lib/lifeCard";
 import { LIMITS, SIZE_PRESETS, cleanStyle, isCustom, lookOf, mergeStyles } from "@/lib/contentStyle";
 import { FV_PARTS, fvBoxes, fvLook, fvPlace, type FvBox, type FvPart } from "@/lib/fullView";
 import { pinnedFirst, toSave, withOps, type StudioData, type StudioDraft, type StudioSection, type TalkOp } from "@/lib/studio";
@@ -109,6 +110,8 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   const [phone, setPhone] = useState(false);
   const [skin, setSkin] = useState<string>("");
   const [pop, setPop] = useState<Pop | null>(null);
+  /** one of Life's cards shows its back, where its story is */
+  const [turned, setTurned] = useState(false);
   const [typing, setTyping] = useState<{ scope: Scope; key: string; n: number } | null>(null);
   const [menu, setMenu] = useState<{ id: number; x: number; y: number } | null>(null);
   const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
@@ -181,7 +184,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   /** a trip's number on its pass is its place among what visitors see */
   const tripNo = (it: Item) => Math.max(0, draft.items.filter((x) => x.visible || x.id === it.id).findIndex((x) => x.id === it.id));
   const cardOf = (it: Item) => book
-    ? <ScrapCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} fallback={draft.section.nav_label || draft.section.title} href="#" edit bar={stickers(it)} />
+    ? <ScrapCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} fallback={draft.section.nav_label || draft.section.title} href="#" edit turned={turned && it.id === sel} bar={stickers(it)} />
     : wall
     ? <AwardCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} code={draft.section.code} fallback={draft.section.nav_label || draft.section.title} owner={{ fullName: settings.fullName, nickname: settings.nickname, avatar: settings.avatarUrl, initials: settings.initials, mascot: settings.mascot }} href="#" edit bar={stickers(it)} />
     : comic
@@ -618,6 +621,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
       <button type="button" className="b-out b-sm" onClick={(e) => openPop("card", "reacts", e.currentTarget.getBoundingClientRect())}><i className="ti ti-mood-smile" />Reactions</button>
       <button type="button" className={`b-out b-sm${barOff(item) ? "" : " on"}`} aria-pressed={!barOff(item)} title="React, Comment, Share, Open and the LIVE strip on this card. Hidden, the card's writing and pictures take the room; its full page keeps them."
         onClick={() => setItem({ style: flipBar(item.style, barOff(item), secBarOff) }, "bar")}><i className={`ti ti-${barOff(item) ? "eye-off" : "layout-bottombar"}`} />Buttons panel: {barOff(item) ? "hidden" : "showing"}</button>
+      {isLifeLook(card) && item.type !== "poll" && <button type="button" className="b-out b-sm" title="The story, date, place, tags and buttons are on the card's back" onClick={() => { setTyping(null); setTurned((t) => !t); }}><i className="ti ti-rotate" />{turned ? "See the front" : "See the back"}</button>}
       <button type="button" className="b-out b-sm" onClick={() => setItem({ visible: !item.visible })}><i className={`ti ti-${item.visible ? "eye-off" : "eye"}`} />{item.visible ? "Hide" : "Show"}</button>
       <button type="button" className="adm-iconbtn" aria-label="More for this card" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ id: item.id, x: r.left, y: r.bottom + 6 }); }}><i className="ti ti-dots" /></button>
     </div>

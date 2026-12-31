@@ -3,11 +3,15 @@
  * Its Subsection picks the page otherwise: a photo diary gets a diary page with a taped photo, where they've lived a scrap of map with a pin,
  * rituals a habit tracker, and random snapshots a pile of photos under a paperclip.
  */
+import { LIFE_LOOKS } from "./lifeCard";
+
 export const SCRAP_LOOKS = [
   ["diary", "Diary page with a taped photo"],
   ["lived", "Scrap of map with a pin"],
   ["ritual", "Habit tracker with ticks"],
   ["snaps", "Pile of photos under a paperclip"],
+  // drawn cards that go through the pictures one press at a time (lib/lifeCard.ts), only ever chosen by hand
+  ...LIFE_LOOKS,
 ] as const;
 export type ScrapLook = (typeof SCRAP_LOOKS)[number][0];
 

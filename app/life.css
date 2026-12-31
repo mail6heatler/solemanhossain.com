@@ -1,0 +1,218 @@
+/* G7's drawn cards (lib/lifeCard.ts, components/site/LifeCard.tsx): a tin trunk, a signed school shirt, a campus lift, a concert, a penalty kick, a tea stall at
+   night, a gym mirror. Every one shows the entry's pictures one at a time, always whole, in a frame that has the picture's own shape (--ar) and nothing over it,
+   and carries the story on its back (.lf-over). They're on the project cards' frame (.pj, projects.css): the room is the size container `pj`, and the picture
+   takes what the words leave. Every colour here is a material, the same in every theme, and each card renames the theme's tokens for what sits in it. At rest
+   everything is finished; lifeEngine.ts moves it, only by transform and opacity, and what loops does so only under .pj-on. The card itself is .lf-<look>; no
+   piece inside one may have such a name */
+.sb-cell > .card.pj { flex: none; width: 100%; border-radius: min(var(--r-card), 16px); box-shadow: 0 10px 18px -12px color-mix(in srgb, var(--fg) 50%, transparent); }
+.lfc .pj-in { padding: 0; gap: 0; }
+.lf-front, .lf-back { flex: 1 0 auto; display: flex; flex-direction: column; gap: 9px; min-height: 100cqh; min-width: 0; padding: 13px; }
+.lfc:not(.lf-over) .lf-back, .lf-over .lf-front { display: none; }
+.lfc [hidden] { display: none !important; }
+.lf-stage { position: relative; flex: 99 1 0; display: flex; flex-direction: column; min-height: 170px; min-width: 0; }
+.lfc .pj-tx { flex: 0 0 auto; gap: 3px; }
+.lfc .pj-p { min-height: 1.38em; font-size: 14px; }
+.card.lfc { --on-mint: var(--on, #fff); --tf: 700 24px/1.12 "Space Grotesk", system-ui, sans-serif; }
+.card.lfc h3.pj-t { font: var(--tf); letter-spacing: -.01em; }
+.card.lfc h3.pj-t.pj-t2 { font-size: 21px; }
+.card.lfc h3.pj-t.pj-t3 { font-size: 17.5px; line-height: 1.16; }
+.card.lf-trunk { --tf: 700 24px/1.12 Fraunces, Georgia, serif; } .card.lf-shirt { --tf: 400 24px/1.14 "Permanent Marker", "Segoe Print", cursive; }
+
+/* the picture: as large as its room allows in its own shape; the border is a shadow, so it hugs the picture whatever its shape */
+.lf-shot { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; }
+.lf-pic { --b: 5px; position: relative; display: block; width: min(100cqw - 2 * var(--b), (100cqh - 2 * var(--b)) * var(--ar, 1.3333)); aspect-ratio: var(--ar, 1.3333); background: #0003; box-shadow: 0 0 0 var(--b) var(--edge, #fff), 0 calc(var(--b) + 4px) 13px #0006; }
+.lf-pic img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
+
+/* the three buttons under it */
+.lf-row { flex: none; display: flex; gap: 8px; }
+.lf-row > * { min-height: 44px; }
+.lfc .lf-go { flex: 1 1 auto; min-width: 0; padding: 0 10px; border-radius: 12px; background: var(--mint); box-shadow: 0 4px 0 var(--dp, #0005); color: var(--on, #fff); font: 700 15px/1.1 "Space Grotesk", system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform .1s; user-select: none; -webkit-user-select: none; }
+.lfc .lf-go:active { transform: translateY(3px); }
+.lfc .lf-turn, .lf-zoom { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; background: color-mix(in srgb, var(--fg) 13%, transparent); color: var(--fg); font: 700 13.5px/1 "Space Grotesk", system-ui, sans-serif; }
+.lfc .lf-turn { padding: 0 11px; transition: transform .1s; }
+.lfc .lf-turn:active { transform: translateY(2px); }
+.lf-turn i, .lf-zoom i { font-size: 17px; }
+.lf-zoom { position: relative; z-index: 2; min-width: 72px; font-variant-numeric: tabular-nums; }
+.lfc .lf-zoom .pic-zoom { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-start; width: 100%; height: 100%; padding-left: 10px; border-radius: inherit; background: none; color: inherit; font-size: 17px; opacity: 1; }
+.lfc .lf-zoom .pic-zoom:hover { scale: 1; }
+.lf-zoom b { pointer-events: none; }
+.lf-zoom .pic-zoom + b { margin-left: 21px; }
+@media (hover: hover) { .lfc .lf-turn:hover, .lf-zoom:hover { background: color-mix(in srgb, var(--fg) 22%, transparent); } }
+
+/* the back: the whole story, on the card's own paper */
+.lf-back { padding-top: 0; background: var(--bk); font-size: 14.5px; }
+.lf-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-inline: -13px; padding: 10px 13px 8px; background: var(--bk); border-bottom: 2px solid color-mix(in srgb, var(--fg) 16%, transparent); }
+.lf-top h4 { min-width: 0; margin: 0; color: inherit; font: var(--tf); font-size: 19px; overflow-wrap: break-word; }
+.lf-top .lf-turn { min-height: 38px; }
+.lfc .lf-md { color: var(--fg); font-size: 14.5px; line-height: 1.5; }
+.lf-md p { margin: 0 0 .7em; }
+.lf-back .meta { margin: 0; }
+.lf-back .tags { margin: 0; }
+
+/* 1. a tin trunk, its lid open and lined with old newspaper */
+.lf-trunk { --card: #d9b26c; --fg: #2a1a0a; --muted: #64481f; --line: #2a1a0a33; --bg: #c79c52; --mint: #a4552c; --mint-deep: #7d3a18; --on: #fff3df; --dp: #6d3315; --bk: #f1e3c2; }
+.card.lf-trunk { background: linear-gradient(#e2bf7f, #cfa35a); }
+.lf-lid { position: relative; flex: 1 1 0; display: flex; min-height: 0; margin-inline: 7px; padding: 5px 7px 6px; overflow: hidden; border: 6px solid #3e6079; border-bottom: 0; border-radius: 11px 11px 0 0; transform-origin: 50% 100%;
+  background: linear-gradient(90deg, #0000 32%, #cdbf9b 32% 34%, #0000 34% 66%, #cdbf9b 66% 68%, #0000 68%), repeating-linear-gradient(#0000 0 5px, #7b705855 5px 6px) #eadfc3; }
+.lf-trunk .lf-pic { rotate: -1deg; }
+.lf-tin { position: relative; flex: none; height: 64px; border-radius: 4px 4px 8px 8px; overflow: hidden; box-shadow: 0 8px 10px -6px #0008; }
+.lf-tin svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lf-corner { position: absolute; bottom: 0; width: 25px; height: 25px; background: radial-gradient(circle at 30% 30%, #4a3f2c 0 2px, #0000 2.5px), #b3a27a; box-shadow: inset 0 0 0 1.5px #6b5d3d; }
+.lf-corner.a { left: 0; border-radius: 0 14px 0 8px; } .lf-corner.b { right: 0; border-radius: 14px 0 8px; }
+.lf-latch { position: absolute; left: 50%; top: 0; width: 26px; height: 21px; margin-left: -13px; border-radius: 0 0 6px 6px; background: radial-gradient(circle at 50% 66%, #1d1a14 0 3px, #0000 3.5px), linear-gradient(#d3c49b, #9b8a5f); box-shadow: 0 2px 3px #0007; }
+.lf-paint { position: absolute; left: 32px; right: 32px; bottom: 9px; color: #f0e6cb; font: 800 19px/1.1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .1em; text-align: center; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 2. a white school shirt on the last day */
+.lf-shirt { --card: #f3f6fb; --fg: #16244a; --muted: #52607f; --line: #16244a2b; --bg: #e2e8f3; --mint: #1b2f6b; --mint-deep: #1d3fbb; --dp: #0b1738; --bk: #fbfcff; }
+.card.lf-shirt { background: repeating-linear-gradient(90deg, #0000 0 3px, #d9e0ee55 3px 4px), linear-gradient(100deg, #f7f9fd, #e8edf6); }
+.lf-cloth { position: absolute; left: -13px; top: -13px; width: calc(100% + 26px); height: auto; }
+.lf-placket { position: absolute; left: 50%; top: 42px; bottom: 0; width: 26px; margin-left: -13px; border-inline: 1.5px dashed #c1cbde; background: radial-gradient(circle at 50% 50%, #fff 0 3.5px, #a9b5cc 4px 5px, #0000 5.5px) 0 14px / 100% 64px; }
+.lf-names, .lf-mine { position: absolute; inset: 0; pointer-events: none; }
+.lf-names span, .lf-mine > span { position: absolute; font-family: "Permanent Marker", "Segoe Print", cursive; line-height: 1; white-space: nowrap; transform-origin: 0 50%; }
+.lf-names svg { display: block; }
+.lf-pocket { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 27%; height: 21%; min-height: 46px; padding: 9px 5px 4px; border: 1.5px dashed #a9b5cc; border-top: 5px solid #dbe2ef; border-radius: 2px 2px 13px 13px; background: #f8fafd; box-shadow: 0 2px 4px #16244a22; text-align: center; }
+.lf-pocket b { max-width: 100%; color: #7d1620; font: 700 11.5px/1.15 "Space Grotesk", sans-serif; overflow-wrap: break-word; }
+.lf-shirt .lf-shot { position: absolute; z-index: 3; left: 0; top: 34px; width: 80%; bottom: 25%; place-items: center start; pointer-events: none; }
+.lf-shirt .lf-pic { margin-left: 6px; rotate: -1.5deg; box-shadow: 0 0 0 var(--b) #fff, 0 0 0 calc(var(--b) + 1px) #c1cbde, 0 9px 14px #16244a55; }
+.lf-ink { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+.lf-ink.pj-armed { touch-action: none; }
+.lf-mine { z-index: 2; }
+.lf-mine > span { color: #c81e2c; font-size: 24px; }
+.lf-mine i { font-style: normal; }
+.lf-marker { position: absolute; z-index: 4; left: 0; top: 0; width: 17px; height: 55px; opacity: 0; pointer-events: none; }
+.lfc .lf-wash { position: absolute; z-index: 5; right: 0; top: -5px; min-height: 30px; padding: 0 10px; border-radius: 9px; background: #fff; box-shadow: 0 1px 4px #16244a55; color: #16244a; font: 700 12.5px/1 "Space Grotesk", sans-serif; }
+
+/* 3. a campus lift */
+.lf-lift { --card: #c6cdd4; --fg: #131a21; --muted: #434e59; --line: #131a2133; --bg: #aeb7c0; --mint: #0b4ea2; --mint-deep: #0b3f86; --dp: #06326a; --bk: #e9edf1; }
+.card.lf-lift { background: repeating-linear-gradient(90deg, #ffffff2e 0 1px, #0000 1px 4px), linear-gradient(100deg, #b7c0c8, #d8dee3 42%, #b2bbc4); }
+.lf-lift .lf-stage { gap: 6px; }
+.lf-lintel { flex: none; display: flex; align-items: center; gap: 10px; height: 27px; padding: 0 10px; border-radius: 6px; background: #0c1014; color: #dbe3ea; font: 600 12.5px/1 "Space Grotesk", sans-serif; }
+.lf-lintel span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lf-led { flex: none; width: 54px; color: #ff5a36; font: 700 16px/1 "Space Grotesk", system-ui, sans-serif; }
+.lf-cab { position: relative; flex: 1 1 0; display: flex; min-height: 0; padding: 4px 15px; overflow: hidden; border: 5px solid #6f7a85; border-bottom-color: #4b545d; border-radius: 4px; background: linear-gradient(#fbf4e4, #d9ccb1 78%, #93866b); }
+.lf-door { position: absolute; z-index: 1; top: 0; bottom: 0; width: 50.5%; background: repeating-linear-gradient(90deg, #ffffff30 0 1px, #0000 1px 3px), linear-gradient(90deg, #9aa5af, #c7ced5 50%, #8d98a3); box-shadow: 0 0 5px #0008; }
+.lf-door.a { left: 0; transform: translateX(-93%); border-right: 2px solid #59636d; }
+.lf-door.b { right: 0; transform: translateX(93%); border-left: 2px solid #59636d; }
+.lf-floors { flex: none; display: grid; grid-template-columns: repeat(var(--c), minmax(0, 44px)); justify-content: center; gap: 5px; }
+.lfc .lf-floors button { height: 28px; border-radius: 8px; background: #f3f6f8; box-shadow: inset 0 0 0 1.5px #77838f, 0 2px 0 #77838f; color: #1a232c; font: 700 13px/1 "Space Grotesk", sans-serif; font-variant-numeric: tabular-nums; transition: background .2s; }
+.lfc .lf-floors button.on { background: #ffb02e; box-shadow: inset 0 0 0 1.5px #8a5200, 0 0 9px #ffb02ecc; }
+@media (hover: hover) { .lfc .lf-floors button:not(.on):hover { background: #ffe2ad; } }
+
+/* 4. a concert: the picture is on the big screen, the crowd stands below it */
+.lf-gig { --card: #0a0618; --fg: #f5efff; --muted: #b8aedb; --line: #f5efff2b; --bg: #1d1240; --mint: #ffb02e; --mint-deep: #ffc766; --on: #1c1030; --dp: #a56b0c; --bk: #1a1038; }
+.lf-gig .lf-stage { margin: -13px -13px 0; padding: 11px 13px 0; overflow: hidden; background: linear-gradient(#1c0f42, #3a1a6b 52%, #92366a 88%, #c2503f); }
+.lf-beams { position: absolute; inset: 0; }
+.lf-beams svg { position: absolute; top: 8px; width: 24%; height: 104%; transform-origin: 50% 0; opacity: .3; }
+.lf-beams .b0 { left: -4%; fill: #ffb02e; transform: rotate(14deg); } .lf-beams .b1 { left: 22%; fill: #57a0ff; transform: rotate(-9deg); }
+.lf-beams .b2 { left: 54%; fill: #ff5570; transform: rotate(9deg); } .lf-beams .b3 { left: 80%; fill: #5fe3d0; transform: rotate(-14deg); }
+.lf-truss { position: relative; flex: none; width: 100%; height: 15px; }
+.lf-screen { position: relative; flex: 1 1 0; display: flex; min-height: 0; margin-top: 4px; }
+.lf-gig .lf-pic { --b: 6px; --edge: #05030d; background: #05030d; box-shadow: 0 0 0 var(--b) var(--edge), 0 0 26px 6px #ff9b5a55; }
+.lf-floorlit { position: relative; flex: none; height: 56px; margin-inline: -13px; }
+.lf-crowd { position: absolute; left: -2%; bottom: -12px; width: 104%; height: 60px; }
+.lf-crowd.c0 { bottom: -2px; fill: #54255f; } .lf-crowd.c1 { bottom: -7px; fill: #2a1244; } .lf-crowd.c2 { fill: #0a0618; }
+.lf-song { position: absolute; z-index: 1; display: flex; flex-direction: row-reverse; align-items: center; gap: 5px; right: 13px; bottom: 3px; padding: 4px 9px; border-radius: 7px; background: #0a0618e6; color: #ffc766; font: 700 12.5px/1.1 "Space Grotesk", sans-serif; }
+.lf-song b { font-family: "Space Grotesk", system-ui, sans-serif; font-size: 14px; }
+
+/* 5. a penalty kick, with a chair for a keeper */
+.lf-turf { --card: #17683a; --fg: #f3fff3; --muted: #c2e5c9; --line: #f3fff32e; --bg: #0f4a29; --mint: #ffd23e; --mint-deep: #ffdf73; --on: #12301c; --dp: #a5820b; --bk: #0f4a29; }
+.card.lf-turf { background: repeating-linear-gradient(#17683a 0 34px, #1b7442 34px 68px); }
+.lf-turf .lf-pic { --edge: #07140c; }
+.lf-turf .lf-stage { gap: 7px; }
+.lf-pitch { position: relative; flex: none; height: 114px; }
+.lf-board { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: center; gap: 8px; height: 27px; border-radius: 6px; background: #07140c; color: #e6f5e6; font: 700 13px/1 "Space Grotesk", sans-serif; overflow: hidden; }
+.lf-board b { color: #ffd23e; font: 700 17px/1 "Space Grotesk", system-ui, sans-serif; }
+.lf-board i { font-style: normal; color: #ffd23e; }
+.lf-board span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lf-board span:first-child { text-align: right; }
+.lf-board em { position: absolute; inset: 0; display: grid; place-items: center; background: #ffd23e; color: #12301c; font: 800 15px/1 "Space Grotesk", sans-serif; opacity: 0; }
+.lfc .lf-goal { position: absolute; left: 11%; right: 11%; top: 33px; height: 58px; cursor: crosshair; }
+.lf-net { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lf-chair { position: absolute; left: 0; bottom: -3px; width: 14%; transform: translateX(300%); transition: transform .45s cubic-bezier(.3,1.3,.5,1); }
+.lf-chair svg { display: block; width: 100%; height: auto; transform-origin: 50% 100%; }
+.lf-pitch::after { content: ""; position: absolute; left: 0; right: 0; top: 91px; height: 2.5px; background: #ffffffb3; }
+.lf-ball { position: absolute; z-index: 3; left: 50%; bottom: -3px; width: 24px; height: 24px; margin-left: -12px; pointer-events: none; }
+
+/* 6. a tea stall at two in the morning */
+.lf-tong { --card: #111d3b; --fg: #fff1da; --muted: #bac5e2; --line: #fff1da2b; --bg: #0b142b; --mint: #b3261e; --mint-deep: #ffc978; --on: #fff5e6; --dp: #6d120d; --bk: #17264c; }
+.lf-tong .lf-stage { margin: -13px -13px 0; padding-inline: 13px; background: radial-gradient(circle at 80% 36px, #ffc97899, #ffb54a33 26%, #0000 62%), #1a2a52; }
+.lf-roof { position: relative; flex: none; height: 27px; margin-inline: -13px; background: linear-gradient(#0004, #0000 40%), repeating-linear-gradient(90deg, #8c4a2c 0 7px, #b0603a 7px 12px, #6f3820 12px 15px); box-shadow: 0 4px 7px #0007; }
+.lf-sign { position: absolute; left: 13px; top: 4px; max-width: 70%; padding: 3px 13px 4px; border: 2px solid #ffe2ad; border-radius: 5px; background: #b3261e; color: #fff3d8; font: 700 16px/1.15 "Space Grotesk", "Nirmala UI", "Noto Sans Bengali", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 3px 5px #0006; z-index: 1; }
+.lf-bulb { position: absolute; right: 19%; top: 25px; width: 11px; height: 15px; border-radius: 40% 40% 50% 50%; background: #fff2cf; box-shadow: 0 -5px 0 -2px #1b1e24, 0 0 14px 6px #ffc97899; }
+.lf-tong .lf-shot { margin-top: 11px; margin-bottom: 5px; overflow: hidden; }
+.lf-tong .lf-pic { box-shadow: 0 0 0 var(--b) #fff; }
+.lf-counter { position: relative; flex: none; display: flex; align-items: flex-end; gap: 9px; height: 58px; margin-inline: -13px; padding: 0 13px 9px; }
+.lf-counter::before { content: ""; position: absolute; inset: auto 0 0; height: 14px; background: linear-gradient(#a5713f 0 4px, #6e4522 4px); }
+.lf-counter > * { position: relative; }
+.lf-kettle { flex: none; width: 62px; height: 49px; transform-origin: 74% 78%; }
+.lf-glass { position: relative; flex: none; width: 25px; height: 37px; margin-left: 3px; }
+.lf-glass svg { position: relative; display: block; width: 100%; height: 100%; }
+.lf-tea { position: absolute; left: 4px; right: 4px; top: 9px; bottom: 3px; border-radius: 1px 1px 4px 4px; background: linear-gradient(#e0a262 0 3px, #b2622a 3px); clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); transform-origin: 50% 100%; }
+.lf-pour { position: absolute; left: 50%; bottom: 5px; width: 3px; height: 40px; margin-left: -1.5px; border-radius: 3px; background: #b2622a; transform: scaleY(0); transform-origin: 50% 0; }
+.lf-glass em { position: absolute; left: 9px; top: -13px; width: 5px; height: 15px; border-radius: 9px; background: #fff; opacity: .2; } .lf-glass em.s2 { left: 15px; top: -10px; opacity: .14; }
+.lf-done { flex: none; display: flex; align-items: baseline; gap: 4px; padding: 4px 8px; margin-bottom: 9px; border-radius: 6px; background: #0b142b; color: #ffc978; font: 700 12.5px/1 "Space Grotesk", sans-serif; font-variant-numeric: tabular-nums; }
+.lf-done b { font-size: 15px; }
+.lf-empties { flex: 1 1 0; min-width: 0; display: flex; gap: 2px; overflow: hidden; }
+.lf-empties svg { flex: none; width: 12px; height: 17px; opacity: 0; transition: opacity .3s; } .lf-empties svg.on { opacity: 1; }
+.lf-clock { flex: none; width: 41px; height: 41px; margin-bottom: 6px; border: 3px solid #d8b98a; border-radius: 50%; background: radial-gradient(circle, #1b1e24 0 2.5px, #0000 3px), conic-gradient(from -3deg, #1b1e24 0 6deg, #0000 0 90deg, #1b1e24 0 96deg, #0000 0 180deg, #1b1e24 0 186deg, #0000 0 270deg, #1b1e24 0 276deg, #0000 0), #fff7e6; }
+.lf-clock::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #fff7e6; }
+.lf-clock i { position: absolute; left: 50%; bottom: 50%; border-radius: 3px; background: #1b1e24; transform-origin: 50% 100%; transition: transform .8s cubic-bezier(.3,.9,.3,1); }
+.lf-clock .h { width: 3px; height: 10px; margin-left: -1.5px; } .lf-clock .m { width: 2px; height: 14px; margin-left: -1px; background: #b3261e; }
+
+/* 7. a gym: the picture in the mirror, and the week's days as plates on the bar */
+.lf-gym { --card: #1b1d21; --fg: #f3f5f7; --muted: #adb5bf; --line: #f3f5f72b; --bg: #101114; --mint: #d3281f; --mint-deep: #ff8378; --on: #fff; --dp: #7c100a; --bk: #24272c; }
+.card.lf-gym { background: radial-gradient(circle at 20% 30%, #4a4f58 0 1px, #0000 1.5px) 0 0 / 17px 19px, radial-gradient(circle at 70% 60%, #7a2a26 0 1px, #0000 1.5px) 0 0 / 23px 29px, #1b1d21; }
+.lf-mirror { position: relative; flex: 1 1 0; display: flex; min-height: 0; padding: 3px 0; border: 2px solid #59626d; border-radius: 4px; background: linear-gradient(118deg, #7f8b9833 0 18%, #c4d0dc4d 18% 26%, #7f8b982b 26% 58%, #c4d0dc3b 58% 62%, #7f8b9826 62%) #22262c; }
+.lf-mirror::before { content: ""; position: absolute; left: 8%; right: 8%; top: -8px; height: 4px; border-radius: 4px; background: #f1f7ff; box-shadow: 0 0 12px 3px #cfe4ff66; }
+.lf-gym .lf-stage { padding-top: 5px; }
+.lf-gym .lf-pic { --b: 0px; }
+.lf-rack { position: relative; flex: none; height: 70px; }
+.lf-post { position: absolute; bottom: -4px; width: 7px; height: 38px; border-radius: 3px 3px 0 0; background: linear-gradient(90deg, #6d7681, #3c434b); }
+.lf-post.a { left: 36%; } .lf-post.b { right: 42%; }
+.lf-bar { position: absolute; z-index: 1; left: 0; right: 0; bottom: 5px; height: 50px; display: flex; align-items: center; justify-content: space-between; padding-inline: 9px; }
+.lf-bar > i { position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: linear-gradient(#f2f5f8, #8b95a0); }
+.lf-side { position: relative; display: flex; align-items: center; gap: 3px; }
+.lf-plate { display: grid; place-items: center; width: 21px; height: 48px; border-radius: 5px; background: var(--pl); box-shadow: inset 0 0 0 1.5px #0006, inset 3px 0 #ffffff3d; color: #fff; font: 800 13px/1 "Space Grotesk", sans-serif; }
+.lf-plate.d0, .lf-plate.d6 { --pl: #c8231b; } .lf-plate.d1, .lf-plate.d5 { --pl: #1e56b0; } .lf-plate.d2 { --pl: #17703a; } .lf-plate.d3 { --pl: #33383f; } .lf-plate.d4 { --pl: #8a5a08; }
+.lf-plate.off { background: #1b1d21; box-shadow: none; border: 2px dashed #aab3bd; color: #c9d0d8; }
+.lf-reps { position: absolute; left: 50%; top: 5px; translate: -58% 0; display: flex; align-items: baseline; gap: 5px; color: #adb5bf; font: 700 12.5px/1 "Space Grotesk", sans-serif; white-space: nowrap; }
+.lf-reps b { color: #ff8378; font: 700 18px/1 "Space Grotesk", system-ui, sans-serif; }
+
+/* what moves by itself, only while the card is on screen */
+.pj-on .lf-glass em { animation: lf-steam 2.6s ease-in-out infinite; } .pj-on .lf-glass em.s2 { animation-delay: -1.3s; }
+@keyframes lf-steam { 0% { transform: translateY(5px) scaleY(.6); opacity: 0; } 40% { opacity: .3; } 100% { transform: translateY(-9px) scaleY(1.2); opacity: 0; } }
+.pj-on .lf-beams .b0, .pj-on .lf-beams .b2 { animation: lf-sway 5.2s ease-in-out infinite alternate; } .pj-on .lf-beams .b1, .pj-on .lf-beams .b3 { animation: lf-sway2 6.4s ease-in-out infinite alternate; }
+@keyframes lf-sway { from { transform: rotate(16deg); } to { transform: rotate(-12deg); } }
+@keyframes lf-sway2 { from { transform: rotate(-16deg); } to { transform: rotate(12deg); } }
+html:is(.scrolling, .lite) :is(.lf-glass em, .lf-beams svg) { animation-play-state: paused; }
+
+/* a lower room: the buttons panel is showing, or the screen is short */
+@container pj (max-height: 418px) {
+  .lf-front { gap: 6px; padding-block: 10px; }
+  .lf-row > * { min-height: 37px; }
+  .lfc .lf-go { font-size: 14.5px; }
+  .card.lfc h3.pj-t { font-size: 20px; } .card.lfc h3.pj-t.pj-t2 { font-size: 18.5px; } .card.lfc h3.pj-t.pj-t3 { font-size: 16px; }
+  .lfc .pj-tx { gap: 1px; }
+  .lfc .pj-p { font-size: 13px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+  .lf-tin { height: 47px; } .lf-latch { height: 16px; } .lf-paint { bottom: 6px; font-size: 15.5px; } .lf-corner { width: 19px; height: 19px; }
+  .lf-gig .lf-stage, .lf-tong .lf-stage { margin-top: -10px; }
+  .lf-cloth { top: -10px; }
+  .lf-lift .lf-stage { gap: 5px; } .lf-lintel { height: 23px; } .lfc .lf-floors { gap: 4px; } .lfc .lf-floors button { height: 24px; }
+  .lf-cab { padding-block: 3px; border-width: 4px; }
+  .lf-floorlit { height: 40px; } .lf-crowd { height: 48px; }
+  .lf-turf .lf-stage { gap: 5px; } .lf-pitch { height: 80px; } .lf-board { height: 21px; } .lfc .lf-goal { top: 25px; height: 40px; } .lf-pitch::after { top: 64px; } .lf-ball { width: 20px; height: 20px; margin-left: -10px; }
+  .lf-roof { height: 22px; } .lf-sign { top: 3px; font-size: 14px; padding-block: 1px 2px; } .lf-bulb { top: 20px; } .lf-tong .lf-shot { margin-top: 8px; }
+  .lf-counter { height: 50px; padding-bottom: 7px; } .lf-kettle { width: 54px; height: 42px; } .lf-glass { width: 22px; height: 32px; } .lf-clock { width: 37px; height: 37px; margin-bottom: 4px; }
+  .lf-rack { height: 56px; } .lf-bar { height: 40px; bottom: 3px; } .lf-plate { height: 38px; width: 19px; } .lf-post { height: 30px; }
+}
+@container pj (max-width: 300px) {
+  .lf-front, .lf-back { padding-inline: 11px; } .lf-top { margin-inline: -11px; padding-inline: 11px; }
+  .lf-row { gap: 6px; }
+  .lf-front .lf-turn span { display: none; }
+  .lfc .lf-go { font-size: 14px; padding-inline: 6px; }
+  .card.lfc h3.pj-t { font-size: 19px; } .card.lfc h3.pj-t.pj-t2 { font-size: 17px; } .card.lfc h3.pj-t.pj-t3 { font-size: 15px; }
+  .lfc .pj-p { font-size: 13px; }
+  .lf-empties { visibility: hidden; }
+  .lf-plate { width: 17px; } .lf-side { gap: 2px; }
+}
+/* a phone on its side: the writing scrolls, the drawings keep a size that reads */
+@container pj (max-height: 300px) { .lf-stage { min-height: 200px; } }

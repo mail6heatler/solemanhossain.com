@@ -805,6 +805,17 @@ When there''s a new version, APEX offers it the next time you open it.',
      card = ((CASE WHEN i.card LIKE '{%' THEN i.card::jsonb - 'parts' ELSE '{}'::jsonb END) || v.card::jsonb)::text
    FROM sections s, v
    WHERE s.id = i.section_id AND s.slug = 'influences' AND s.layout = 'study' AND i.type = 'post' AND regexp_replace(trim(i.title), '\\s+', ' ', 'g') = v.was AND EXISTS (SELECT 1 FROM first)`,
+  // 2026-12-31, the owner: Life's cards "seem same", so each goes through its pictures its own way, with the story on its back (lib/lifeCard.ts). Only the look
+  // changes: words, pictures, order and ticked days stay. The cards as they were are kept first; sizes dragged for the old pages go, because they'd misplace the new pieces
+  `INSERT INTO secrets (key, value)
+   SELECT 'g7_cards_before', json_agg(row_to_json(i))::text FROM items i JOIN sections s ON s.id = i.section_id WHERE s.slug = 'life' HAVING COUNT(*) > 0
+   ON CONFLICT (key) DO NOTHING`,
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g7-drawn') ON CONFLICT DO NOTHING RETURNING key),
+   v (title, look) AS (VALUES ('The old me', 'trunk'), ('College days', 'shirt'), ('My NSU days', 'lift'), ('NSU concerts', 'gig'), ('Turf with Bhai brothers', 'turf'), ('Bashundhara night-outs', 'tong'), ('Gym', 'gym'))
+   UPDATE items i SET scrap = ((CASE WHEN i.scrap LIKE '{%' THEN i.scrap::jsonb ELSE '{}'::jsonb END) || jsonb_build_object('look', v.look))::text,
+     card = (CASE WHEN i.card LIKE '{%' THEN i.card::jsonb - 'parts' ELSE '{}'::jsonb END)::text
+   FROM sections s, v
+   WHERE s.id = i.section_id AND s.slug = 'life' AND s.layout = 'scrapbook' AND i.type = 'post' AND trim(i.title) = v.title AND EXISTS (SELECT 1 FROM first)`,
   // the talk's picture was a screenshot with the video player's buttons along the bottom: the same picture without them
   `WITH first AS (INSERT INTO done_once (key) VALUES ('g4-ted-picture') ON CONFLICT DO NOTHING RETURNING key)
    UPDATE items i SET media = replace(i.media, 'https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/screenshot-2026-12-17-232939-WcjZujPFsWGWsY4epwetSQui9BJRNK.jpg', '/influences/battle-for-your-time.jpg'),

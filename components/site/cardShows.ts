@@ -1,5 +1,5 @@
 /**
- * The shows of the drawn cards, G2's projects (projectsEngine.ts), G1's (meEngine.ts) and G4's (ideasEngine.ts): each has its own short show, played as it comes on screen and
+ * The shows of the drawn cards, G2's projects (projectsEngine.ts), G1's (meEngine.ts), G4's (ideasEngine.ts) and G7's (lifeEngine.ts): each has its own short show, played as it comes on screen and
  * again later when it comes back, at most two cards at a time and never while the page scrolls. Using a card ends its show, and a moving row waits meanwhile
  * ("row-hold", SideRow). Only transform, opacity and classes change, and nothing runs for a card that's off the screen.
  */
@@ -45,13 +45,13 @@ export function pointAt(k: Kit, box: HTMLElement, move: (x: number, y: number) =
 }
 
 /**
- * Brings a row's drawn cards to life; `cards` has what each kind of card does, by the class that names it (`<prefix><key>`). On a shelf with a travelling lamp a
- * card plays when the lamp reaches it (TicketRider gives its cell `here`), so what's lit is what's moving.
+ * Brings a row's drawn cards to life; `cards` has what each kind of card does, by the class that names it (`<prefix><key>`). On a shelf with a travelling lamp, or a row with the
+ * scrapbook's marker, a card plays when that reaches it (TicketRider gives its cell `here`), so what's lit is what's moving.
  */
 export function startShows(row: HTMLElement, motion: boolean, cards: Record<string, (k: Kit) => Ctl>, prefix: string) {
   const root = document.documentElement, side = row.closest(".side"), stops: (() => void)[] = [];
   const lively = () => motion && !root.classList.contains("lite");
-  const lamp = !!row.querySelector(".sty-lamp"), lit = (el: HTMLElement) => !lamp || !!el.closest(".tkt-cell")?.classList.contains("here");
+  const lamp = !!row.querySelector(".sty-lamp, .sb-rider"), lit = (el: HTMLElement) => !lamp || !!el.closest(".tkt-cell")?.classList.contains("here");
   type Card = { el: HTMLElement; ctl: Ctl; on: boolean; busy: boolean; turn: number; last: number };
   const all: Card[] = [], queue: Card[] = [];
   let running = 0, timer = 0, ended = false;

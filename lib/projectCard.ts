@@ -80,10 +80,12 @@ export const MORE_KEYS = ["num", "label", "key", "points", "notice", "result", "
   // G1's drawn cards (lib/meCard.ts)
   "kick", "says", "say", "good", "bad", "eye", "inside", "by", "now", "verses", "shelf",
   // G4's drawn cards (lib/ideaCard.ts)
-  "secret", "try"] as const;
+  "secret", "try",
+  // G7's drawn cards (lib/lifeCard.ts)
+  "caps"] as const;
 export type MoreKey = (typeof MORE_KEYS)[number];
 export type ProjectMore = Partial<Record<MoreKey, string>>;
-const LONG: Partial<Record<MoreKey, number>> = { verses: 1400, says: 480, shelf: 300 };
+const LONG: Partial<Record<MoreKey, number>> = { verses: 1400, says: 480, shelf: 300, caps: 1600 };
 
 /** Words of the design itself, used when their box is empty. A fact about a project has none: an empty box leaves it off the card. */
 const DESIGN_WORDS: ProjectMore = {
@@ -101,7 +103,7 @@ export function cleanMore(raw: unknown): ProjectMore {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   for (const k of MORE_KEYS) {
     const v = (raw as Record<string, unknown>)[k];
-    if (typeof v === "string" && v.trim()) out[k] = v.replace(/\r/g, "").trim().slice(0, LONG[k] ?? 240);
+    if (typeof v === "string" && v.trim()) out[k] = (k === "caps" ? v.replace(/\r/g, "").trimEnd() : v.replace(/\r/g, "").trim()).slice(0, LONG[k] ?? 240); // an empty first line of `caps` means the first picture has none
   }
   return out;
 }

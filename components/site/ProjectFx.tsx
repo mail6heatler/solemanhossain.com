@@ -3,10 +3,10 @@ import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "./fx";
 
 /**
- * Wakes the drawn cards of Made, Me or Influences: downloads their engine (projectsEngine.ts, meEngine.ts, ideasEngine.ts) when the section is about to show. It draws nothing (`data-rider`, so the row doesn't count it as a
+ * Wakes the drawn cards of Made, Me, Influences or Life: downloads their engine (projectsEngine.ts, meEngine.ts, ideasEngine.ts, lifeEngine.ts) when the section is about to show. It draws nothing (`data-rider`, so the row doesn't count it as a
  * card). `motion` is the section's movement switch: off, the cards play no shows, but their switches, lens and game still answer.
  */
-export default function ProjectFx({ motion, of = "projects" }: { motion: boolean; of?: "projects" | "me" | "ideas" }) {
+export default function ProjectFx({ motion, of = "projects" }: { motion: boolean; of?: "projects" | "me" | "ideas" | "life" }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const row = ref.current?.parentElement, near = row?.closest<HTMLElement>(".side") ?? row; // the row itself moves sideways, off the screen
@@ -15,7 +15,7 @@ export default function ProjectFx({ motion, of = "projects" }: { motion: boolean
     const io = new IntersectionObserver((es) => {
       if (!es.some((e) => e.isIntersecting)) return;
       io.disconnect();
-      (of === "me" ? import("./meEngine") : of === "ideas" ? import("./ideasEngine") : import("./projectsEngine")).then((m) => { if (!gone) stop = m.start(row, motion && !prefersReducedMotion()); }).catch(() => {});
+      (of === "me" ? import("./meEngine") : of === "ideas" ? import("./ideasEngine") : of === "life" ? import("./lifeEngine") : import("./projectsEngine")).then((m) => { if (!gone) stop = m.start(row, motion && !prefersReducedMotion()); }).catch(() => {});
     }, { rootMargin: "60% 0px" });
     io.observe(near);
     return () => { gone = true; io.disconnect(); stop(); };
