@@ -4,6 +4,7 @@
  * rituals a habit tracker, and random snapshots a pile of photos under a paperclip.
  */
 import { LIFE_LOOKS } from "./lifeCard";
+import { LIFE_TEMPLATE_LOOKS } from "./cardTemplates";
 
 export const SCRAP_LOOKS = [
   ["diary", "Diary page with a taped photo"],
@@ -12,6 +13,8 @@ export const SCRAP_LOOKS = [
   ["snaps", "Pile of photos under a paperclip"],
   // drawn cards that go through the pictures one press at a time (lib/lifeCard.ts), only ever chosen by hand
   ...LIFE_LOOKS,
+  // the section's collection of templates (lib/cardTemplates.ts), chosen by hand too
+  ...LIFE_TEMPLATE_LOOKS,
 ] as const;
 export type ScrapLook = (typeof SCRAP_LOOKS)[number][0];
 

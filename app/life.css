@@ -14,9 +14,13 @@
 .lfc .pj-p { min-height: 1.38em; font-size: 14px; }
 .card.lfc { --on-mint: var(--on, #fff); --tf: 700 24px/1.12 "Space Grotesk", system-ui, sans-serif; }
 .card.lfc h3.pj-t { font: var(--tf); letter-spacing: -.01em; }
-.card.lfc h3.pj-t.pj-t2 { font-size: 21px; }
-.card.lfc h3.pj-t.pj-t3 { font-size: 17.5px; line-height: 1.16; }
+.card.lfc h3.pj-t.pj-t2 { font-size: calc(21px * var(--fk, 1)); }
+.card.lfc h3.pj-t.pj-t3 { font-size: calc(17.5px * var(--fk, 1)); line-height: 1.16; }
 .card.lf-trunk { --tf: 700 24px/1.12 Fraunces, Georgia, serif; } .card.lf-shirt { --tf: 400 24px/1.14 "Permanent Marker", "Segoe Print", cursive; }
+
+/* what the owner changed on one of these (lib/cardDress.ts): its background, and its lettering */
+.card.lfc.dr-bg { background: var(--card); }
+.card.lfc.dr-ff { --tf: var(--fw) calc(24px * var(--fk))/1.14 var(--ff); }
 
 /* the picture: as large as its room allows in its own shape; the border is a shadow, so it hugs the picture whatever its shape */
 .lf-shot { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; }
@@ -190,7 +194,7 @@ html:is(.scrolling, .lite) :is(.lf-glass em, .lf-beams svg) { animation-play-sta
   .lf-front { gap: 6px; padding-block: 10px; }
   .lf-row > * { min-height: 37px; }
   .lfc .lf-go { font-size: 14.5px; }
-  .card.lfc h3.pj-t { font-size: 20px; } .card.lfc h3.pj-t.pj-t2 { font-size: 18.5px; } .card.lfc h3.pj-t.pj-t3 { font-size: 16px; }
+  .card.lfc h3.pj-t { font-size: calc(20px * var(--fk, 1)); } .card.lfc h3.pj-t.pj-t2 { font-size: calc(18.5px * var(--fk, 1)); } .card.lfc h3.pj-t.pj-t3 { font-size: calc(16px * var(--fk, 1)); }
   .lfc .pj-tx { gap: 1px; }
   .lfc .pj-p { font-size: 13px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
   .lf-tin { height: 47px; } .lf-latch { height: 16px; } .lf-paint { bottom: 6px; font-size: 15.5px; } .lf-corner { width: 19px; height: 19px; }
@@ -209,7 +213,7 @@ html:is(.scrolling, .lite) :is(.lf-glass em, .lf-beams svg) { animation-play-sta
   .lf-row { gap: 6px; }
   .lf-front .lf-turn span { display: none; }
   .lfc .lf-go { font-size: 14px; padding-inline: 6px; }
-  .card.lfc h3.pj-t { font-size: 19px; } .card.lfc h3.pj-t.pj-t2 { font-size: 17px; } .card.lfc h3.pj-t.pj-t3 { font-size: 15px; }
+  .card.lfc h3.pj-t { font-size: calc(19px * var(--fk, 1)); } .card.lfc h3.pj-t.pj-t2 { font-size: calc(17px * var(--fk, 1)); } .card.lfc h3.pj-t.pj-t3 { font-size: calc(15px * var(--fk, 1)); }
   .lfc .pj-p { font-size: 13px; }
   .lf-empties { visibility: hidden; }
   .lf-plate { width: 17px; } .lf-side { gap: 2px; }

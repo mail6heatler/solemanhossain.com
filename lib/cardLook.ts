@@ -9,6 +9,8 @@ import { awardLookOf, type AwardInfo, type AwardLook } from "./awardItem";
 import { scrapLookOf, type ScrapInfo, type ScrapLook } from "./scrapItem";
 import { PROJECT_LOOKS, cleanMore, type ProjectMore } from "./projectCard";
 import { ME_LOOKS } from "./meCard";
+import { cleanDresses, type Dresses } from "./cardDress";
+import { cleanRows, type Row } from "./cardTemplates";
 
 export const NOTE_LOOKS = [
   ["manual", "Instruction manual"],
@@ -38,7 +40,8 @@ export type TripLook = (typeof TRIP_LOOKS)[number][0];
 export type WinLook = (typeof WIN_LOOKS)[number][0];
 export type CardInfo = { look: NoteLook | WinLook | TripLook | ""; /** the size of each part the owner dragged in the live editor (lib/partSize.ts) */ parts?: PartSizes;
   /** this card's own photo (the manual's photo, the story's face); without one the card uses the hero photo */ face?: string;
-  /** a drawn card's own details (lib/projectCard.ts, lib/meCard.ts) */ more?: ProjectMore };
+  /** a drawn card's own details (lib/projectCard.ts, lib/meCard.ts) */ more?: ProjectMore;
+  /** its colours, lettering, material and so on, per design (lib/cardDress.ts) */ dress?: Dresses; /** a template's list of things: dishes, friends, dates (lib/cardTemplates.ts) */ rows?: Row[] };
 export const EMPTY_CARD: CardInfo = { look: "" };
 
 const KEYS: string[] = [...NOTE_LOOKS.map(([k]) => k), ...WIN_LOOKS.map(([k]) => k), ...TRIP_LOOKS.map(([k]) => k)];
@@ -51,8 +54,9 @@ export function cleanCard(raw: unknown): CardInfo {
   } catch { /* unreadable: treat as empty */ }
   const parts = cleanPartSizes(o.parts);
   const face = typeof o.face === "string" && o.face.length <= 2000 && /^(https:\/\/|\/)/.test(o.face.trim()) ? o.face.trim() : "";
-  const more = cleanMore(o.more);
-  return { look: KEYS.includes(String(o.look)) ? (o.look as CardInfo["look"]) : "", ...(Object.keys(parts).length ? { parts } : {}), ...(face ? { face } : {}), ...(Object.keys(more).length ? { more } : {}) };
+  const more = cleanMore(o.more), dress = cleanDresses(o.dress), rows = cleanRows(o.rows);
+  return { look: KEYS.includes(String(o.look)) ? (o.look as CardInfo["look"]) : "", ...(Object.keys(parts).length ? { parts } : {}), ...(face ? { face } : {}), ...(Object.keys(more).length ? { more } : {}),
+    ...(Object.keys(dress).length ? { dress } : {}), ...(rows.length ? { rows } : {}) };
 }
 
 /** G1: the manual for who they are, a protest sign for beliefs, a story for what's on now, a collectible card for facts. */

@@ -8,6 +8,8 @@ import { cleanBoxes } from "./boxes";
 import { cleanTalk } from "./talk";
 import { cleanPass } from "./tripPass";
 import { cleanFv } from "./fullView";
+import { queryOne } from "./db";
+import { cleanMine } from "./cardTemplates";
 import type { StudioData, StudioLive } from "./studio";
 
 /** Reactions, who gave them, comments (hidden ones too) and a poll's votes, for the cards the editor shows. */
@@ -28,7 +30,7 @@ export async function loadLive(items: Pick<Item, "id" | "type" | "poll_options">
 export async function loadStudio(sectionId: number): Promise<StudioData | null> {
   const section = await getSection({ id: sectionId });
   if (!section) return null;
-  const [items, settings, sections] = await Promise.all([getItems(section.id), getSettings(), getSections()]);
+  const [items, settings, sections, own] = await Promise.all([getItems(section.id), getSettings(), getSections(), queryOne("SELECT templates FROM sections WHERE id=$1", [section.id])]);
   const useBlob = !!process.env.BLOB_READ_WRITE_TOKEN; // big videos go to Vercel Blob when it's connected
   const blank: Item = {
     id: 0, section_id: section.id, category: "", type: "post", title: "", subtitle: "", body: "", image_url: "", tags: [], links: [], date_label: "", status: "",
@@ -39,7 +41,7 @@ export async function loadStudio(sectionId: number): Promise<StudioData | null> 
   const { id, slug, code, nav_label, nav_emoji, eyebrow, eyebrow_emoji, title, subtitle, layout, emojis, categories, empty_text, row_speed, bar, visible, ribbon, style } = section;
   return {
     draft: {
-      section: { id, slug, code, nav_label, nav_emoji, eyebrow, eyebrow_emoji, title, subtitle, layout, emojis, categories, empty_text, row_speed, bar, visible, ribbon, style },
+      section: { id, slug, code, nav_label, nav_emoji, eyebrow, eyebrow_emoji, title, subtitle, layout, emojis, categories, empty_text, row_speed, bar, visible, ribbon, style, templates: cleanMine(own?.templates) },
       items, deleted: [], ribbonSize: settings.ribbonSize, notefx: settings.effects.notefx, windowfx: settings.effects.windowfx, tripfx: settings.effects.tripfx, studyfx: settings.effects.studyfx, comicfx: settings.effects.comicfx, awardfx: settings.effects.awardfx, scrapfx: settings.effects.scrapfx, fullfx: settings.effects.fullfx, ops: [],
     },
     live: await loadLive(items),

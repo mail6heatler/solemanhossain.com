@@ -18,6 +18,7 @@ import { cleanHeroDesign } from "@/lib/heroLook";
 import { cleanConnect, cleanSocials, type ConnectDesign } from "@/lib/connectLook";
 import { cleanFooter, cleanMenu, type FooterDesign, type MenuDesign } from "@/lib/chrome";
 import { KEY_RE, chatThread, chatWhere, hashKey, isConvId, listChats, markChatSeen, ownerPing, type ChatMsg, type ChatSummary } from "@/lib/chat";
+import { cleanMine } from "@/lib/cardTemplates";
 import { cleanCard } from "@/lib/cardLook";
 import { cleanBoxes } from "@/lib/boxes";
 import { COMMENT_MAX, TALK_FEATURES, cleanTalk } from "@/lib/talk";
@@ -815,9 +816,10 @@ export async function saveStudio(raw: StudioSave): Promise<{ ok: true; data: Stu
     const cats = list(sec.categories).map((c) => t(c, 100).replace(/,/g, " ")).filter(Boolean).slice(0, 40).join(", ");
     await query(
       `UPDATE sections SET title=$1, slug=$2, code=$3, nav_label=$4, nav_emoji=$5, eyebrow=$6, eyebrow_emoji=$7,
-         subtitle=$8, layout=$9, emojis=$10, categories=$11, empty_text=$12, row_speed=$13, bar=$14, visible=$15, ribbon=$16, style=$17 WHERE id=$18`,
+         subtitle=$8, layout=$9, emojis=$10, categories=$11, empty_text=$12, row_speed=$13, bar=$14, visible=$15, ribbon=$16, style=$17, templates=COALESCE($19, templates) WHERE id=$18`,
       [title, slug, t(sec.code, 8), t(sec.nav_label, 40), t(sec.nav_emoji, 16), t(sec.eyebrow, 80), t(sec.eyebrow_emoji, 16), t(sec.subtitle, 400), layout, t(sec.emojis, 80),
-       cats, t(sec.empty_text, 300), Number(sec.row_speed) > 0 ? cleanRowSpeed(sec.row_speed) : 0, JSON.stringify(cleanSectionBar(sec.bar)), sec.visible !== false, sec.ribbon !== false, JSON.stringify(cleanStyle(sec.style)), sectionId]
+       cats, t(sec.empty_text, 300), Number(sec.row_speed) > 0 ? cleanRowSpeed(sec.row_speed) : 0, JSON.stringify(cleanSectionBar(sec.bar)), sec.visible !== false, sec.ribbon !== false, JSON.stringify(cleanStyle(sec.style)), sectionId,
+       Array.isArray(sec.templates) ? JSON.stringify(cleanMine(sec.templates)) : null]
     );
     const now = await getSettings();
     await saveSettingsData({

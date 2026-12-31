@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Box } from "./Box";
 import { LIFE_HINTS } from "@/lib/lifeCard";
+import { TEMPLATE_HINTS } from "@/lib/cardTemplates";
 import { SCRAP_DAYS, SCRAP_LOOKS, SCRAP_MOTIFS, scrapLookOf, type ScrapInfo, type ScrapLook, type ScrapMotif } from "@/lib/scrapItem";
 
 const HINTS: Record<ScrapLook, string> = {
@@ -10,6 +11,7 @@ const HINTS: Record<ScrapLook, string> = {
   ritual: "The Date box says when, like “Every morning, 6:30”. Tick the days below and they're ticked on the tracker. The first picture is a round sticker.",
   snaps: "Up to three pictures go in the pile, so add them under Photos. Its tags are rubber stamps, as on every page.",
   ...LIFE_HINTS,
+  ...TEMPLATE_HINTS,
 };
 
 /**

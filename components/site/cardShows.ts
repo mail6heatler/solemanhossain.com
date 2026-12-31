@@ -1,5 +1,5 @@
 /**
- * The shows of the drawn cards, G2's projects (projectsEngine.ts), G1's (meEngine.ts), G4's (ideasEngine.ts) and G7's (lifeEngine.ts): each has its own short show, played as it comes on screen and
+ * The shows of the drawn cards, G2's projects (projectsEngine.ts), G1's (meEngine.ts), G4's (ideasEngine.ts), G7's (lifeEngine.ts) and the templates' (tplEngine.ts): each has its own short show, played as it comes on screen and
  * again later when it comes back, at most two cards at a time and never while the page scrolls. Using a card ends its show, and a moving row waits meanwhile
  * ("row-hold", SideRow). Only transform, opacity and classes change, and nothing runs for a card that's off the screen.
  */
@@ -52,6 +52,8 @@ export function startShows(row: HTMLElement, motion: boolean, cards: Record<stri
   const root = document.documentElement, side = row.closest(".side"), stops: (() => void)[] = [];
   const lively = () => motion && !root.classList.contains("lite");
   const lamp = !!row.querySelector(".sty-lamp, .sb-rider"), lit = (el: HTMLElement) => !lamp || !!el.closest(".tkt-cell")?.classList.contains("here");
+  /** the owner can keep one card still, or let it move only when someone presses something (lib/cardDress.ts) */
+  const free = (el: HTMLElement) => lively() && !("still" in el.dataset), alone = (el: HTMLElement) => free(el) && !("quiet" in el.dataset);
   type Card = { el: HTMLElement; ctl: Ctl; on: boolean; busy: boolean; turn: number; last: number };
   const all: Card[] = [], queue: Card[] = [];
   let running = 0, timer = 0, ended = false;
@@ -74,20 +76,20 @@ export function startShows(row: HTMLElement, motion: boolean, cards: Record<stri
     if (!make) continue;
     const c: Card = { el, ctl: {}, on: false, busy: false, turn: 0, last: -AGAIN_MS };
     c.ctl = make({
-      el, lively,
+      el, lively: () => free(el),
       used: (ms = HOLD_MS) => { c.turn++; c.last = performance.now(); side?.dispatchEvent(new CustomEvent("row-hold", { detail: ms })); },
       on: (t, type, fn, o) => { t.addEventListener(type, fn as unknown as EventListener, o); stops.push(() => t.removeEventListener(type, fn as unknown as EventListener, o)); },
     });
     all.push(c);
   }
 
-  const due = (c: Card) => { if (lit(c.el) && !c.busy && !queue.includes(c) && performance.now() - c.last > AGAIN_MS) queue.push(c); };
+  const due = (c: Card) => { if (alone(c.el) && lit(c.el) && !c.busy && !queue.includes(c) && performance.now() - c.last > AGAIN_MS) queue.push(c); };
   const io = new IntersectionObserver((es) => {
     for (const e of es) {
       const c = all.find((x) => x.el === e.target);
       if (!c || c.on === e.isIntersecting) continue;
       c.on = e.isIntersecting;
-      c.el.classList.toggle("pj-on", c.on && lively());
+      c.el.classList.toggle("pj-on", c.on && alone(c.el));
       c.ctl.play?.(c.on);
       if (!c.on) { c.turn++; c.ctl.rest?.(); } // it stands finished again by the time it's back
       else due(c);
@@ -115,4 +117,15 @@ export function startShows(row: HTMLElement, motion: boolean, cards: Record<stri
     stops.forEach((f) => f());
     all.forEach((c) => c.ctl.off?.());
   };
+}
+
+/** Plays one card's show where it stands, twice over: the live editor's Play. It draws straight onto the card, so the editor draws the card anew afterwards. */
+export async function playHere(el: HTMLElement, cards: Record<string, (k: Kit) => Ctl>, prefix: string, ok: () => boolean) {
+  const make = cards[Object.keys(cards).find((k) => el.classList.contains(`${prefix}${k}`)) ?? ""];
+  if (!make) return;
+  const ctl = make({ el, lively: ok, used: () => {}, on: () => {} });
+  el.classList.add("pj-on");
+  ctl.play?.(true);
+  for (let i = 0; i < 2 && ok(); i++) await ctl.show?.(ok);
+  ctl.off?.();
 }

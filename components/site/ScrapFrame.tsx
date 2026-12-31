@@ -1,5 +1,5 @@
 import { EMPTY_SCRAP, SCRAP_DAYS, restOf, scrapLookOf, scrapMotifOf, streakOf, type ScrapInfo, type ScrapMotif } from "@/lib/scrapItem";
-import { LIFE_PAGE, isLifeLook } from "@/lib/lifeCard";
+import { hasBack, pageLookOf } from "@/lib/drawnCard";
 import { noPart, type PartFn } from "./cardParts";
 import { BinderClip, MapArt, Patch, Scene, Tape } from "./scrapArt";
 
@@ -20,7 +20,7 @@ const TRACKERS: Partial<Record<ScrapMotif, { kind: string; off: string }>> = { g
 
 export function scrapView(it: ScrapEntry, c: { fallback: string; hideDate?: boolean }) {
   const s = it.scrap ?? EMPTY_SCRAP;
-  const chosen = scrapLookOf(it.category, s.look), look = isLifeLook(chosen) ? LIFE_PAGE[chosen] : chosen; // a drawn card is LifeCard's; wherever this frame stands in for it, it's the page it was before
+  const chosen = scrapLookOf(it.category, s.look), look = (hasBack(chosen) ? pageLookOf(chosen) : chosen) as "diary" | "lived" | "ritual" | "snaps"; // a drawn card is LifeCard's or TplCard's; wherever this frame stands in for it, it's the page it was before
   const motif = scrapMotifOf(it, s.motif);
   const date = c.hideDate ? "" : it.date_label.trim();
   const place = c.hideDate ? "" : it.location.trim();

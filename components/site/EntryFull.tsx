@@ -21,7 +21,7 @@ export function fvPresent(it: Item, reactions: boolean, layout = "notes"): Recor
   return {
     pic: seen.length > 0,
     title: true,
-    facts: !!(it.date_label || it.location || it.status || MOODS[it.mood]) || pageLookOf(cardLookOf(layout, it)) === "fact" || drawnFacts(cardLookOf(layout, it), it.card.more).length > 0 || cardLookOf(layout, it) === "ticket" || projectFacts(cardLookOf(layout, it), it.card.more).length > 0,
+    facts: !!(it.date_label || it.location || it.status || MOODS[it.mood]) || pageLookOf(cardLookOf(layout, it)) === "fact" || drawnFacts(cardLookOf(layout, it), it.card.more, it.card.rows).length > 0 || cardLookOf(layout, it) === "ticket" || projectFacts(cardLookOf(layout, it), it.card.more).length > 0,
     quote: !!it.fv.quote,
     story: !!it.body.trim() || (it.type === "poll" && it.poll_options.length > 0) || (cardLookOf(layout, it) === "bucket" && it.pass.ticks.length > 0) || (layout === "study" && !!it.study.line),
     gallery: seen.length > 1 || it.media.some((m) => m.type === "audio"),
@@ -72,7 +72,7 @@ export default function EntryFull({ item, section, settings, factNo, index, edit
   if (card === "manual" && owner) facts.push(["Model", owner, ""]);
   if (section.layout === "awards") for (const [k, val] of awardFacts(item)) if (val) facts.push([k, val, "specs"]);
   if (section.layout === "windows") for (const [k, val] of projectFacts(card, item.card.more)) facts.push([k, val, ""]);
-  for (const [k, val] of drawnFacts(drawn, item.card.more)) facts.push([k, val, ""]);
+  for (const [k, val] of drawnFacts(drawn, item.card.more, item.card.rows)) facts.push([k, val, ""]);
   for (const k of ["date", "place", "mood", "status"] as const) {
     const v = k === "date" ? item.date_label : k === "place" ? item.location : k === "mood" ? (mood ? `${mood.emoji} ${mood.label}` : "") : item.status || (card === "fact" ? "Rare" : "");
     if (v) facts.push([name(k), v, k]);

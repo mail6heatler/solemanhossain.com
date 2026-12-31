@@ -1,0 +1,198 @@
+/* The template collections (lib/cardTemplates.ts, components/site/TplCard.tsx), Life's six first. The card, its picture, buttons and back are the drawn cards'
+   own (.pj in projects.css, .lfc and .lf-… in life.css); here is how a template is dressed and the thing it draws. Every colour comes from the card itself
+   (lib/cardDress.ts): --o the thing and --of its face in its material, --oi the writing on it, --ol and --od its light and dark edges, --t its second colour
+   and --ti the writing on that (--ts is it as writing on the thing); --ff, --fw and --fk are the lettering, its weight and how much a wide one is shrunk. --pace is the owner's Speed.
+   At rest everything is finished; tplEngine.ts moves it by transform and opacity, and what loops does so only under .pj-on */
+.card.tpc { --tf: var(--fw) calc(24px * var(--fk))/1.12 var(--ff); background: var(--card); }
+.tpc-st { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; container: st / size; }
+.tpc .lf-pic { --b: 4px; }
+
+/* the three layouts: how much of the card is the drawing */
+.tpc-story { margin: 3px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.42; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.ly-half .lf-stage { flex: 0 0 50cqh; min-height: 150px; } .ly-words .lf-stage { flex: 0 0 38cqh; min-height: 126px; }
+.tpc:is(.ly-half, .ly-words) .pj-tx { flex: 1 0 auto; justify-content: center; }
+.card.tpc.ly-half h3.pj-t { font-size: calc(27px * var(--fk)); } .card.tpc.ly-half h3.pj-t.pj-t2 { font-size: calc(24px * var(--fk)); } .card.tpc.ly-half h3.pj-t.pj-t3 { font-size: calc(20px * var(--fk)); }
+.card.tpc.ly-words h3.pj-t { font-size: calc(36px * var(--fk)); line-height: 1.06; } .card.tpc.ly-words h3.pj-t.pj-t2 { font-size: calc(30px * var(--fk)); } .card.tpc.ly-words h3.pj-t.pj-t3 { font-size: calc(23px * var(--fk)); }
+.ly-words .tpc-story { -webkit-line-clamp: 4; }
+/* a very long title takes the story's room; the story is on the back anyway */
+.ly-half h3.pj-t3 ~ .tpc-story { display: none; } .ly-words h3.pj-t3 ~ .tpc-story { -webkit-line-clamp: 2; } .card.tpc.ly-half h3.pj-t.pj-t3 { font-size: calc(18px * var(--fk)); }
+
+/* what the thing is made of */
+.tpc-o { --bev: inset 0 1px 0 #ffffff80, inset 0 -1px 0 #0000004d; background: var(--tex, none), var(--of); box-shadow: var(--bev), 0 2px 4px #0004; color: var(--oi); }
+.mat-metal .tpc-o { --tex: linear-gradient(97deg, #ffffff73 0, #ffffff14 14%, #0000002b 32%, #ffffff66 50%, #ffffff0f 64%, #0000002e 86%, #ffffff40); }
+.mat-wood .tpc-o { --tex: repeating-linear-gradient(92deg, #0000 0 7px, #0000001f 7px 8px, #0000 8px 19px, #ffffff14 19px 20px, #0000 20px 31px, #00000017 31px 33px), linear-gradient(#ffffff1f, #0000002b); }
+.mat-paper .tpc-o { --bev: inset 0 0 0 1px #0000001a; --tex: radial-gradient(circle at 20% 30%, #0000000f 0 1px, #0000 1.5px) 0 0 / 13px 11px, radial-gradient(circle at 70% 70%, #ffffff40 0 1px, #0000 1.5px) 0 0 / 17px 19px; }
+.mat-plastic .tpc-o { --bev: inset 0 2px 0 #ffffff66, inset 0 -3px 0 #0000003d; --tex: linear-gradient(#ffffff4d, #ffffff0a 38%, #0000 60%, #00000026); }
+.mat-glass .tpc-o { --bev: inset 0 0 0 1.5px #ffffff8c, inset 0 -8px 14px -8px #ffffff80; --tex: linear-gradient(118deg, #ffffff73 0 9%, #ffffff1a 9% 30%, #ffffff4d 30% 35%, #ffffff0d 35%); }
+.mat-neon .tpc-o { --bev: inset 0 0 0 2px var(--ol), inset 0 0 12px -2px var(--ol); box-shadow: var(--bev), 0 0 11px -1px var(--ol); }
+
+/* the words of the list: one size for all of them, from the longest (--rn letters) and the room this thing has for them (--room) */
+.tpc-words { --room: 180px; --big: 25px; display: flex; flex-direction: column; min-width: 0; }
+.tpc-words b { font: var(--fw) calc(clamp(14px, var(--room) * 1.5 / var(--rn, 10), var(--big)) * var(--fk))/1.06 var(--ff); overflow-wrap: break-word; }
+.tpc-words small { margin-top: 2px; font: 600 12.5px/1.25 "Space Grotesk", system-ui, sans-serif; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tpc-words small:empty { display: none; }
+/* the small drawing on the thing */
+.tpc-badge { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--t); box-shadow: 0 0 0 1.5px var(--ti), 0 2px 3px #0005; color: var(--ti); font-size: 15px; line-height: 1; }
+.tpc-badge .mtf-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tpc-badge.cut { width: 34px; height: 34px; border-radius: 0; background: none; box-shadow: none; } .tpc-badge.cut img { width: 100%; height: 100%; object-fit: contain; }
+/* no picture yet: an emoji or the owner's cut-out on rays of the thing's colour (one of our own drawings fills the frame by itself) */
+.tpc-rays { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; background: repeating-conic-gradient(from 5deg at 50% 62%, var(--of) 0 10deg, color-mix(in srgb, var(--of) 80%, #fff) 10deg 20deg); }
+.tpc-emo { font-size: 46cqh; line-height: 1; filter: drop-shadow(0 4px 3px #0005); }
+.tpc-rays .tpc-cut { width: 88%; height: 88%; object-fit: contain; }
+
+/* 1. a tiffin carrier on a gamcha */
+.tpc-tiffin .tfn { display: grid; grid-template-columns: clamp(92px, 36cqw, 128px) minmax(0, 1fr); gap: 13px; }
+.tfn-cloth { position: absolute; left: -13px; right: -13px; bottom: -4px; height: 46%; background: repeating-linear-gradient(90deg, #ffffff8c 0 2px, #0000 2px 13px, #ffffff3d 13px 19px, #0000 19px 28px), repeating-linear-gradient(0deg, #ffffff8c 0 2px, #0000 2px 13px, #0000002e 13px 19px, #0000 19px 28px), var(--t); box-shadow: 0 -2px 0 #ffffff80, inset 0 7px 9px -7px #0006; }
+.tfn-can { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; padding: 26px 7px 5px; }
+.tfn-arch { position: absolute; left: 21%; right: 21%; top: 5px; height: 54px; border: 5px solid var(--ol); border-bottom: 0; border-radius: 34px 34px 0 0; box-shadow: 0 -1px 0 var(--od), inset 0 1px 0 var(--od); }
+.tfn-lid { position: relative; z-index: 1; flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; padding: 2px 6px; border-radius: 19px 19px 4px 4px; }
+.tfn-lid em { min-width: 0; font: 700 11.5px/1.05 "Space Grotesk", system-ui, sans-serif; text-align: center; text-shadow: 0 1px 0 #ffffff4d; overflow-wrap: break-word; }
+.tfn-lid .tpc-badge { width: 21px; height: 21px; font-size: 12.5px; } .tfn-lid .tpc-badge .mtf-i { width: 13px; height: 13px; } .tfn-lid .tpc-badge.cut { width: 26px; height: 26px; }
+.tpc .tfn-tier { flex: 1 1 0; display: grid; place-items: center; width: 100%; min-height: 17px; max-height: 54px; margin-top: 2px; padding: 0 5px; border-radius: 4px 4px 10px 10px; background: var(--tex, none), var(--of); color: var(--oi); font: 700 12.5px/1.1 "Space Grotesk", system-ui, sans-serif; transition: transform calc(.4s / var(--pace, 1)) cubic-bezier(.3,1.5,.5,1); }
+.tfn-tier span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tfn-tier.on { transform: translateX(9px); box-shadow: var(--bev), -5px 0 0 -1px var(--t), 0 2px 4px #0005; }
+.tfn-foot { flex: none; height: 7px; margin: 2px 7px 0; border-radius: 0 0 6px 6px; }
+.tfn-clip { position: absolute; z-index: 1; top: 56px; bottom: 9px; width: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--ol), var(--od)); } .tfn-clip.a { left: 3px; } .tfn-clip.b { right: 3px; }
+.tfn-steam { position: absolute; left: 50%; top: -12px; width: 46px; height: 32px; margin-left: -23px; } .tfn-steam path { fill: none; stroke: var(--fg); stroke-width: 4; stroke-linecap: round; opacity: 0; }
+.tfn-side { display: flex; flex-direction: column; gap: 9px; min-width: 0; min-height: 0; padding-bottom: 6px; }
+.tfn-tag { --room: 34cqw; --big: 22px; position: relative; flex: none; padding: 6px 9px 7px 21px; border-radius: 13px 4px 4px 13px; background: #f8f1df; box-shadow: 0 2px 4px #0005; color: #221a10; }
+.tfn-tag::before { content: ""; position: absolute; left: 7px; top: 50%; width: 7px; height: 7px; margin-top: -4px; border-radius: 50%; background: #0009; box-shadow: 0 0 0 2px #b08b4f; }
+
+/* 2. a carrom board */
+.tpc-carrom .crm { display: flex; flex-direction: column; padding: 11px 11px 0; border-radius: 13px; }
+.crm-play { position: relative; flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; padding: 9px 24px 4px; overflow: hidden; border-radius: 6px; background: repeating-linear-gradient(91deg, #0000 0 11px, #7a451f14 11px 12px, #0000 12px 27px, #ffffff24 27px 28px), color-mix(in srgb, var(--of) 12%, #eed5a2); box-shadow: inset 0 0 0 1.5px #0005, inset 0 4px 9px #0005; }
+.crm-hole { position: absolute; width: 25px; height: 25px; border-radius: 50%; background: radial-gradient(circle, #0c0906 58%, #3a2413 62% 70%, #0000 72%); } .crm-hole:is(.tl, .bl) { left: -2px; } .crm-hole:is(.tr, .br) { right: -2px; } .crm-hole:is(.tl, .tr) { top: -2px; } .crm-hole:is(.bl, .br) { bottom: -2px; }
+.crm-lines { position: absolute; inset: 0; width: 100%; height: 100%; } .crm-lines path { fill: none; stroke: #5a2a12; stroke-width: 1.3; vector-effect: non-scaling-stroke; opacity: .6; }
+.tpc-carrom .lf-pic { --edge: #2a1a10; --b: 4px; }
+.crm-base { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; align-items: center; margin-top: 7px; }
+.crm-men { display: flex; justify-content: center; gap: 4px; width: 100%; padding: 3px 10px; border-block: 1.5px solid #5a2a12a6; border-radius: 99px; }
+.tpc .crm-man { flex: 0 1 31px; display: grid; place-items: center; aspect-ratio: 1; min-width: 0; border-radius: 50%; background: radial-gradient(circle, #0000 56%, #0000003d 58% 64%, #0000 66%), var(--mc); box-shadow: 0 2px 2px #0006, inset 0 1px 0 #ffffff66; color: var(--mi); font: 700 12.5px/1 "Space Grotesk", system-ui, sans-serif; }
+.crm-man.m0 { --mc: #f4e7c8; --mi: #2a1a10; } .crm-man.m1 { --mc: #24201c; --mi: #f7ecd4; } .crm-man.m2 { --mc: var(--t); --mi: var(--ti); }
+.tpc .crm-man.on { outline: 2.5px solid var(--t); outline-offset: 1.5px; } .crm-man.off { visibility: hidden; }
+.crm-striker { width: 25px; height: 25px; margin-top: 4px; border-radius: 50%; background: radial-gradient(circle, var(--t) 0 24%, #fffdf4 26% 52%, var(--t) 54% 62%, #fffdf4 64%); box-shadow: 0 2px 3px #0007; }
+.crm-rail { flex: none; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 36px; padding: 4px 2px 5px; }
+.crm-name { --room: 215px; --big: 20px; align-items: center; text-align: center; }
+.crm-name small { margin-top: 1px; }
+
+/* 3. the painted tin on the back of a rickshaw */
+.tpc-ricksha .rxa { display: flex; flex-direction: column; }
+.rxa-tin { position: relative; z-index: 1; flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; border-radius: 17px 17px 9px 9px; }
+.rxa-tin::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--t); border-radius: inherit; pointer-events: none; }
+.rxa-band { flex: none; height: 11px; margin: 4px 5px 0; background: linear-gradient(45deg, var(--t) 35%, #0000 36%) 0 0 / 13px 100%, linear-gradient(-45deg, var(--t) 35%, #0000 36%) 0 0 / 13px 100%; } .rxa-band.b { margin: 0 5px 4px; rotate: 180deg; }
+.rxa-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 13px 5px; }
+.rxa-plate { min-width: 0; margin: auto; padding: 3px 11px 2px; border-radius: 5px; background: var(--t); box-shadow: 0 0 0 1.5px var(--ti), 0 0 0 3.5px var(--t); color: var(--ti); font: var(--fw) calc(14.5px * var(--fk))/1.15 var(--ff); text-align: center; overflow-wrap: break-word; }
+.rxa-sun { flex: none; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle, var(--t) 0 36%, #0000 38%), repeating-conic-gradient(var(--t) 0 13deg, #0000 13deg 30deg); }
+.rxa-mid { position: relative; flex: 1 1 0; display: flex; min-height: 0; padding: 3px 14px; overflow: hidden; }
+.rxa-rays { position: absolute; inset: 0; opacity: .3; background: repeating-conic-gradient(from 6deg at 50% 100%, var(--t) 0 7deg, #0000 7deg 14deg); }
+.tpc-ricksha .lf-pic { --edge: var(--t); --b: 5px; }
+.rxa-paint { --room: 250px; --big: 24px; position: relative; flex: none; align-items: center; padding: 6px 12px 4px; text-align: center; }
+.rxa-paint b { text-shadow: 0 2px 0 var(--od), 1.5px 0 0 var(--od), -1.5px 0 0 var(--od); }
+.rxa-road { position: relative; flex: none; height: 27px; border-bottom: 3px solid color-mix(in srgb, var(--fg) 45%, transparent); }
+.rxa-wheel { position: absolute; bottom: -2px; width: 58px; height: 58px; } .rxa-wheel.a { left: 24px; } .rxa-wheel.b { right: 24px; }
+.rxa-axle { position: absolute; left: 60px; right: 60px; top: 1px; height: 5px; border-radius: 3px; background: linear-gradient(#aab4bd, #4b545c); }
+.rxa-bell { position: absolute; left: 50%; bottom: 1px; width: 26px; height: 22px; margin-left: -13px; transform-origin: 50% 90%; }
+
+/* 4. a wall calendar with a pad of days to tear off */
+.tpc-almanac .aqc { display: flex; flex-direction: column; padding-top: 11px; }
+.aqc-nail { position: absolute; left: 50%; top: 0; width: 64px; height: 13px; margin-left: -32px; } .aqc-nail::before { content: ""; position: absolute; left: 50%; top: 0; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #7d868e 60%, #3c434a); }
+.aqc-nail::after { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 9px; background: linear-gradient(to top right, #0000 46%, var(--muted) 47% 54%, #0000 55%) 0 0 / 50% 100% no-repeat, linear-gradient(to top left, #0000 46%, var(--muted) 47% 54%, #0000 55%) 100% 0 / 50% 100% no-repeat; }
+.aqc-board { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 9px 10px 9px; border-radius: 6px; }
+.tpc-almanac .lf-pic { --b: 0px; }
+.aqc-pad { flex: 0 0 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.aqc-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; padding: 2px 16px; border-radius: 4px 4px 0 0; background: linear-gradient(#ffffff2e, #0000 60%), var(--t); color: var(--ti); font: 700 13px/1.15 "Space Grotesk", system-ui, sans-serif; text-align: center; }
+.aqc-head span { min-width: 0; margin: auto; } .aqc-head .tpc-badge { width: 20px; height: 20px; box-shadow: none; } .aqc-head .tpc-badge.cut { width: 24px; height: 24px; }
+.aqc-head > i { position: relative; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #0008; } .aqc-head > i::after { content: ""; position: absolute; left: 2.5px; bottom: 2px; width: 4px; height: 13px; border-radius: 3px; background: linear-gradient(90deg, #f2f5f7, #8b959d); }
+.aqc-leaves { position: relative; flex: 1 1 auto; min-height: 58px; border-radius: 0 0 4px 4px; background: #fffdf6; box-shadow: 0 3px 0 -1px #e4dcc6, 0 4px 0 -1px #b9ae92, 0 6px 0 -2px #e4dcc6, 0 7px 4px -2px #0006; }
+.aqc-leaf { position: relative; display: grid; place-items: center; min-height: 100%; padding: 7px 10px 6px; border-radius: 0 0 4px 4px; background: #fffdf6; color: #1c1a16; text-align: center; transform-origin: 12% 0; } .aqc-leaf.under { position: absolute; inset: 0; }
+.aqc-leaf.under { align-content: center; }
+.aqc-leaf.under b { font: var(--fw) calc(20px * var(--fk))/1.06 var(--ff); } .aqc-leaf.under small { font: 600 12.5px/1.25 "Space Grotesk", system-ui, sans-serif; }
+.aqc-day { --room: 270px; --big: 34px; align-items: center; } .aqc-day b { color: #1c1a16; } .aqc-day small { color: #5a5346; }
+
+/* 5. a slide viewer */
+.tpc-slides .svw { display: flex; flex-direction: column; gap: 5px; }
+.svw-mount { position: relative; z-index: 1; flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; padding: 9px 11px 5px; border-radius: 11px; background: radial-gradient(circle at 30% 20%, #0000000a 0 1px, #0000 1.5px) 0 0 / 9px 11px, #f5f0e2; box-shadow: inset 0 0 0 1px #0002, inset 0 -2px 0 #0001, 0 5px 11px -3px #0009; }
+.tpc-slides .lf-pic { --b: 0px; box-shadow: inset 0 0 0 1px #0005, 0 0 0 2px #1b1b1b; }
+.svw-note { --room: 250px; --big: 23px; flex: none; align-items: center; padding-top: 6px; color: #1d2a44; text-align: center; } .svw-note small { color: #55596a; }
+.svw-view { position: relative; flex: none; height: clamp(58px, 30cqh, 84px); }
+.svw-reel { position: absolute; left: 50%; top: 0; width: 128px; height: 128px; margin-left: -64px; transition: transform calc(.55s / var(--pace, 1)) cubic-bezier(.3,1.3,.5,1); }
+.svw-view { clip-path: inset(-16px -16px 0); } /* the reel goes on behind the viewer, never under the title */
+.svw-body { position: absolute; left: 12px; right: 20px; bottom: 0; height: 66%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 15px; border-radius: 13px 13px 24px 24px; }
+.svw-eye { flex: none; width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 7%, #0000 9%), radial-gradient(circle, #5a7ba0 0, #101927 62%); box-shadow: 0 0 0 4px #17181b, inset 0 0 8px #000; }
+.svw-plate { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; } .svw-plate em { min-width: 0; font: 700 12.5px/1.12 "Space Grotesk", system-ui, sans-serif; text-align: center; overflow-wrap: break-word; }
+.svw-lever { position: absolute; right: 6px; bottom: 14px; width: 9px; height: 40px; border-radius: 5px; background: linear-gradient(90deg, #ffffff66, #0000 50%, #0004), var(--t); box-shadow: 0 1px 3px #0008; transform-origin: 50% 100%; }
+
+/* 6. a lit-up gate at night */
+.tpc-lights .evl { display: flex; flex-direction: column; }
+.evl-top { flex: none; display: flex; margin: -8px -13px 0; } .evl-top svg { flex: 1 1 0; min-width: 0; }
+.evl-b { fill: var(--t); stroke: #fffbe8; stroke-width: .9; }
+.evl-gate { position: relative; flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.evl-sign { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 6px 11px; border-radius: 9px; text-align: center; }
+.evl-say { --room: 215px; --big: 25px; align-items: center; } .evl-say b { color: var(--ts); }
+.evl-in { flex: 1 1 0; display: flex; gap: 7px; min-height: 0; padding-inline: 5px; }
+.evl-post { position: relative; flex: none; width: 17px; border-radius: 4px 4px 0 0; }
+.evl-post i { position: absolute; inset: 3px 0 0; background: radial-gradient(circle, #fffbe8 0 1.4px, var(--t) 1.8px 3.6px, #0000 4.2px) 50% 0 / 100% 42px repeat-y; } .evl-post .b1 { background-position-y: 14px; } .evl-post .b2 { background-position-y: 28px; }
+.tpc-lights .lf-pic { --b: 3px; --edge: var(--t); }
+.evl-floor { flex: none; height: 7px; margin-inline: -13px; background: linear-gradient(90deg, #0000, color-mix(in srgb, var(--t) 60%, transparent) 25% 75%, #0000); border-radius: 50%; opacity: .6; }
+.evl :is(.evl-b, .evl-post i, .evl-sign) { transition: opacity calc(.16s / var(--pace, 1)); }
+.evl.out :is(.evl-b, .evl-post i) { opacity: .12; } .evl.out .evl-sign { opacity: .45; }
+.evl.race .b0 { animation: evl-run calc(.36s / var(--pace, 1)) steps(1) infinite; } .evl.race .b1 { animation: evl-run calc(.36s / var(--pace, 1)) steps(1) calc(.12s / var(--pace, 1)) infinite; } .evl.race .b2 { animation: evl-run calc(.36s / var(--pace, 1)) steps(1) calc(.24s / var(--pace, 1)) infinite; }
+@keyframes evl-run { 0% { opacity: 1; } 33% { opacity: .12; } }
+
+/* what moves by itself, only while the card is on screen */
+.pj-on .tfn-steam path { animation: tfn-steam calc(2.8s / var(--pace, 1)) ease-in-out infinite; } .pj-on .tfn-steam .s2 { animation-delay: calc(-1.4s / var(--pace, 1)); }
+@keyframes tfn-steam { 0% { transform: translateY(9px) scaleY(.6); opacity: 0; } 45% { opacity: .3; } 100% { transform: translateY(-5px) scaleY(1.15); opacity: 0; } }
+.pj-on .evl:not(.race, .out) :is(.evl-b, .evl-post i) { animation: evl-glow calc(2.4s / var(--pace, 1)) ease-in-out infinite alternate; } .pj-on .evl:not(.race, .out) .b1 { animation-delay: calc(-.8s / var(--pace, 1)); } .pj-on .evl:not(.race, .out) .b2 { animation-delay: calc(-1.6s / var(--pace, 1)); }
+@keyframes evl-glow { from { opacity: 1; } to { opacity: .45; } }
+html:is(.scrolling, .lite) .tpc :is(.tfn-steam path, .evl-b, .evl-post i) { animation-play-state: paused; }
+.tpc[data-still] :is(.tfn-tier, .svw-reel, .evl-b, .evl-post i, .evl-sign) { transition: none; }
+
+/* a lower room: the buttons panel is showing, or the screen is short */
+@container pj (max-height: 418px) {
+  .card.tpc.ly-half h3.pj-t { font-size: calc(23px * var(--fk)); } .card.tpc.ly-half h3.pj-t.pj-t2 { font-size: calc(20px * var(--fk)); } .card.tpc.ly-half h3.pj-t.pj-t3 { font-size: calc(17px * var(--fk)); }
+  .card.tpc.ly-words h3.pj-t { font-size: calc(28px * var(--fk)); } .card.tpc.ly-words h3.pj-t.pj-t2 { font-size: calc(24px * var(--fk)); } .card.tpc.ly-words h3.pj-t.pj-t3 { font-size: calc(19px * var(--fk)); }
+  .ly-half .tpc-story { -webkit-line-clamp: 1; } .ly-words .tpc-story { -webkit-line-clamp: 2; }
+  .tpc .tpc-story { font-size: 13px; line-height: 1.35; }
+}
+/* the drawing's own room is low: extras step aside, and what's written stays */
+@container st (max-height: 255px) {
+  .tpc-words small { -webkit-line-clamp: 1; }
+  .tfn-can { padding-top: 13px; } .tfn-arch { top: 1px; height: 40px; border-width: 4px; } .tfn-lid { min-height: 25px; } .tfn-clip { top: 40px; }
+  .tfn-side { gap: 6px; } .tfn-tag { --big: 18px; padding-block: 4px 5px; } .tfn-tier { font-size: 12px; }
+  .crm-striker { display: none; } .crm-play { padding-top: 6px; } .crm-base { margin-top: 5px; } .crm-man { flex-basis: 25px; font-size: 11.5px; } .crm-rail { min-height: 29px; padding-block: 2px 3px; } .crm-name { --big: 16px; } .crm-hole { width: 21px; height: 21px; }
+  .rxa-band { height: 7px; margin-top: 3px; background-size: 9px 100%; } .rxa-band.b { margin-bottom: 3px; } .rxa-top { padding-block: 2px; } .rxa-plate { font-size: calc(12.5px * var(--fk)); } .rxa-sun, .rxa-top .tpc-badge { width: 21px; height: 21px; font-size: 12px; } .rxa-paint { --big: 18px; padding-block: 3px 1px; } .rxa-road { height: 17px; } .rxa-wheel { width: 42px; height: 42px; } .rxa-axle { left: 50px; right: 50px; } .rxa-bell { width: 20px; height: 17px; }
+  /* the picture and the pad side by side */
+  .aqc-board { flex-direction: row; gap: 10px; padding: 8px; } .aqc-pad { flex: 0 0 41%; } .aqc-day { --room: 92px; --big: 27px; } .aqc-day small { -webkit-line-clamp: 3; } .aqc-head { padding-inline: 11px; font-size: 12px; } .aqc-leaves { display: grid; }
+  .svw-mount { padding: 6px 9px 3px; } .svw-note { --big: 17px; padding-top: 4px; } .svw-view { height: 50px; } .svw-eye { width: 27px; height: 27px; box-shadow: 0 0 0 3px #17181b, inset 0 0 6px #000; } .svw-reel { width: 104px; height: 104px; margin-left: -52px; } .svw-lever { height: 30px; bottom: 9px; }
+  .evl-sign { min-height: 31px; padding-block: 3px; } .evl-say { --big: 18px; } .evl-gate { gap: 5px; } .evl-top { margin-top: -10px; } .evl-top svg { height: 15px; } .evl-floor { height: 4px; }
+}
+/* half and half, big words: the picture beside what's written on the thing, or it would be the size of a stamp */
+@container st (max-height: 230px) {
+  .tpc:is(.ly-half, .ly-words) .tpc-words small { -webkit-line-clamp: 2; }
+  .tpc:is(.ly-half, .ly-words) .crm-play { flex-direction: row; gap: 9px; padding: 9px 25px 9px 22px; }
+  .tpc:is(.ly-half, .ly-words) .crm-base { justify-content: center; width: auto; margin: 0; }
+  .tpc:is(.ly-half, .ly-words) .crm-men { display: grid; grid-template-columns: repeat(3, 24px); gap: 5px; width: auto; padding: 7px 6px; border: 1.5px solid #5a2a12a6; border-radius: 14px; }
+  .tpc:is(.ly-half, .ly-words) .crm-striker { display: none; } .tpc:is(.ly-half, .ly-words) .crm-lines { display: none; }
+  .tpc:is(.ly-half, .ly-words) .rxa-tin { display: grid; grid-template: "a a" auto "m t" auto "m w" 1fr "b b" auto / minmax(0, 1.25fr) minmax(0, 1fr); }
+  .ly-half .rxa-band, .ly-words .rxa-band { grid-area: a; } .ly-half .rxa-band.b, .ly-words .rxa-band.b { grid-area: b; } .tpc:is(.ly-half, .ly-words) .rxa-mid { grid-area: m; padding: 6px 4px 6px 12px; }
+  .tpc:is(.ly-half, .ly-words) .rxa-top { grid-area: t; padding: 6px 13px 2px 4px; } .tpc:is(.ly-half, .ly-words) .rxa-sun { display: none; }
+  .tpc:is(.ly-half, .ly-words) .rxa-paint { --room: 98px; --big: 18px; grid-area: w; justify-content: center; padding: 2px 11px 4px 3px; }
+  .tpc:is(.ly-half, .ly-words) .svw-mount { flex-direction: row; gap: 11px; padding: 8px 10px; } .tpc:is(.ly-half, .ly-words) .svw-mount .lf-shot { flex: 1.35 1 0; }
+  .tpc:is(.ly-half, .ly-words) .svw-note { --room: 100px; --big: 19px; flex: 1 1 0; justify-content: center; padding: 0; }
+}
+/* very low: a small drawing beside big words */
+@container st (max-height: 150px) {
+  .tfn-arch, .tfn-steam { display: none; } .tfn-can { padding-top: 2px; } .tfn-clip { top: 26px; }
+  .tpc-words small { display: none; }
+  .rxa-road { display: none; } .rxa-top { padding-block: 1px; }
+  .crm-base { margin-top: 3px; } .crm-men { padding-block: 1px; } .crm-man { flex-basis: 21px; font-size: 11px; } .crm-rail { min-height: 25px; }
+  .svw-view { height: 38px; } .svw-reel { display: none; } .svw-body { height: 88%; }
+  .evl-top { display: none; }
+}
+@container pj (max-height: 345px) { .tpc .lf-stage { min-height: 138px; } .ly-half .tpc-story, .ly-words .tpc-story { -webkit-line-clamp: 1; } }
+@container pj (max-width: 300px) {
+  .tpc-tiffin .tfn { gap: 10px; } .tfn-can { padding-inline: 5px; }
+  .tfn-tag { padding-inline: 18px 5px; } .tfn-tag b { font-size: calc(clamp(12px, var(--room) * 1.5 / var(--rn, 10), var(--big)) * var(--fk)); }
+  .tpc:is(.ly-half, .ly-words) .crm-play { padding-inline: 19px 17px; } .tpc:is(.ly-half, .ly-words) .crm-men { grid-template-columns: repeat(3, 21px); gap: 3px; padding: 5px 4px; }
+  .crm-play { padding-inline: 19px; } .rxa-mid { padding-inline: 9px; } .crm-name { --room: 180px; } .rxa-paint, .svw-note { --room: 215px; } .evl-say { --room: 180px; }
+}
+@container pj (max-width: 300px) and (min-height: 419px) { .ly-half .tpc-story { -webkit-line-clamp: 2; } }

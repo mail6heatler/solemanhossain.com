@@ -1,15 +1,12 @@
 import type { Item } from "@/lib/data";
 import type { Look } from "@/lib/contentStyle";
-import { srcSetFor } from "@/lib/sized";
+import { dressOld } from "@/lib/cardDress";
 import { linesOf, type MoreKey } from "@/lib/projectCard";
 import { SCRAP_DAYS, scrapMotifOf } from "@/lib/scrapItem";
 import { capsOf, clockOf, lifeOf, type LifeLook } from "@/lib/lifeCard";
-import Markdown from "./Markdown";
 import { Scene } from "./scrapArt";
-import { Box, CardLink, LinkButtons, Meta, partFn, type PartAttrs, type PartFn } from "./cardParts";
-
-/** how a picture on these cards is asked for: about as wide as the card (lifeEngine.ts asks for the later ones the same way) */
-export const LIFE_SIZES = "(max-width: 760px) 78vw, 330px";
+import { Back, Buttons, Shot, hasMore, picsOf } from "./CardSides";
+import { Box, CardLink, partFn, type PartAttrs, type PartFn } from "./cardParts";
 
 /** where the last day's signatures are on the shirt: from the left and the top in %, lean, letter size and pen; clear of the picture whatever its shape */
 const SIGNED: [number, number, number, number, string][] = [[3, 77, -5, 19, "#1d3fbb"], [37, 80, 3, 16, "#15171c"], [84, 20, 78, 17, "#0b7a4b"], [94, 24, 84, 16, "#15171c"], [86, 47, 74, 15, "#6a2bb0"], [4, 90, 2, 15, "#0b7a4b"], [40, 91, -4, 18, "#1d3fbb"]];
@@ -36,25 +33,13 @@ export default function LifeCard({ it, l, look, href, zoom, edit, turned, foot, 
   const p: PartFn = partFn(edit, it.card.parts);
   const v = (k: MoreKey) => lifeOf(look, it.card.more, k);
   const tab = edit ? { tabIndex: -1 } : {};
-  const seen = l.hide("pic") ? [] : it.media.filter((m) => m.type !== "audio");
-  /** the pictures it goes through, each with its place in the full-screen viewer; a video without a picture of its own is only there */
-  const pics = seen.map((m, i): [string, number] => [m.type === "image" ? m.url : m.thumb ?? "", i]).filter(([u]) => u);
+  const pics = picsOf(it, l);
   const n = pics.length, caps = capsOf(it.card.more);
   const date = l.hide("date") ? "" : it.date_label.trim(), place = l.hide("date") ? "" : it.location.trim();
   const sub = l.hide("subtitle") ? "" : it.subtitle.trim();
   const long = it.title.length > 30 ? " pj-t3" : it.title.length > 19 ? " pj-t2" : "";
 
-  // the picture's frame has the picture's own shape (`--ar`, 4:3 until it has loaded), so it's always whole and the frame hugs it
-  const shot = (
-    <div className="lf-shot">
-      <span className="lf-pic" data-lf="frame" data-pics={JSON.stringify(pics)} {...p(n ? "pic" : "scene")}>
-        {n
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img data-lf="pic" src={pics[0][0]} srcSet={srcSetFor(pics[0][0])} sizes={LIFE_SIZES} alt={it.title} loading="lazy" decoding="async" />
-          : <Scene motif={scrapMotifOf(it, it.scrap.motif)} />}
-      </span>
-    </div>
-  );
+  const shot = <Shot pics={pics} title={it.title} none={<Scene motif={scrapMotifOf(it, it.scrap.motif)} />} p={p} />;
 
   let stage: React.ReactNode;
   if (look === "trunk") {
@@ -161,9 +146,9 @@ export default function LifeCard({ it, l, look, href, zoom, edit, turned, foot, 
     </>;
   }
 
-  const story = it.body.trim(), more = !!(story || date || place || it.mood || it.status || it.category || it.links.length || (it.tags.length && !l.hide("tags")));
+  const more = hasMore(it, l), dr = dressOld(it.card.dress?.[look]); // the colours, lettering and movement the owner changed on it
   return (
-    <div className={`card pj lfc lf-${look}${n ? "" : " no-pic"}${turned && more ? " lf-over" : ""}`}>
+    <div className={`card pj lfc lf-${look}${n ? "" : " no-pic"}${turned && more ? " lf-over" : ""}${dr.cls}`} style={dr.vars as React.CSSProperties} data-still={dr.still ? "" : undefined}>
       <Box bare={l.hide("bar")} foot={bar ? bar(p) : foot?.({ bar: p("reacts"), talk: p("comments") })} footClass={bar ? "stb-foot" : undefined} to={edit || bar ? undefined : href} label={it.title} fullAttrs={p("open")}
         full={bar ? undefined : edit ? <span className="full-view" role="button" {...p("open")}><span>Full view</span><i className="ti ti-arrow-right" aria-hidden /></span> : undefined}>
         {!edit && <CardLink to={href} label={it.title} />}
@@ -174,21 +159,9 @@ export default function LifeCard({ it, l, look, href, zoom, edit, turned, foot, 
               <h3 className={`pj-t${long}`} {...p("title")}>{it.title}</h3>
               {(sub || caps.some(Boolean)) && <p className="pj-p" data-lf="line" data-sub={sub} data-caps={caps.length ? JSON.stringify(caps) : undefined} {...p("subtitle")}>{caps[0] || sub}</p>}
             </div>
-            <div className="lf-row">
-              <button type="button" className="lf-go pj-hot" data-lf="go" {...tab} {...p("pj-ask")}>{v("press")}</button>
-              {n > 0 && (zoom || edit) && <span className="lf-zoom" data-lf="zoom" data-at={pics[0][1]}>{zoom ?? <i className="ti ti-arrows-maximize" aria-hidden />}<b data-lf="no" aria-hidden>1/{n}</b></span>}
-              {more && <button type="button" className="lf-turn pj-hot" data-lf="turn" aria-label={`${v("q2")}: turn the card over`} {...tab} {...p("pj-switch")}><i className="ti ti-rotate" aria-hidden /><span>{v("q2")}</span></button>}
-            </div>
+            <Buttons press={v("press")} story={v("q2")} pics={pics} zoom={zoom} more={more} edit={edit} p={p} />
           </div>
-          {more && (
-            <div className="lf-back">
-              <div className="lf-top"><h4>{it.title}</h4><button type="button" className="lf-turn pj-hot" data-lf="back" aria-label="Turn the card back to the pictures" {...tab}><i className="ti ti-arrow-back-up" aria-hidden /><span>Back</span></button></div>
-              {story && <Markdown className="md lf-md" {...p("body")}>{it.body}</Markdown>}
-              <Meta it={it} showStatus hideDate={l.hide("date")} p={p} />
-              <LinkButtons it={it} p={p} />
-              {it.tags.length > 0 && !l.hide("tags") && <div className="tags" {...p("tags")}>{it.tags.map((t) => <span key={t}>{t}</span>)}</div>}
-            </div>
-          )}
+          {more && <Back it={it} l={l} edit={edit} p={p} />}
         </div>
       </Box>
     </div>

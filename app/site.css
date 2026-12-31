@@ -3751,3 +3751,8 @@ html.lite .fv-wash, html.lite .fv-fill { display: none; }
 .iab-x { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--bg); font-size: 14px; cursor: pointer; opacity: .75; }
 @keyframes iab-in { from { transform: translateY(120%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .iab-bar { animation: none; } }
+
+/* what the owner changed on one of the older scrapbook pages in the live editor (lib/cardDress.ts): its lettering, and that it keeps still. Its colours are the
+   theme's own tokens, renamed on the page itself */
+.site .trip.tkt.sb.dr-ff .tb > h3 { font-family: var(--ff); font-weight: var(--fw); font-size: calc(23px * var(--fs, 1) * var(--fk)); }
+.site .trip.tkt.sb.dr-still, .site .trip.tkt.sb.dr-still :is(.sb-art, .sb-art *, .scroll-wrap *), .site .trip.tkt.sb.dr-still .sb-d::after { animation: none !important; transition: none !important; }

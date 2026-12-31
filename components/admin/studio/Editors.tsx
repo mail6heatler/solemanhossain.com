@@ -9,8 +9,8 @@ import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type 
 import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf, voteWordOf, type ComicAnyLook } from "@/lib/comicItem";
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
 import { PROJECT_LOOKS, isProjectLook } from "@/lib/projectCard";
-import { isLifeLook } from "@/lib/lifeCard";
-import { DRAWN_HINTS, drawnFields, isDrawnLook } from "@/lib/drawnCard";
+import { DRAWN_HINTS, drawnFields, hasBack, isDrawnLook } from "@/lib/drawnCard";
+import { TEMPLATES, hasShelf, isTemplate, type MyTemplate } from "@/lib/cardTemplates";
 import { MAX_TICKS, TRIP_VEHICLES, type TickLine } from "@/lib/tripPass";
 import { codeFor, tripContext } from "@/components/site/TripFrame";
 import { cleanStyle, isCustom, mergeStyles } from "@/lib/contentStyle";
@@ -21,6 +21,7 @@ import type { StudioData, StudioDraft, StudioLive, StudioSection } from "@/lib/s
 import { ConfirmSubmit, LinksEditor, MediaField, UploadField } from "@/components/admin/Widgets";
 import { deleteSection } from "@/app/actions";
 import { Chips, LookFields, Seg, Slider, Sw, Txt } from "./Fields";
+import { ArtField, DressFields, RowsField } from "./DressFields";
 import { SpeedSlider } from "@/components/admin/RibbonSize";
 import Av from "@/components/site/Av";
 
@@ -87,6 +88,7 @@ const NAMES: Record<string, string> = {
   project: "Card details", "pj-art": "Drawing", "pj-num": "Counter", "pj-switch": "Switch", "pj-key": "Colour-coded words", "pj-phone": "Phone", "pj-points": "Short points", "pj-res": "Result", "pj-scores": "Scores",
   "pj-say": "What it says", "pj-ask": "Questions", "pj-pad": "Arrow pad", "pj-fly": "Big button", "pj-bar": "Address bar", "pj-pick": "Theme dots", "pj-chat": "Chat", "pj-note": "Small note",
   "me-spec": "Facts on the pack", "me-eye": "What the eye says", "me-now": "Where you are", "id-try": "Label on the shelf",
+  dress: "Colours & style", rows: "List", "tp-obj": "The thing itself", "tp-row": "Words from the list", "tp-label": "Label", "tp-badge": "Small drawing", "tp-story": "Start of the story",
   url: "Address bar", codeview: "Code view", sheet: "Spreadsheet", term: "Terminal", board: "Sticky notes", screen: "Screen", brand: "Name plate", controls: "Buttons",
 };
 /** what Life's drawn cards call their parts (lib/lifeCard.ts); what isn't on the front is on the back */
@@ -130,6 +132,7 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   turf: { ...LIFE_PARTS, "pj-art": "The pitch", "pj-res": "Scoreboard", "pj-fly": "Goal" },
   tong: { ...LIFE_PARTS, "pj-art": "The tea stall", "pj-num": "Stall's sign" },
   gym: { ...LIFE_PARTS, "pj-art": "The gym", "pj-num": "Rep counter", days: "Plates (ticked days)" },
+  ...Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, { ...LIFE_PARTS, "pj-art": "Drawing", "tp-obj": `The ${t.name.toLowerCase()}`, rows: t.rows.many, "tp-row": t.rows.many, "tp-label": t.label.label }])),
   ticket: { sub: "Carrier", band: "Pass band", title: "Destination", status: "Stamp", art: "Vehicle" },
   camera: { sub: "Camera name", band: "Camera top", status: "Stamp", art: "Vehicle" },
   bucket: { band: "Note top", art: "Bucket", status: "Stamp" },
@@ -180,6 +183,8 @@ export type Ed = {
   reset: (kind: "reactions" | "votes") => void;
   remove: (it: Item) => void; duplicate: (it: Item) => void; play: () => void; busy: boolean;
   open: (scope: "card" | "fv" | "sec", key: string) => void;
+  /** the section's designs as pictures, dressing this card (DressFields.tsx), and one round of its movement in the preview */
+  openShelf: () => void; switchTo: (look: ScrapLook | "", mine?: MyTemplate) => void; keepMine: (t: MyTemplate) => void; playCard: () => void;
   /** the full view's parts as drawn, and how to place or size one */
   blocks: FvBox[]; setBlock: (part: string, box: FvBox) => void;
   setPartSize: (key: string, size: PartSize | undefined, stroke?: number) => void;
@@ -187,6 +192,8 @@ export type Ed = {
 };
 /** Boxes that are the card's own design, with nothing to type: they can only be sized and moved. */
 const DESIGN = ["face", "sticker", "specs", "stats", "bars", "art", "band", "code", "open", "codeview", "sheet", "screen", "brand", "controls", "stub", "spine", "panel", "shot", "record", "chips", "reader", "seal", "owner", "pj-switch", "pj-pad", "pj-pick"];
+/** On a template the drawing is one of its styles, and the words on it are its list. */
+const TPL_OPENS: Record<string, string> = { scene: "tp-art", badge: "tp-art", "tp-badge": "tp-art", "tp-obj": "dress", "pj-art": "dress", "tp-row": "rows", "tp-label": "project", "tp-story": "body" };
 /** On Life's drawn cards a floor is a picture, and the button that turns the card over has its word in Card details. */
 const LIFE_OPENS: Record<string, string> = { "pj-pad": "pic", "pj-switch": "project" };
 /** Boxes whose words are edited somewhere else: the comment box with the reaction bar's switches, the full view's other pictures with the pictures. */
@@ -302,7 +309,7 @@ export function CardEditor({ ed, k: asked, where = "card" }: { ed: Ed; k: string
   // on a trip, the drawn vehicle and the postage stamp are the Vehicle, which can be chosen
   const k = ed.kind === "tickets" && asked === "art" && ed.card !== "bucket" ? "vehicle" : ed.kind === "study" && asked === "screen" ? "player" : asked;
   return <>
-    {k === "face" && where === "card" && ed.item ? <FaceField ed={ed} /> : DESIGN.includes(k) && !(isLifeLook(ed.card) && k in LIFE_OPENS) ? <p className="hint" style={{ margin: 0 }}>This box is part of the {where === "fv" ? "full view's" : "card's"} own design: there&apos;s nothing to type in it, but you can size it and move it anywhere.</p> : <CardFields ed={ed} k={(isLifeLook(ed.card) && LIFE_OPENS[k]) || (ALIAS[k] ?? k)} />}
+    {k === "face" && where === "card" && ed.item ? <FaceField ed={ed} /> : DESIGN.includes(k) && !(hasBack(ed.card) && k in LIFE_OPENS) ? <p className="hint" style={{ margin: 0 }}>This box is part of the {where === "fv" ? "full view's" : "card's"} own design: there&apos;s nothing to type in it, but you can size it and move it anywhere.</p> : <CardFields ed={ed} k={(isTemplate(ed.card) && where === "card" && TPL_OPENS[k]) || (hasBack(ed.card) && LIFE_OPENS[k]) || (ALIAS[k] ?? k)} />}
     {ed.item && (SIZED_PARTS as readonly string[]).includes(asked) && <PartSizeFields ed={ed} k={asked} where={where} />}
   </>;
 }
@@ -328,15 +335,21 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
         <Pills options={cats} value={it.category} onPick={(c) => ed.setItem({ category: c })} />
         <div className="fl stu-f">
           <label className="lab" htmlFor="stu-look">Looks like</label>
-          <select id="stu-look" value={shelf ? it.study.look : comic ? it.comic.look : wall ? it.award.look : book ? it.scrap.look : it.card.look} onChange={(e) => (shelf ? ed.setItem({ study: { ...it.study, look: e.target.value as StudyLook | "" } }) : book ? ed.setItem({ scrap: { ...it.scrap, look: e.target.value as ScrapLook | "" } }) : wall ? ed.setItem({ award: { ...it.award, look: e.target.value as AwardLook | "" } }) : comic ? ed.setItem({ comic: { ...it.comic, look: e.target.value as ComicAnyLook | "" } }) : ed.setItem({ card: { ...it.card, look: e.target.value as Item["card"]["look"] } }))}>
+          <select id="stu-look" value={shelf ? it.study.look : comic ? it.comic.look : wall ? it.award.look : book ? it.scrap.look : it.card.look} onChange={(e) => (shelf ? ed.setItem({ study: { ...it.study, look: e.target.value as StudyLook | "" } }) : book ? ed.switchTo(e.target.value as ScrapLook | "") : wall ? ed.setItem({ award: { ...it.award, look: e.target.value as AwardLook | "" } }) : comic ? ed.setItem({ comic: { ...it.comic, look: e.target.value as ComicAnyLook | "" } }) : ed.setItem({ card: { ...it.card, look: e.target.value as Item["card"]["look"] } }))}>
             <option value="">Automatic, from its subsection: {auto}</option>
-            {looks.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            {hasShelf(ed.kind)
+              ? <><optgroup label="New templates">{looks.filter(([key]) => isTemplate(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</optgroup><optgroup label="♛ Heritage: your original designs">{looks.filter(([key]) => !isTemplate(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</optgroup></>
+              : looks.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
+          {hasShelf(ed.kind) && it.type !== "poll" && <button type="button" className="b-out b-sm" style={{ justifySelf: "start", marginTop: 6 }} onClick={ed.openShelf}><i className="ti ti-layout-grid" />See them all as pictures</button>}
           <span className="hint">{NOTE_HINTS[ed.card]}</span>
         </div>
-        {book && <MotifField ed={ed} />}
+        {book && !isTemplate(ed.card) && <MotifField ed={ed} />}
       </>;
     }
+    case "dress": return <DressFields ed={ed} />;
+    case "tp-art": return <ArtField ed={ed} />;
+    case "rows": return <RowsField ed={ed} />;
     case "title": return <Txt label={name("title")} value={it.title} focus placeholder="What's it called?" max={300} onChange={(v) => ed.setItem({ title: v }, "title")} />;
     case "subtitle": return <Txt label={name("subtitle")} value={it.subtitle} focus placeholder="A line under the title" max={300} onChange={(v) => ed.setItem({ subtitle: v }, "subtitle")} />;
     case "body": return <Txt label={name("body")} area tall focus value={it.body} onChange={(v) => ed.setItem({ body: v }, "body")}
@@ -529,7 +542,7 @@ function ProjectFields({ ed }: { ed: Ed }) {
       <Txt key={f.k} label={f.label} value={more[f.k] ?? ""} placeholder={f.ph} max={f.max} area={f.area} hint={f.hint}
         onChange={(v) => ed.setItem({ card: { ...it.card, more: { ...more, [f.k]: v } } }, `pj-${f.k}`)} />
     ))}
-    <span className="hint">{isLifeLook(ed.card) ? "An empty box uses the design's own word. The pictures, their order, the story and the ticked days have boxes of their own." : !isProjectLook(ed.card) ? "An empty box uses the design's own word, or leaves that piece off the card. The story and the tags show on the card's own page." : "An empty box leaves that piece off the card. The story and the tags show on the project's own page."}</span>
+    <span className="hint">{hasBack(ed.card) ? "An empty box uses the design's own word. The pictures, their order, the story, the list and the ticked days have boxes of their own." : !isProjectLook(ed.card) ? "An empty box uses the design's own word, or leaves that piece off the card. The story and the tags show on the card's own page." : "An empty box leaves that piece off the card. The story and the tags show on the project's own page."}</span>
   </>;
 }
 

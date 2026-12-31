@@ -412,7 +412,7 @@ export function Surface({ children, className = "", width, zoom = 1, labels, nam
         {guides.map((g, i) => <i key={i} className={`stu-guide ${g.v ? "v" : "h"}`} style={g.v ? { left: g.at } : { top: g.at }} />)}
         {typing && pen && (
           <textarea key={typeKey} className="stu-type" autoFocus value={typing.value} style={{ left: pen.x, top: pen.y, width: pen.w, height: pen.h, ...pen.css }} aria-label={name(typing.key)}
-            onFocus={(e) => { const n = e.currentTarget.value.length; e.currentTarget.setSelectionRange(n, n); }}
+            onFocus={(e) => { const v = e.currentTarget.value, n = v.length; e.currentTarget.setSelectionRange(/^New (card|poll|trip|project)$/.test(v) ? 0 : n, n); /* a new card's name is there to be typed over */ }}
             onChange={(e) => onType?.(e.target.value.replace(/\n/g, " "))} onBlur={() => onTypeEnd?.()}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); onTypeEnd?.(); } }} />
         )}

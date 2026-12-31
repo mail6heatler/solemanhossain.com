@@ -315,6 +315,8 @@ export async function allPictures() {
     const where = `${it.section}: ${it.title || "Untitled"}`;
     for (const m of JSON.stringify(it).match(PIC) ?? []) if (!out.has(m)) out.set(m, where);
   }
+  // a drawing uploaded for one of the owner's own card templates belongs to its section, not to a card
+  for (const c of await query("SELECT title, templates FROM sections")) for (const m of String(c.templates ?? "").match(PIC) ?? []) if (!out.has(m)) out.set(m, `${c.title}: your card templates`);
   return [...out].map(([url, where]) => ({ url, where, name: decodeURIComponent(url.split("/").pop() || "file").replace(/-[A-Za-z0-9]{20,}(?=\.)/, "") }));
 }
 

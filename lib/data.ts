@@ -76,7 +76,8 @@ export type Message = {
 
 const splitList = (s: string) => String(s || "").split(",").map((t) => t.trim()).filter(Boolean);
 
-const toSection = (r: Row): Section => ({ ...(r as any), id: Number(r.id), categories: splitList(r.categories), style: cleanStyle(r.style), boxes: cleanBoxes(r.boxes), row_speed: Number(r.row_speed) || 0, bar: cleanSectionBar(r.bar) });
+const toSection = ({ templates: _own, ...r }: Row): Section => ({ ...(r as any), // the owner's own card templates stay in the dashboard (loadStudio reads them)
+  id: Number(r.id), categories: splitList(r.categories), style: cleanStyle(r.style), boxes: cleanBoxes(r.boxes), row_speed: Number(r.row_speed) || 0, bar: cleanSectionBar(r.bar) });
 const toItem = (r: Row): Item => ({
   ...(r as any),
   id: Number(r.id),

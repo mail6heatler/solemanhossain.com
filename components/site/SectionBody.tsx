@@ -28,6 +28,7 @@ import { isProjectLook } from "@/lib/projectCard";
 import { isMeLook } from "@/lib/meCard";
 import { isIdeaLook } from "@/lib/ideaCard";
 import { isLifeLook } from "@/lib/lifeCard";
+import { isTemplate } from "@/lib/cardTemplates";
 import { scrapLookOf } from "@/lib/scrapItem";
 import { studyLookOf } from "@/lib/studyItem";
 import { noteLookOf, winLookOf } from "@/lib/cardLook";
@@ -429,7 +430,8 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
         vt={vt(it.id)} zoom={zoom(it)} confetti={fx.confetti} bar={(p) => <StickerBar id={it.id} href={href(section, it)} label={it.title} talk={it.talk} parts={stickerParts(p)} reactions={fx.reactions} />} />
     ));
     return row("grid3 tkt-row sb-row", <>{cells}{!grid && items.length > 0 && items.length <= 2 && <ScrapMore />}{!grid && fx.scrapfx && <TicketRider className="sb-rider" count={items.length}><Marker /></TicketRider>}
-      {items.some((it) => isLifeLook(scrapLookOf(it.category, it.scrap.look))) && <ProjectFx motion={fx.scrapfx} of="life" />}</>);
+      {items.some((it) => isLifeLook(scrapLookOf(it.category, it.scrap.look))) && <ProjectFx motion={fx.scrapfx} of="life" />}
+      {items.some((it) => isTemplate(scrapLookOf(it.category, it.scrap.look))) && <ProjectFx motion={fx.scrapfx} of="templates" />}</>);
   }
 
   if (L === "comic") {

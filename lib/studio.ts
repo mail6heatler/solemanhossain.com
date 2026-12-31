@@ -1,11 +1,12 @@
 import type { Comment, Item, Section } from "@/lib/data";
 import type { SiteSettings } from "@/lib/settings";
+import type { MyTemplate } from "@/lib/cardTemplates";
 
 /**
  * What the dashboard's live editor (components/admin/studio) holds and saves. One page edits a whole section: its header and settings, every card,
  * their order, and each card's full view, and one Save writes all of it (`saveStudio` in app/actions.ts).
  */
-export type StudioSection = Pick<Section, "id" | "slug" | "code" | "nav_label" | "nav_emoji" | "eyebrow" | "eyebrow_emoji" | "title" | "subtitle" | "layout" | "emojis" | "categories" | "empty_text" | "row_speed" | "bar" | "visible" | "ribbon" | "style">;
+export type StudioSection = Pick<Section, "id" | "slug" | "code" | "nav_label" | "nav_emoji" | "eyebrow" | "eyebrow_emoji" | "title" | "subtitle" | "layout" | "emojis" | "categories" | "empty_text" | "row_speed" | "bar" | "visible" | "ribbon" | "style"> & { /** the owner's own card templates for this section (lib/cardTemplates.ts) */ templates: MyTemplate[] };
 
 /** `items` are in the order visitors see. A card not saved yet has an id below zero. `deleted` are the cards in the bin. */
 export type StudioDraft = {

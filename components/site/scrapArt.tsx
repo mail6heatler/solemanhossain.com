@@ -449,6 +449,8 @@ const PATCH: Record<ScrapMotif, React.ReactNode> = {
   camera: <><path d="M4 8h4l2-3h4l2 3h4v11H4z" /><circle cx="12" cy="13" r="3.500" /></>,
   compass: <><circle cx="12" cy="12" r="9" /><path d="M15.500 8.500l-2 5-5 2 2-5z" /></>,
 };
+/** The same icon by itself, for a card that draws its own badge. */
+export const MotifIcon = ({ motif }: { motif: ScrapMotif }) => <svg className="mtf-i" viewBox="0 0 24 24" aria-hidden="true">{PATCH[motif]}</svg>;
 export const Patch = ({ motif, attrs }: { motif: ScrapMotif; attrs?: PartAttrs }) => (
   <span className="sb-patch" aria-hidden="true" {...attrs}><svg viewBox="0 0 24 24">{PATCH[motif]}</svg></span>
 );

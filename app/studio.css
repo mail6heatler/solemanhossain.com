@@ -141,6 +141,7 @@ html[data-skin] .adm.dark { color-scheme: dark; }
 .stu-pop-h b { flex: 1; min-width: 0; overflow: hidden; font: 700 14.5px "Syne", system-ui, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
 .stu-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--stu-on); box-shadow: 0 0 0 4px color-mix(in srgb, var(--stu-on) 22%, transparent); }
 .stu-pop-b { display: grid; align-content: start; gap: 14px; padding: 14px; overflow: auto; }
+.stu-pop.low .stu-pop-f { flex: none; max-height: 74px; overflow: auto; }
 .stu-fields, .stu-secform { display: grid; gap: 14px; }
 .stu-pop-f { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 9px 12px; border-top: .5px solid var(--card-border); font-size: 11px; color: var(--text-muted); }
 .stu-f { display: grid; }
@@ -777,3 +778,54 @@ label .ops-sv { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(
 .sfs-face { display: flex; align-items: center; gap: 16px; }
 .sfs-face > span { flex: none; width: 84px; height: 84px; border-radius: 26px; overflow: hidden; background: linear-gradient(150deg, #b8f5cd, #7ee8a2 45%, #2ec27e); }
 .sfs-face :is(.lgf-l, .lgf-r) { display: none; }
+
+/* ----- templates: the crown, Colours & style, a card's list, and the shelf of designs (DressFields.tsx, Shelf.tsx) ----- */
+.stu .dre-crown, .stu-meta em.dre-crown { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 99px; background: color-mix(in srgb, #d9a441 20%, transparent); color: var(--text-strong); font-style: normal; white-space: nowrap; }
+.dre-crown .ti { color: #b7791f; font-size: 1.15em; } .adm.dark .dre-crown .ti { color: #f0c04a; }
+.dre-sets, .dre-fonts, .dre-mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+:is(.dre-sets, .dre-fonts, .dre-mats, .dre-arts) button { display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; padding: 6px 4px 5px; border: 1px solid var(--input-border); border-radius: 11px; background: var(--input-bg); color: var(--text-strong); font: 500 11px/1.15 "Space Grotesk", system-ui, sans-serif; text-align: center; cursor: pointer; }
+:is(.dre-sets, .dre-fonts, .dre-mats, .dre-arts) button:hover { border-color: var(--stu-on); }
+:is(.dre-sets, .dre-fonts, .dre-mats, .dre-arts) button.on { border-color: var(--stu-on); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint) 40%, transparent); }
+:is(.dre-sets, .dre-fonts, .dre-mats, .dre-arts, .dre-own, .dre-btns, .shf) button:focus-visible { outline: 2px solid var(--stu-on); outline-offset: 2px; }
+:is(.dre-sets, .dre-fonts, .dre-mats, .dre-arts) small { color: var(--text-soft); font-size: 10.5px; }
+.dre-sw { display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; height: 26px; border: 1px solid; border-radius: 7px; } .dre-sw i { width: 11px; height: 11px; border-radius: 50%; } .dre-sw b { font: 700 12px/1 "Space Grotesk", system-ui, sans-serif; } .dre-sw.own { border-color: var(--input-border); color: #b7791f; } .dre-sw.own i { width: auto; height: auto; font-size: 15px; }
+.dre-own { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.dre-own > div { display: flex; align-items: center; gap: 4px; padding: 5px 7px; border: 1px solid var(--input-border); border-radius: 10px; } .dre-own > div.set { border-color: var(--stu-on); }
+.dre-own label { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font: 500 12.5px "Space Grotesk", system-ui, sans-serif; color: var(--text-strong); cursor: pointer; }
+.adm .dre-own input[type="color"] { flex: none; width: 30px; height: 26px; min-height: 0; padding: 2px; border: 1px solid var(--input-border); border-radius: 7px; background: var(--input-bg); cursor: pointer; }
+.dre-own button { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 7px; background: none; color: var(--text-muted); cursor: pointer; } .dre-own button:hover { background: var(--page-bg); color: var(--text-strong); }
+.dre-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; padding: 8px 10px; border: 1px solid color-mix(in srgb, #d97706 55%, var(--card-border)); border-radius: 10px; background: color-mix(in srgb, #d97706 12%, transparent); color: var(--text-strong); font-size: 12.5px; } .dre-warn > .ti { color: #d97706; font-size: 16px; } .dre-warn > span { flex: 1 1 150px; }
+.dre-warn button i { width: 13px; height: 13px; border: 1px solid #0003; border-radius: 4px; }
+.dre-fonts b { font-size: 19px; line-height: 1.15; }
+.dre-mats span { display: block; width: 100%; } .dre-mats .tpc-o { display: block; height: 26px; border-radius: 7px; }
+.dre-arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 5px; } .dre-arts + .dre-arts { margin-top: 6px; margin-bottom: 8px; }
+.dre-arts button { height: 38px; padding: 0; font-size: 19px; } .dre-arts button small { display: none; } .dre-arts .mtf-i { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.dre-arts:not(.emo) button:first-child { grid-column: span 2; grid-auto-flow: column; align-items: center; justify-content: center; gap: 6px; } .dre-arts:not(.emo) button:first-child small { display: inline; }
+.adm .dre-arts .inp { grid-column: span 3; height: 38px; min-height: 0; }
+.dre-more { border: 1px solid var(--card-border); border-radius: 12px; } .dre-more > summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: var(--text-strong); font: 700 13px "Space Grotesk", system-ui, sans-serif; cursor: pointer; list-style: none; } .dre-more > summary::-webkit-details-marker { display: none; }
+.dre-more > summary .ti:last-child { margin-left: auto; transition: rotate .2s; } .dre-more[open] > summary .ti:last-child { rotate: 180deg; } .dre-more > .stu-fields { padding: 4px 12px 13px; }
+.dre-more .b-out { justify-self: start; margin-top: 8px; } .dre-more .stu-sw { margin: 3px 0; }
+.dre-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; } .dre-name { flex: 1 1 100%; order: 3; display: flex; align-items: center; gap: 6px; margin: 0; } .dre-name .inp { flex: 1; min-width: 0; }
+.dre-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-bottom: 7px; padding: 7px; border: 1px solid var(--card-border); border-radius: 12px; }
+.dre-pic { display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 8px; background: var(--page-bg); color: var(--text-muted); font: 700 13px "Space Grotesk", system-ui, sans-serif; } .dre-pic img { width: 100%; height: 100%; object-fit: contain; }
+.dre-two { display: grid; gap: 4px; } .adm .dre-two .inp { padding: 5px 8px; min-height: 0; font-size: 13px; } .adm .dre-two .inp + .inp { font-size: 12px; }
+.dre-btns { display: grid; grid-template-columns: repeat(2, 25px); gap: 3px; } .dre-btns button { display: grid; place-items: center; height: 25px; border: 1px solid var(--input-border); border-radius: 7px; background: none; color: var(--text-muted); cursor: pointer; } .dre-btns button:hover:not(:disabled) { border-color: var(--stu-on); color: var(--text-strong); } .dre-btns button:disabled { opacity: .35; cursor: default; } .dre-btns button:last-child { grid-column: 1 / -1; }
+.dre-add { justify-self: start; }
+
+.adm .shf { width: min(1240px, calc(100vw - 32px)); max-width: none; height: min(900px, calc(100vh - 32px)); max-height: none; overflow: hidden; }
+.shf[open] { display: flex; flex-direction: column; }
+.shf-top { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px 8px; } .shf-top > div { flex: 1; min-width: 0; display: grid; gap: 3px; } .shf-top b { font: 700 17px/1.2 "Syne", system-ui, sans-serif; } .shf-top small { color: var(--text-muted); font-size: 12.5px; line-height: 1.4; }
+.shf-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 4px 16px 12px; border-bottom: 1px solid var(--card-border); } .shf-bar .stu-pills { align-items: center; } .shf-bar .stu-pills > span { color: var(--text-muted); font-size: 12px; } .shf-bar .stu-link { margin-left: auto; }
+.shf-bar .look-seg button { padding: 6px 11px; font-size: 12.5px; } .shf-bar .look-seg button .dre-crown, .shf-bar .look-seg button .ti { margin-right: 4px; }
+.shf-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); align-content: start; gap: 14px; padding: 14px 16px; overflow: auto; overscroll-behavior: contain; }
+.shf-cell { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--card-border); border-radius: 15px; background: var(--page-bg); content-visibility: auto; contain-intrinsic-size: auto 350px; } .shf-cell.on { border-color: var(--stu-on); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint) 40%, transparent); }
+.shf-cell:hover { border-color: var(--stu-on); }
+.shf-pick { flex: 1; display: grid; align-content: start; gap: 4px; min-width: 0; padding: 10px 10px 11px; border: 0; border-radius: 15px; background: none; color: var(--text-strong); text-align: left; cursor: pointer; }
+.shf-card { display: grid; place-items: center; height: 246px; overflow: hidden; border-radius: 10px; pointer-events: none; } .shf-card .stu-site { zoom: .53; }
+.shf-name { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 6px; margin-top: 4px; } .shf-name b { font: 700 13.5px/1.2 "Space Grotesk", system-ui, sans-serif; } .shf-name em { font: 600 10.5px/1.4 "Space Grotesk", system-ui, sans-serif; }
+.shf-new, .shf-mine { padding: 1px 7px; border-radius: 99px; background: var(--mint); color: #14231c; } .shf-mine { display: inline-flex; align-items: center; gap: 3px; background: color-mix(in srgb, var(--mint) 30%, transparent); color: var(--text-strong); }
+.shf-pick > small { color: var(--text-muted); font: 500 11.5px/1.35 "Space Grotesk", system-ui, sans-serif; } .shf-pick > .shf-use { color: var(--icon); font-weight: 600; }
+.shf-tools { display: flex; gap: 6px; margin: 0; padding: 0 10px 10px; } .shf-tools > button:not(.b-out) { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--input-border); border-radius: 8px; background: none; color: var(--text-soft); font: 500 11.5px "Space Grotesk", system-ui, sans-serif; cursor: pointer; } .shf-tools .inp { flex: 1; min-width: 0; }
+.shf-note { flex: none; margin: 0; padding: 9px 16px; border-top: 1px solid var(--card-border); color: var(--text-muted); font-size: 12px; } .shf-note .ti { color: #b7791f; }
+.shf-none { grid-column: 1 / -1; }
+@media (max-width: 700px) { .shf-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; padding: 10px; } .shf-card { height: 190px; } .shf-card .stu-site { zoom: .4; } .shf-top small { display: none; } .shf-top, .shf-bar { padding-inline: 11px; } }
