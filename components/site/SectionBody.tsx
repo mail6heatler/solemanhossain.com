@@ -450,7 +450,8 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
         vt={vt(it.id)} zoom={zoom(it)} confetti={fx.confetti} bar={(p) => <StickerBar id={it.id} href={href(section, it)} label={it.title} talk={it.talk} parts={stickerParts(p)} reactions={fx.reactions} />} />
     ));
     return row("grid3 tkt-row sty-row", <>{cells}{!grid && items.length <= 2 && <ShelfDecor />}{!grid && fx.studyfx && <TicketRider className="sty-lamp" count={items.length}><ShelfLamp /></TicketRider>}
-      {items.some((it) => isIdeaLook(studyLookOf(it.category, it.study.look))) && <ProjectFx motion={fx.studyfx} of="ideas" />}</>);
+      {items.some((it) => isIdeaLook(studyLookOf(it.category, it.study.look))) && <ProjectFx motion={fx.studyfx} of="ideas" />}
+      {items.some((it) => isTemplate(studyLookOf(it.category, it.study.look))) && <ProjectFx motion={fx.studyfx} of="templates" />}</>);
   }
 
   // projects as app windows on a desktop, with a dock of icons below

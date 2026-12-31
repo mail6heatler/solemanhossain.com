@@ -3,36 +3,39 @@ import type { Look } from "@/lib/contentStyle";
 import { capsOf } from "@/lib/lifeCard";
 import { SCRAP_MOTIFS, scrapMotifOf, type ScrapMotif } from "@/lib/scrapItem";
 import { dressNew, type DressLayout } from "@/lib/cardDress";
+import { IDEA_MOTIFS, ideaIcon, ideaMotifOf } from "@/lib/ideaMotif";
 import { MADE_MOTIFS, madeIcon, madeMotifOf } from "@/lib/madeMotif";
 import { ME_MOTIFS, meIcon, meMotifOf } from "@/lib/meMotif";
-import { TEMPLATES, isMadeTemplate, isMeTemplate, templateWord, type Row, type TemplateLook } from "@/lib/cardTemplates";
+import { TEMPLATES, isIdeaTemplate, isMadeTemplate, isMeTemplate, templateWord, type Row, type TemplateLook } from "@/lib/cardTemplates";
 import type { MoreKey } from "@/lib/projectCard";
 import { MotifIcon, Scene } from "./scrapArt";
 import { Back, Buttons, Shot, hasMore, picsOf } from "./CardSides";
 import { Box, CardLink, partFn, type PartAttrs, type PartFn } from "./cardParts";
+import { IDEA_STAGES } from "./tplIdeas";
 import { LIFE_STAGES } from "./tplLife";
 import { MADE_STAGES } from "./tplMade";
 import { ME_STAGES } from "./tplMe";
 import { saidOn } from "./tplParts";
 
-const STAGES = { ...LIFE_STAGES, ...ME_STAGES, ...MADE_STAGES };
+const STAGES = { ...LIFE_STAGES, ...ME_STAGES, ...MADE_STAGES, ...IDEA_STAGES };
 
-/** What a template's drawing gets to work with (tplLife.tsx, tplMe.tsx, tplMade.tsx): the picture in its frame, the words of the list, and the small drawing on the thing. */
+/** What a template's drawing gets to work with (tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx): the picture in its frame, the words of the list, and the small drawing on the thing. */
 export type Stage = {
   shot: React.ReactNode; rows: Row[]; /** how many pictures */ n: number; lay: DressLayout; p: PartFn; tab: { tabIndex?: number };
   /** what's written on the thing: the Card details box, else the entry's date or place */ label: string; date: string;
   /** the words of the list's first thing, which the engine changes with every press; null when there's nothing to say */ words: (className: string, none?: string) => React.ReactNode;
   /** the drawing the owner picked, small, on the thing itself */ badge: React.ReactNode;
-  /** no picture and no drawing chosen for its place: a thing of Me's or Made's then stands alone, bigger, with no empty frame beside it */ alone: boolean;
+  /** no picture and no drawing chosen for its place: a thing of Me's, Made's or Influences' then stands alone, bigger, with no empty frame beside it */ alone: boolean;
 };
 
 /** the story's first words, without their marks (#, **, links), for the layouts that show some of it on the front */
 const plain = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^[#>\-*+\s]+/gm, "").replace(/[*_`~]/g, "").replace(/\s+/g, " ").trim().slice(0, 420);
 
-/** Me's and Made's small drawings are icons, each section with a list of its own: the one the owner picked, else what the card is about; "" for Life, whose drawings are its own */
+/** Me's, Made's and Influences' small drawings are icons, each section with a list of its own: the one the owner picked, else what the card is about; "" for Life, whose drawings are its own */
 function iconFor(look: TemplateLook, art: string, it: Item) {
   const own = art.startsWith("m:") ? art.slice(2) : "";
   if (isMeTemplate(look)) return meIcon(ME_MOTIFS.find(([k]) => k === own)?.[0] ?? meMotifOf(it));
+  if (isIdeaTemplate(look)) return ideaIcon(IDEA_MOTIFS.find(([k]) => k === own)?.[0] ?? ideaMotifOf(it));
   return isMadeTemplate(look) ? madeIcon(MADE_MOTIFS.find(([k]) => k === own)?.[0] ?? madeMotifOf(it)) : "";
 }
 
@@ -57,14 +60,14 @@ export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, b
   const T = TEMPLATES[look], d = it.card.dress?.[look], { vars, mat, lay } = dressNew(T, d);
   const p: PartFn = partFn(edit, it.card.parts);
   const v = (k: MoreKey) => templateWord(look, it.card.more, k);
-  const pics = picsOf(it, l), rows = it.card.rows ?? [], caps = capsOf(it.card.more), more = hasMore(it, l);
+  const pics = picsOf(it, l), rows = it.card.rows ?? [], caps = capsOf(it.card.more), stuck = isIdeaTemplate(look) ? it.study.line.trim() : "", more = hasMore(it, l) || !!stuck;
   const date = l.hide("date") ? "" : it.date_label.trim(), place = l.hide("date") ? "" : it.location.trim();
   const sub = l.hide("subtitle") ? "" : it.subtitle.trim(), story = lay === "photo" ? "" : plain(it.body);
   const art = d?.art ?? "", own = art.startsWith("m:") ? (art.slice(2) as ScrapMotif) : "";
   const motif = scrapMotifOf(it, SCRAP_MOTIFS.some(([k]) => k === own) ? own : it.scrap.motif), icon = iconFor(look, art, it);
   const alone = !!icon && !pics.length && !art;
-  // a project's way out is its link, so Made's have the first one on the front; the others are on the back with the story
-  const link = isMadeTemplate(look) ? it.links[0] : undefined, under = !!sub || caps.some(Boolean);
+  // a project's way out is its link, and so is an influence's (the talk, the song), so theirs have the first one on the front; the others are on the back with the story
+  const link = isMadeTemplate(look) || isIdeaTemplate(look) ? it.links[0] : undefined, under = !!sub || caps.some(Boolean);
   const word = Math.max(0, ...it.title.split(/\s+/).map((w) => w.length)), beside = `${under ? " has-p" : ""}${word > 11 ? " tx-w" : word > 8 ? " tx-n" : ""}`; // a long word in the title gets the whole width, never split
 
   /** letters of the longest thing on the list, so its lettering is one size whichever is showing; a long one goes on two lines */
@@ -88,7 +91,7 @@ export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, b
   const stage = STAGES[look]({
     alone,
     shot: <Shot pics={pics} title={it.title} none={<Art art={art} motif={motif} icon={icon} />} p={p} />, rows, n: pics.length, lay, p, tab: edit ? { tabIndex: -1 } : {}, date, words, badge,
-    label: v("label") || (from === "place" ? place.split(",")[0].trim() : from === "sub" ? (it.category === it.title ? "" : it.category) : date),
+    label: v("label") || T.label.own || (from === "place" ? place.split(",")[0].trim() : from === "sub" ? (it.category === it.title ? "" : it.category) : date),
   });
   const long = it.title.length > 30 ? " pj-t3" : it.title.length > 19 ? " pj-t2" : "";
 
@@ -110,7 +113,7 @@ export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, b
             </div>
             <Buttons press={v("press")} story={v("q2")} pics={pics} zoom={zoom} more={more} edit={edit} p={p} />
           </div>
-          {more && <Back it={it} l={l} edit={edit} p={p} />}
+          {more && <Back it={it} l={l} edit={edit} p={p} line={stuck} />}
         </div>
       </Box>
     </div>

@@ -1,5 +1,6 @@
 import { EMPTY_STUDY, STUDY_MEDIA, studyLookOf, studyMediaOf, type StudyInfo } from "@/lib/studyItem";
 import { IDEA_PAGE, isIdeaLook } from "@/lib/ideaCard";
+import { TEMPLATES, isTemplate } from "@/lib/cardTemplates";
 import type { Media } from "@/lib/settings";
 import { Cover } from "./Media";
 import CoverFit from "./CoverFit";
@@ -20,7 +21,7 @@ export function studyView(it: StudyEntry, c: { code: string; fallback: string; i
   const order = Math.max(c.index, 0);
   const look = studyLookOf(it.category, s.look);
   return {
-    look: isIdeaLook(look) ? IDEA_PAGE[look] : look, // an experiment is drawn by IdeaCard; wherever this frame stands in for it, it's the object it was before
+    look: isIdeaLook(look) ? IDEA_PAGE[look] : isTemplate(look) ? (TEMPLATES[look].page as "book" | "player" | "portrait" | "note") : look, // an experiment is drawn by IdeaCard, a template by TplCard; wherever this frame stands in for it, it's the object it was before
     media,
     mediaName: STUDY_MEDIA.find(([k]) => k === media)?.[1] ?? "Song",
     no: `${c.code || "G4"}-${String(order + 1).padStart(2, "0")}`,

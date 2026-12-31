@@ -15,7 +15,7 @@
 
 /* a roomy card, or a long word in the title: the title takes the whole width, and the link stands beside the line under it */
 .tpc-tx2.tx-w > h3 { grid-column: 1 / -1; } .tpc-tx2.tx-w > .tpc-link { grid-row: 2; } .tpc-tx2.tx-w:not(.has-p) > .tpc-link { grid-column: 1 / -1; justify-self: start; }
-.ly-words .tpc-tx2 .tpc-story { -webkit-line-clamp: 3; }
+@container pj (min-height: 419px) { .ly-words .tpc-tx2 .tpc-story { -webkit-line-clamp: 3; } }
 @container pj (min-height: 419px) { .tpc-tx2.has-p > h3 { grid-column: 1 / -1; } .tpc-tx2.has-p > .tpc-link { grid-row: 2; } }
 @container pj (max-width: 300px) { .tpc-tx2.tx-n > h3 { grid-column: 1 / -1; } .tpc-tx2.tx-n > .tpc-link { grid-row: 2; } .tpc-tx2.tx-n:not(.has-p) > .tpc-link { grid-column: 1 / -1; justify-self: start; } }
 

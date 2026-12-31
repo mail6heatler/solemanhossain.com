@@ -2,9 +2,12 @@ import type { Item } from "@/lib/data";
 import type { Look } from "@/lib/contentStyle";
 import { studyLookOf } from "@/lib/studyItem";
 import { ideaOf, isIdeaLook } from "@/lib/ideaCard";
+import { isTemplate } from "@/lib/cardTemplates";
+import { dressOld } from "@/lib/cardDress";
 import Markdown from "./Markdown";
 import PollCard from "./PollCard";
 import IdeaCard from "./IdeaCard";
+import TplCard from "./TplCard";
 import TvPlay from "./TvPlay";
 import { Cover, MediaBadges } from "./Media";
 import { StudyFrame, studyView, type StudyBody } from "./StudyFrame";
@@ -16,10 +19,10 @@ import { Box, CardLink, LinkButtons, Mood, partFn, type PartAttrs, type PartFn }
  * file of its own. With `edit`, each part carries its name (`data-part`) for the editor's labels, nothing on it leads anywhere, a poll stands
  * still and the lamp's rail is left out.
  */
-export default function StudyCard({ it, l, index, count, code, fallback, href, rail = true, vt, zoom, confetti = false, edit, foot, bar }: {
+export default function StudyCard({ it, l, index, count, code, fallback, href, rail = true, vt, zoom, confetti = false, edit, turned, foot, bar }: {
   it: Item; l: Look; index: number; count: number; code: string; fallback: string; href: string;
   /** the rail the lamp runs along (not on a See all page) */ rail?: boolean;
-  vt?: React.CSSProperties; zoom?: React.ReactNode; confetti?: boolean; edit?: boolean;
+  vt?: React.CSSProperties; zoom?: React.ReactNode; confetti?: boolean; edit?: boolean; /** a template showing its back (the live editor's See the back) */ turned?: boolean;
   /** the reaction bar, given the size and place of the bar and of the comment box */ foot?: (a: { bar: PartAttrs; talk: PartAttrs }) => React.ReactNode;
   /** the sticker buttons (StickerBar.tsx), which bring their own Open button; given the card's part function, so each button and the strip can be sized */ bar?: (p: PartFn) => React.ReactNode;
 }) {
@@ -34,8 +37,10 @@ export default function StudyCard({ it, l, index, count, code, fallback, href, r
     </div>
   );
   const look = studyLookOf(it.category, it.study.look);
+  if (isTemplate(look) && it.type !== "poll") return cell(<TplCard it={it} l={l} look={look} href={href} zoom={zoom} edit={edit} turned={turned} foot={foot} bar={bar} />);
   // an influence as an experiment to touch; a poll needs its options, which a drawing has no room for
   if (isIdeaLook(look) && it.type !== "poll") return cell(<IdeaCard it={it} l={l} look={look} href={href} edit={edit} foot={foot} bar={bar} />, ideaOf(look, it.card.more, "try"));
+  const dr = dressOld(it.card.dress?.[look]); // what the owner changed in Colours & style, nothing until they do
   const v = studyView(it, { code, fallback, index, hideSubtitle: l.hide("subtitle") });
   const first = !l.hide("pic") ? it.media.find((m) => m.type !== "audio") : undefined;
   const sound = it.media.find((m) => m.type === "audio");
@@ -70,7 +75,7 @@ export default function StudyCard({ it, l, index, count, code, fallback, href, r
     </Box>
   );
   return cell(
-    <div className={`trip tkt st-${v.look}${it.body.trim() || v.line ? " with-text" : ""}`} style={l.style}>
+    <div className={`trip tkt st-${v.look}${it.body.trim() || v.line ? " with-text" : ""}${dr.cls}`} style={dr.vars ? ({ ...l.style, ...dr.vars } as React.CSSProperties) : l.style}>
       <StudyFrame view={v} link={edit ? undefined : <a className="tkt-link" href={href} tabIndex={-1} aria-hidden />} picture={picture} first={first} zoom={first ? zoom : null} canPlay={!!sound || movie}
         play={<TvPlay audio={movie ? undefined : sound?.url} video={movie} href={edit ? undefined : out?.url} title={it.title} />} body={body} p={p} />
     </div>

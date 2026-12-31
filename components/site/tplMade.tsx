@@ -8,12 +8,12 @@ import { BOXES, CHIPS, FLOORS, IDLE, MARKS, boxNo, gaugeOf, readingOf } from "./
  * it takes the owner's colour and material. A project without a picture gets the thing bigger, by itself (`alone`), never an empty frame.
  */
 /** a label's longest word (--lw), so its lettering keeps words whole, and how wide it is written on two lines (--lh), so its box is no wider than that */
-const fit = (label: string) => {
+export const fit = (label: string) => {
   const words = label.split(/\s+/), len = (list: string[]) => [...list.join(" ")].length;
   return { "--lw": Math.max(6, ...words.map((w) => [...w].length)), "--lh": Math.min(...words.map((_, i) => Math.max(len(words.slice(0, i + 1)), len(words.slice(i + 1))))) } as React.CSSProperties;
 };
 const num = (n: number) => ({ "--lv": n }) as React.CSSProperties;
-const times = (n: number) => Array.from({ length: n }, (_, i) => i);
+export const times = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 /** what's drawn on each layer of the thing taken apart, in a square seen from above at a corner: a lid, a screen, a board, a battery, a base */
 const LAYERS: React.ReactNode[] = [

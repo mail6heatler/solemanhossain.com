@@ -3,6 +3,7 @@
  * like unless they choose one, and its words pick what a player's screen shows unless they press a Type button.
  */
 import { IDEA_LOOKS } from "./ideaCard";
+import { IDEA_TEMPLATE_LOOKS } from "./cardTemplates";
 
 export const STUDY_LOOKS = [
   ["book", "Book"],
@@ -11,6 +12,7 @@ export const STUDY_LOOKS = [
   ["phone", "Phone"],
   ["note", "Note"],
   ...IDEA_LOOKS, // an influence as an experiment to touch (lib/ideaCard.ts), only ever chosen by hand
+  ...IDEA_TEMPLATE_LOOKS, // and the section's templates (lib/cardTemplates.ts), the same
 ] as const;
 export type StudyLook = (typeof STUDY_LOOKS)[number][0];
 

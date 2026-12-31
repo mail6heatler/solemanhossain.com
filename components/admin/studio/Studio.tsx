@@ -205,7 +205,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     : comic
     ? <ComicCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} code={draft.section.code} fallback={draft.section.nav_label || draft.section.title} href="#" edit bar={stickers(it)} />
     : shelf
-    ? <StudyCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} code={draft.section.code} fallback={draft.section.nav_label || draft.section.title} href="#" rail={false} edit bar={stickers(it)} />
+    ? <StudyCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} code={draft.section.code} fallback={draft.section.nav_label || draft.section.title} href="#" rail={false} edit turned={turned && it.id === sel} bar={stickers(it)} />
     : trips
     ? <TripCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} trip={trip} href="#" route={false} edit bar={stickers(it)} />
     : win
@@ -324,7 +324,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     const el = document.querySelector<HTMLElement>(".stu-cardbox .stu-one .pj"), n = ++running.current;
     if (!el || !item) return;
     setTurned(false);
-    const { play: run } = await (isTemplate(card) ? import("@/components/site/tplEngine") : isMeLook(card) ? import("@/components/site/meEngine") : isProjectLook(card) ? import("@/components/site/projectsEngine") : import("@/components/site/lifeEngine"));
+    const { play: run } = await (isTemplate(card) ? import("@/components/site/tplEngine") : isMeLook(card) ? import("@/components/site/meEngine") : isProjectLook(card) ? import("@/components/site/projectsEngine") : isIdeaLook(card) ? import("@/components/site/ideasEngine") : import("@/components/site/lifeEngine"));
     const ok = () => running.current === n && el.isConnected;
     if (ok()) await run(el, ok);
     if (running.current === n) setCardRun((r) => r + 1);

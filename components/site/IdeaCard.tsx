@@ -1,6 +1,7 @@
 import type { Item } from "@/lib/data";
 import type { Look } from "@/lib/contentStyle";
 import { srcSetFor } from "@/lib/sized";
+import { dressOld } from "@/lib/cardDress";
 import { linesOf, type MoreKey } from "@/lib/projectCard";
 import { HOURS_MAX, MONTH_LETTERS, dotsPath, hoursOf, ideaOf, yearOf, type IdeaLook } from "@/lib/ideaCard";
 import { Box, CardLink, Meta, partFn, type PartAttrs, type PartFn } from "./cardParts";
@@ -18,7 +19,7 @@ export default function IdeaCard({ it, l, look, href, edit, foot, bar }: {
   foot?: (a: { bar: PartAttrs; talk: PartAttrs }) => React.ReactNode; bar?: (p: PartFn) => React.ReactNode;
 }) {
   const p: PartFn = partFn(edit, it.card.parts);
-  const v = (k: MoreKey) => ideaOf(look, it.card.more, k);
+  const v = (k: MoreKey) => ideaOf(look, it.card.more, k), dr = dressOld(it.card.dress?.[look]); // the colours, lettering and movement the owner changed on it
   const pic = l.hide("pic") ? "" : it.media.map((m) => (m.type === "image" ? m.url : m.thumb ?? "")).find(Boolean) ?? "";
   const tab = edit ? { tabIndex: -1 } : {};
   const kickText = v("kick") || it.category;
@@ -211,7 +212,7 @@ export default function IdeaCard({ it, l, look, href, edit, foot, bar }: {
   }
 
   return (
-    <div className={`card pj idc id-${look}${pic ? "" : " no-pic"}`}>
+    <div className={`card pj idc id-${look}${pic ? "" : " no-pic"}${dr.cls}`} style={dr.vars as React.CSSProperties} data-still={dr.still ? "" : undefined}>
       <Box bare={l.hide("bar")} foot={bar ? bar(p) : foot?.({ bar: p("reacts"), talk: p("comments") })} footClass={bar ? "stb-foot" : undefined} to={edit || bar ? undefined : href} label={it.title} fullAttrs={p("open")}
         full={bar ? undefined : edit ? <span className="full-view" role="button" {...p("open")}><span>Full view</span><i className="ti ti-arrow-right" aria-hidden /></span> : undefined}>
         {!edit && <CardLink to={href} label={it.title} />}

@@ -1,4 +1,4 @@
-import { HOLD_MS, clamp, one, over, pointAt, startShows, wait, type Ctl, type Kit } from "./cardShows";
+import { HOLD_MS, clamp, one, over, playHere, pointAt, startShows, wait, type Ctl, type Kit } from "./cardShows";
 import { dotsPath, yearOf } from "@/lib/ideaCard";
 
 /**
@@ -272,3 +272,5 @@ const cards: Record<string, (k: Kit) => Ctl> = {
 };
 
 export const start = (row: HTMLElement, motion: boolean) => startShows(row, motion, cards, "id-");
+/** the live editor's Play button: this card's show, once */
+export const play = (el: HTMLElement, ok: () => boolean) => playHere(el, cards, "id-", ok);

@@ -1,11 +1,11 @@
 /**
  * Each section's collection of card templates, for what the designs already there don't fit (2026-12-31, the owner: "each section will have their own template
- * collection for them and highly editing options"). Life was the first, Me the second, Made the third; the next sections get a list of their own here, a drawing per
- * template in a file like components/site/tplLife.tsx, tplMe.tsx or tplMade.tsx, and its movement in tplEngine.ts. Everything else is shared: the card itself (TplCard.tsx), the dressing (lib/cardDress.ts), the
+ * collection for them and highly editing options"). Life was the first, Me the second, Made the third, Influences the fourth; the next sections get a list of their own here, a drawing per
+ * template in a file like components/site/tplLife.tsx, tplMe.tsx, tplMade.tsx or tplIdeas.tsx, and its movement in tplEngine.ts. Everything else is shared: the card itself (TplCard.tsx), the dressing (lib/cardDress.ts), the
  * list of things on a card (`items.card.rows`), the shelf of pictures behind Add card and Change design (components/admin/studio/Shelf.tsx).
  *
  * The designs from before are "Heritage" (a crown in the dashboard, never on the site): they stay exactly as they are, and take colours, lettering and
- * movement off. A template is only ever chosen by hand, stored where the section keeps its look (`items.scrap.look` for Life, `items.card.look` for Me and Made).
+ * movement off. A template is only ever chosen by hand, stored where the section keeps its look (`items.scrap.look` for Life, `items.study.look` for Influences, `items.card.look` for Me and Made).
  */
 import { cleanDress, type Colours, type Dress, type DressFont, type DressLayout, type DressMat } from "./cardDress";
 import { cleanPartSizes } from "./partSize";
@@ -25,8 +25,8 @@ export type Template = {
   c: Colours; font: DressFont; mat: DressMat; lay: DressLayout;
   /** what its list holds, as the editor names it, and examples for the empty boxes (never shown on the site) */
   rows: { many: string; one: string; t: string; s: string; eg: readonly Row[] };
-  press: string; label: { label: string; ph: string; max: number; hint?: string; /** what stands there when it's empty; without it, its date */ from?: "place" | "sub" };
-  /** which older page its own page is drawn as (the full view and its editing stay the same) */ page: "diary" | "snaps" | "manual" | "sign" | "story" | "fact" | "plain" | "browser" | "code" | "sheet" | "notes" | "console";
+  press: string; label: { label: string; ph: string; max: number; hint?: string; /** what stands there when it's empty; without it, its date */ from?: "place" | "sub"; /** or a word of its own */ own?: string };
+  /** which older page its own page is drawn as (the full view and its editing stay the same) */ page: "diary" | "snaps" | "manual" | "sign" | "story" | "fact" | "plain" | "browser" | "code" | "sheet" | "notes" | "console" | "book" | "player" | "portrait" | "note";
 };
 
 export const LIFE_TEMPLATES = {
@@ -167,14 +167,63 @@ export const MADE_TEMPLATES = {
 } as const satisfies Record<string, Template>;
 export type MadeTemplate = keyof typeof MADE_TEMPLATES;
 
+/** Influences' collection (2026-12-31): a bookshelf, a wanted poster, a film clapperboard, an old radio, a detective's case board, a row of dominoes. Complete without a picture, like Me's. */
+export const IDEA_TEMPLATES = {
+  library: {
+    name: "Bookshelf", good: "Books, a reading list, writers",
+    hint: "A wooden bookshelf with a spine for each book on its list. Each press, or a press on a spine, pulls the next one out of the row, and its picture comes along the shelf. Without pictures the book itself faces you, its name on the cover.",
+    c: { bg: "#1f3d36", obj: "#7d4b26", trim: "#dba93f", text: "#f6edd9", btn: "#dba93f" }, font: "book", mat: "wood", lay: "photo",
+    rows: { many: "Books", one: "book", t: "Book", s: "Who wrote it, or what it did to you", eg: [{ t: "Feluda", s: "Read under the desk in class seven" }, { t: "1984", s: "Finished it looking over my shoulder" }, { t: "Himu", s: "Walked barefoot for a day" }, { t: "The Alchemist", s: "Everyone told me to" }, { t: "Sapiens", s: "Ruined every dinner talk since" }] },
+    press: "Next book", label: { label: "Brass plate on the shelf", ph: "Its Subsection", max: 26, from: "sub" }, page: "book",
+  },
+  wanted: {
+    name: "Wanted poster", good: "One person: a hero, a writer, a teacher",
+    hint: "An old poster nailed to a plank wall: the person's picture, and a charge for each thing they did to you. Each press rips it off, and the next one is nailed up.",
+    c: { bg: "#4b2f1c", obj: "#ecd5a3", trim: "#a5281c", text: "#fbeed3", btn: "#e5b44c" }, font: "slab", mat: "paper", lay: "photo",
+    rows: { many: "Charges", one: "charge", t: "What they did", s: "The evidence", eg: [{ t: "Stole my whole summer", s: "With one book" }, { t: "Asked one question", s: "I'm still answering it" }, { t: "Never gave the answer", s: "Only a better question" }] },
+    press: "Next charge", label: { label: "Big word on the poster", ph: "WANTED", max: 12, own: "WANTED" }, page: "portrait",
+  },
+  clapper: {
+    name: "Clapperboard", good: "A film, a series, a talk you can't forget",
+    hint: "A film clapperboard with a scene for each line of its list. Each press lifts the arm and snaps it shut: the next scene, the next picture.",
+    c: { bg: "#7f1721", obj: "#1c1f24", trim: "#f4f0e3", text: "#fff1e2", btn: "#ffc93f" }, font: "marker", mat: "plastic", lay: "photo",
+    rows: { many: "Scenes", one: "scene", t: "Scene", s: "Why it stayed", eg: [{ t: "The train leaves", s: "I was still on the platform" }, { t: "One line of dialogue", s: "Said it for a month" }, { t: "The ending", s: "Sat through all the credits" }] },
+    press: "Action!", label: { label: "Production, on the board", ph: "Its Subsection", max: 24, from: "sub" }, page: "player",
+  },
+  tuner: {
+    name: "Old radio", good: "A song, a podcast, a voice",
+    hint: "An old wooden radio with a station for each thing on its list. Each press turns the knob, and the needle glides along the lit dial to the next one. A number like 98.4 FM in a station puts the needle there. It plays no sound: put the link to listen under Buttons.",
+    c: { bg: "#17434b", obj: "#7e4a1f", trim: "#ffb648", text: "#fdf2dc", btn: "#ffb648" }, font: "poster", mat: "wood", lay: "photo",
+    rows: { many: "Stations", one: "station", t: "Station", s: "What plays there", eg: [{ t: "98.4 FM", s: "The drive home from office" }, { t: "Match day", s: "102.4 FM, ball by ball" }, { t: "Midnight show", s: "One voice, lights off" }] },
+    press: "Turn the knob", label: { label: "Name on the radio", ph: "Its Subsection", max: 22, from: "sub" }, page: "player",
+  },
+  clues: {
+    name: "Case board", good: "An idea, a theory, how things connect",
+    hint: "A detective's cork board with a note pinned up for each clue. Each press, or a press on a note, runs the string on to the next one, and its picture is pinned up.",
+    c: { bg: "#22303e", obj: "#c2935c", trim: "#d2261b", text: "#f0f3f6", btn: "#f0c34e" }, font: "type", mat: "paper", lay: "photo",
+    rows: { many: "Clues", one: "clue", t: "Clue", s: "What it means", eg: [{ t: "It was free", s: "So the product was me" }, { t: "Nobody read the terms", s: "Not even the lawyer" }, { t: "The ad knew", s: "I'd only said it out loud" }, { t: "Same company", s: "All three apps" }] },
+    press: "Next clue", label: { label: "Name of the case", ph: "Its Subsection", max: 24, from: "sub" }, page: "note",
+  },
+  domino: {
+    name: "Dominoes", good: "One thing that led to another",
+    hint: "A row of dominoes with one for each step. Each press tips the next one over and knocks the picture flat, and the next picture stands up. A press on a later domino tips all of them up to it.",
+    c: { bg: "#12593b", obj: "#f4ebd7", trim: "#c9331f", text: "#f3f8ec", btn: "#f3c440" }, font: "slab", mat: "plastic", lay: "photo",
+    rows: { many: "Dominoes", one: "domino", t: "What happened", s: "What it led to", eg: [{ t: "One video", s: "At 2 a.m., by accident" }, { t: "One book", s: "Because of the video" }, { t: "A new subject", s: "Because of the book" }, { t: "This whole site", s: "Because of all that" }] },
+    press: "Tip the next", label: { label: "On the edge of the table", ph: "Its Subsection", max: 26, from: "sub" }, page: "note",
+  },
+} as const satisfies Record<string, Template>;
+export type IdeaTemplate = keyof typeof IDEA_TEMPLATES;
+
 /** Every section's templates together: a key is used once, whichever section it's in. */
-export const TEMPLATES: Record<string, Template> = { ...LIFE_TEMPLATES, ...ME_TEMPLATES, ...MADE_TEMPLATES };
-export type TemplateLook = LifeTemplate | MeTemplate | MadeTemplate;
+export const TEMPLATES: Record<string, Template> = { ...LIFE_TEMPLATES, ...ME_TEMPLATES, ...MADE_TEMPLATES, ...IDEA_TEMPLATES };
+export type TemplateLook = LifeTemplate | MeTemplate | MadeTemplate | IdeaTemplate;
 export const isMeTemplate = (look: string): look is MeTemplate => Object.hasOwn(ME_TEMPLATES, look);
 export const isMadeTemplate = (look: string): look is MadeTemplate => Object.hasOwn(MADE_TEMPLATES, look);
+export const isIdeaTemplate = (look: string): look is IdeaTemplate => Object.hasOwn(IDEA_TEMPLATES, look);
 export const LIFE_TEMPLATE_LOOKS = (Object.keys(LIFE_TEMPLATES) as LifeTemplate[]).map((k) => [k, LIFE_TEMPLATES[k].name] as const);
 export const ME_TEMPLATE_LOOKS = (Object.keys(ME_TEMPLATES) as MeTemplate[]).map((k) => [k, ME_TEMPLATES[k].name] as const);
 export const MADE_TEMPLATE_LOOKS = (Object.keys(MADE_TEMPLATES) as MadeTemplate[]).map((k) => [k, MADE_TEMPLATES[k].name] as const);
+export const IDEA_TEMPLATE_LOOKS = (Object.keys(IDEA_TEMPLATES) as IdeaTemplate[]).map((k) => [k, IDEA_TEMPLATES[k].name] as const);
 export const isTemplate = (look: string): look is TemplateLook => Object.hasOwn(TEMPLATES, look);
 export const TEMPLATE_HINTS: Record<TemplateLook, string> = Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, `${t.hint} The story is on its back.`])) as Record<TemplateLook, string>;
 
@@ -194,7 +243,7 @@ export const templateFacts = (look: string, rows: Row[] | undefined): [string, s
 
 /**
  * The shelf: which section layouts have a collection, and for the older designs what each is good for. `about` are what a design suits, by the section's own
- * list (lib/scrapItem.ts for Life, lib/meMotif.ts for Me, lib/madeMotif.ts for Made), and `pics` how many pictures it's at its best with, which put the likely
+ * list (lib/scrapItem.ts for Life, lib/meMotif.ts for Me, lib/madeMotif.ts for Made, lib/ideaMotif.ts for Influences), and `pics` how many pictures it's at its best with, which put the likely
  * ones first. `lend`: at home without a picture, but the shelf shows it with one.
  */
 export const SHELVES: Record<string, Record<string, { good: string; about: readonly string[]; pics: readonly [number, number]; days?: 1; lend?: true }>> = {
@@ -258,6 +307,28 @@ export const SHELVES: Record<string, Record<string, { good: string; about: reado
     notes: { good: "Brain dumps and first ideas", about: ["idea"], pics: [0, 1] },
     console: { good: "Side quests, things made for fun", about: ["game"], pics: [0, 1] },
     browser: { good: "Anything with a link and a screenshot", about: ["web", "app"], pics: [0, 1], lend: true },
+  },
+  study: {
+    library: { good: IDEA_TEMPLATES.library.good, about: ["book", "word", "teacher"], pics: [0, 12] },
+    wanted: { good: IDEA_TEMPLATES.wanted.good, about: ["person", "teacher"], pics: [0, 8], lend: true },
+    clapper: { good: IDEA_TEMPLATES.clapper.good, about: ["film", "talk"], pics: [0, 12] },
+    tuner: { good: IDEA_TEMPLATES.tuner.good, about: ["music", "talk"], pics: [0, 12], lend: true },
+    clues: { good: IDEA_TEMPLATES.clues.good, about: ["mind", "web", "secret", "past"], pics: [0, 12] },
+    domino: { good: IDEA_TEMPLATES.domino.good, about: ["idea", "money", "home"], pics: [0, 12], lend: true },
+    shred: { good: "News, or a hot take torn to strips", about: ["news"], pics: [0, 1], lend: true },
+    studio: { good: "A podcast, an interview, a long talk", about: ["talk"], pics: [0, 1], lend: true },
+    mirrorink: { good: "A secret, a riddle, an old master", about: ["secret", "past"], pics: [0, 1] },
+    tank: { good: "What something really costs", about: ["money"], pics: [0, 1] },
+    retro: { good: "Somebody's story, typed line by line", about: ["person", "tech"], pics: [0, 1] },
+    orb: { good: "Privacy, secrets, who's watching", about: ["web", "secret"], pics: [0, 1] },
+    coil: { good: "An inventor, science, energy", about: ["science", "space"], pics: [0, 1] },
+    dots: { good: "A habit: hours a day, days a year", about: ["mind"], pics: [0, 1] },
+    muncher: { good: "Anything that's being used up", about: ["tech"], pics: [0, 1] },
+    book: { good: "One book, its cover as the whole card", about: ["book"], pics: [0, 1], lend: true },
+    player: { good: "A sound or a video people can play", about: ["music", "film", "talk"], pics: [0, 1] },
+    portrait: { good: "One person, in a frame on the wall", about: ["person", "teacher"], pics: [1, 1] },
+    phone: { good: "Something from the internet", about: ["web", "news"], pics: [0, 1] },
+    note: { good: "Any thought, in plain words", about: ["any", "idea", "word"], pics: [0, 1] },
   },
 };
 export const hasShelf = (layout: string) => Object.hasOwn(SHELVES, layout);

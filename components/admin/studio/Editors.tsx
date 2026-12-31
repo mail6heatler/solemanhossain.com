@@ -10,7 +10,7 @@ import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
 import { PROJECT_LOOKS, isProjectLook } from "@/lib/projectCard";
 import { DRAWN_HINTS, drawnFields, hasBack, isDrawnLook } from "@/lib/drawnCard";
-import { TEMPLATES, hasShelf, isMadeTemplate, isTemplate, type MyTemplate } from "@/lib/cardTemplates";
+import { TEMPLATES, hasShelf, isIdeaTemplate, isMadeTemplate, isTemplate, type MyTemplate } from "@/lib/cardTemplates";
 import type { ShelfLook } from "@/lib/cardSwitch";
 import { MAX_TICKS, TRIP_VEHICLES, type TickLine } from "@/lib/tripPass";
 import { codeFor, tripContext } from "@/components/site/TripFrame";
@@ -133,7 +133,7 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   turf: { ...LIFE_PARTS, "pj-art": "The pitch", "pj-res": "Scoreboard", "pj-fly": "Goal" },
   tong: { ...LIFE_PARTS, "pj-art": "The tea stall", "pj-num": "Stall's sign" },
   gym: { ...LIFE_PARTS, "pj-art": "The gym", "pj-num": "Rep counter", days: "Plates (ticked days)" },
-  ...Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, { ...LIFE_PARTS, "pj-art": "Drawing", "tp-obj": `The ${t.name.toLowerCase()}`, rows: t.rows.many, "tp-row": t.rows.many, "tp-label": t.label.label, ...(isMadeTemplate(k) ? { links: "Buttons (the first is on the front)", face: "Dock icon" } : {}) }])),
+  ...Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, { ...LIFE_PARTS, "pj-art": "Drawing", "tp-obj": `The ${t.name.toLowerCase()}`, rows: t.rows.many, "tp-row": t.rows.many, "tp-label": t.label.label, ...(isMadeTemplate(k) || isIdeaTemplate(k) ? { links: "Buttons (the first is on the front)" } : {}), ...(isMadeTemplate(k) ? { face: "Dock icon" } : {}), ...(isIdeaTemplate(k) ? { line: "Line that stuck (on the back)" } : {}) }])),
   ticket: { sub: "Carrier", band: "Pass band", title: "Destination", status: "Stamp", art: "Vehicle" },
   camera: { sub: "Camera name", band: "Camera top", status: "Stamp", art: "Vehicle" },
   bucket: { band: "Note top", art: "Bucket", status: "Stamp" },
@@ -336,7 +336,7 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
         <Pills options={cats} value={it.category} onPick={(c) => ed.setItem({ category: c })} />
         <div className="fl stu-f">
           <label className="lab" htmlFor="stu-look">Looks like</label>
-          <select id="stu-look" value={shelf ? it.study.look : comic ? it.comic.look : wall ? it.award.look : book ? it.scrap.look : it.card.look} onChange={(e) => (shelf ? ed.setItem({ study: { ...it.study, look: e.target.value as StudyLook | "" } }) : book || (hasShelf(ed.kind) && it.type !== "poll") ? ed.switchTo(e.target.value as ShelfLook | "") : wall ? ed.setItem({ award: { ...it.award, look: e.target.value as AwardLook | "" } }) : comic ? ed.setItem({ comic: { ...it.comic, look: e.target.value as ComicAnyLook | "" } }) : ed.setItem({ card: { ...it.card, look: e.target.value as Item["card"]["look"] } }))}>
+          <select id="stu-look" value={shelf ? it.study.look : comic ? it.comic.look : wall ? it.award.look : book ? it.scrap.look : it.card.look} onChange={(e) => (shelf && it.type === "poll" ? ed.setItem({ study: { ...it.study, look: e.target.value as StudyLook | "" } }) : book || (hasShelf(ed.kind) && it.type !== "poll") ? ed.switchTo(e.target.value as ShelfLook | "") : wall ? ed.setItem({ award: { ...it.award, look: e.target.value as AwardLook | "" } }) : comic ? ed.setItem({ comic: { ...it.comic, look: e.target.value as ComicAnyLook | "" } }) : ed.setItem({ card: { ...it.card, look: e.target.value as Item["card"]["look"] } }))}>
             <option value="">Automatic, from its subsection: {auto}</option>
             {hasShelf(ed.kind)
               ? <><optgroup label="New templates">{looks.filter(([key]) => isTemplate(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</optgroup><optgroup label="♛ Heritage: your original designs">{looks.filter(([key]) => !isTemplate(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</optgroup></>
@@ -734,7 +734,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
               : ed.kind === "comic"
               ? <Sw label="Panels come alive" hint="A brain flies along the strip and wakes the panel it reaches: shouts shake, records spin, words fly onto their scraps." on={draft.comicfx} onChange={(comicfx) => ed.setDraft((d) => ({ ...d, comicfx }))} />
               : ed.kind === "study"
-              ? <Sw label="The shelf comes alive" hint="The lamp travels the shelf and wakes what it reaches: the experiments play their little shows, a book lifts, a phone wakes, a player's bars dance." on={draft.studyfx} onChange={(studyfx) => ed.setDraft((d) => ({ ...d, studyfx }))} />
+              ? <Sw label="The shelf comes alive" hint="The lamp travels the shelf and wakes what it reaches: the experiments and the templates play their little shows, a book lifts, a phone wakes, a player's bars dance." on={draft.studyfx} onChange={(studyfx) => ed.setDraft((d) => ({ ...d, studyfx }))} />
               : ed.kind === "tickets"
               ? <Sw label="Trips come alive" hint="The vehicle travels the route and each frame wakes as it arrives: the camera records, the bucket's handle swings, the stamp lands." on={draft.tripfx} onChange={(tripfx) => ed.setDraft((d) => ({ ...d, tripfx }))} />
               : ed.kind === "windows"

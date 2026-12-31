@@ -9,7 +9,8 @@
 
 /* the three layouts: how much of the card is the drawing */
 .tpc-story { margin: 3px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.42; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.ly-half .lf-stage { flex: 0 0 50cqh; min-height: 150px; } .ly-words .lf-stage { flex: 0 0 38cqh; min-height: 126px; }
+/* (the drawing gives way when the title takes more lines, so the buttons are never cut) */
+.ly-half .lf-stage { max-height: 50cqh; min-height: 150px; } .ly-words .lf-stage { max-height: 38cqh; min-height: 126px; }
 .tpc:is(.ly-half, .ly-words) .pj-tx { flex: 1 0 auto; justify-content: center; }
 .card.tpc.ly-half h3.pj-t { font-size: calc(27px * var(--fk)); } .card.tpc.ly-half h3.pj-t.pj-t2 { font-size: calc(24px * var(--fk)); } .card.tpc.ly-half h3.pj-t.pj-t3 { font-size: calc(20px * var(--fk)); }
 .card.tpc.ly-words h3.pj-t { font-size: calc(36px * var(--fk)); line-height: 1.06; } .card.tpc.ly-words h3.pj-t.pj-t2 { font-size: calc(30px * var(--fk)); } .card.tpc.ly-words h3.pj-t.pj-t3 { font-size: calc(23px * var(--fk)); }
@@ -188,7 +189,7 @@ html:is(.scrolling, .lite) .tpc :is(.tfn-steam path, .evl-b, .evl-post i) { anim
   .svw-view { height: 38px; } .svw-reel { display: none; } .svw-body { height: 88%; }
   .evl-top { display: none; }
 }
-@container pj (max-height: 345px) { .tpc .lf-stage { min-height: 138px; } .ly-half .tpc-story, .ly-words .tpc-story { -webkit-line-clamp: 1; } }
+@container pj (max-height: 345px) { .tpc .lf-stage { min-height: 138px; } .tpc.ly-words .lf-stage { max-height: max(38cqh, 138px); min-height: 112px; } .ly-half .tpc-story, .ly-words .tpc-story { -webkit-line-clamp: 1; } }
 @container pj (max-width: 300px) {
   .tpc-tiffin .tfn { gap: 10px; } .tfn-can { padding-inline: 5px; }
   .tfn-tag { padding-inline: 18px 5px; } .tfn-tag b { font-size: calc(clamp(12px, var(--room) * 1.5 / var(--rn, 10), var(--big)) * var(--fk)); }

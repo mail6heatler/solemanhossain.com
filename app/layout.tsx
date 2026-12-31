@@ -24,6 +24,7 @@ import "./life.css";
 import "./templates.css";
 import "./tplMe.css";
 import "./tplMade.css";
+import "./tplIdeas.css";
 import { getSettings } from "@/lib/data";
 import { homeCard, previewTags, siteOrigin } from "@/lib/preview";
 import IconFallback from "@/components/IconFallback";

@@ -1,4 +1,4 @@
-/** What the templates' drawings (tplLife.tsx, tplMe.tsx, tplMade.tsx) and their movement (tplEngine.ts) agree on, apart from both so neither downloads the other. */
+/** What the templates' drawings (tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx) and their movement (tplEngine.ts) agree on, apart from both so neither downloads the other. */
 
 /** how many of a list's things a tiffin carrier and a carrom board show at once; the engine writes the next ones on the same tiers and pieces */
 export const TIERS = 5, PIECES = 8;
@@ -44,6 +44,25 @@ const READING = /\d+(?:,\d{2,3})*(?:\.\d+)?%?/;
 /** what a speedometer shows: the first number in what's typed, as it was typed; and where its needle stands, which goes up to 100 (halfway without a number) */
 export const readingOf = (s: string) => s.match(READING)?.[0].slice(0, 7) ?? "";
 export const gaugeOf = (s: string) => { const m = s.match(READING); return m ? Math.min(100, Number(m[0].replace(/[,%]/g, ""))) : 50; };
+
+/** how many spines a bookshelf has, notes a case board, dominoes a row */
+export const SPINES = 7, CLUES = 5, TILES = 6;
+/** where a station stands on the radio's dial, in %: at its own frequency (88 to 108) when one is typed, else spread evenly along it */
+export const stationAt = (text: string, i: number, n: number) => {
+  const m = text.match(/\b(?:8[89]|9\d|10[0-8])(?:\.\d+)?\b/);
+  return Math.round((m ? Math.min(100, (Number(m[0]) - 88) * 5) : ((i + 0.5) / Math.max(1, n)) * 100) * 10) / 10;
+};
+/**
+ * How far domino `j` of `size` leans once `at` was the last one pushed, in degrees. They are .32 of their height thick and stand .66 of it apart, and turn
+ * about their lower right corner: the pushed one rests on the next, which still stands (or lies flat, at the end of the row), and each one before it rests on
+ * the one after it.
+ */
+export const leanOf = (j: number, at: number, size: number) => {
+  if (j > at) return 0;
+  let a = at >= size - 1 ? 90 : 19.9;
+  for (let k = at; k > j; k--) a += (Math.asin(0.66 * Math.cos((a * Math.PI) / 180) - 0.32) * 180) / Math.PI;
+  return Math.round(a * 10) / 10;
+};
 
 /** A list's row as its card writes it: the two lines, and what the drawing itself needs from them (a level, a time, a number). */
 export function saidOn(look: string, t: string, s: string): [string, string] | [string, string, string] {

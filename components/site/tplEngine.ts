@@ -1,6 +1,6 @@
 import { playHere, startShows, wait, type Ctl, type Kit } from "./cardShows";
 import { album, all, lf, move, paceOf, read, steps, type Album } from "./cardAlbum";
-import { CHIPS, FLOORS, IDLE, KEYS, MARKS, PIECES, SHOP_TIME, SLIDERS, TIERS, backOf, boxNo, codeOf, initials, platesOf, readingOf } from "./tplParts";
+import { CHIPS, CLUES, FLOORS, IDLE, KEYS, MARKS, PIECES, SHOP_TIME, SLIDERS, SPINES, TIERS, TILES, backOf, boxNo, codeOf, initials, leanOf, platesOf, readingOf, stationAt } from "./tplParts";
 
 /**
  * What the template cards do (TplCard.tsx draws them finished; ProjectFx.tsx downloads this). Each press goes one step on: the next picture and the next thing
@@ -464,6 +464,125 @@ const cards: Record<string, (k: Kit) => Ctl> = {
         () => move(d.a.frame, [{ transform: "scale(.6, .02)", opacity: 0.7 }, { transform: "scale(1, .02)", opacity: 1, offset: 0.35 }, { transform: "none", opacity: 1 }], 330), 20);
     };
     chips.onPick((i) => void go(i));
+    return steps(k, d.a, () => go(onward()));
+  },
+
+  /** the next book is pulled out of the row, and its picture comes along the shelf; without pictures a page of the open book turns */
+  library(k) {
+    const d: Deck = deck(k, (i) => spines.mark(i)), spines = places(k, d, SPINES, (t, i) => t || String(i + 1)), leaf = lf(k.el, "leaf"), said = [lf(k.el, "rt"), lf(k.el, "rs")], onward = around(d);
+    const go = (i: number) => {
+      const next = spines.at(i) ?? null, up = "translateY(-9px)";
+      if (k.lively()) {
+        void move(next, [{ transform: next?.classList.contains("on") ? up : "none" }, { transform: "translateY(-24px) rotate(-5deg) scale(1.08)", offset: 0.42 }, { transform: "translateY(-21px) rotate(2deg) scale(1.08)", offset: 0.62 }, { transform: up }], 640, { easing: "ease-in-out" });
+        if (leaf) {
+          void move(leaf, [{ transform: "perspective(700px) rotateY(0deg)", opacity: 1 }, { transform: "perspective(700px) rotateY(-178deg)", opacity: 1, offset: 0.9 }, { transform: "perspective(700px) rotateY(-180deg)", opacity: 0 }], 620, { easing: "cubic-bezier(.45,.05,.4,1)" });
+          said.forEach((w) => void move(w, [{ opacity: 1 }, { opacity: 0, offset: 0.36 }, { opacity: 0, offset: 0.62 }, { opacity: 1 }], 600));
+        }
+      }
+      return d.to(i,
+        () => move(d.a.frame, [{ transform: "none" }, { transform: "translateX(-5px) rotate(-1deg)", offset: 0.22 }, { transform: "translateX(150%) rotate(3deg)" }], 400, { delay: 90, easing: "ease-in", stay: true }),
+        () => move(d.a.frame, [{ transform: "translateX(-150%) rotate(-3deg)" }, { transform: "translateX(6px) rotate(1deg)", offset: 0.72 }, { transform: "none" }], 560, { easing: "cubic-bezier(.2,.7,.3,1)" }), 300);
+    };
+    spines.onPick((i) => void go(i));
+    return steps(k, d.a, () => go(onward()));
+  },
+
+  /** the poster swings off one nail and falls; the next is slapped on the wall and nailed */
+  wanted(k) {
+    const d = deck(k), sheet = lf(k.el, "sheet"), nails = all(k.el, "nail");
+    const out = () => {
+      void move(nails[1] ?? null, [{ transform: "none", opacity: 1 }, { transform: "translate(9px, -7px)", opacity: 1, offset: 0.25 }, { transform: "translate(22px, 90px)", opacity: 0 }], 460, { easing: "ease-in", stay: true });
+      return move(sheet, [{ transform: "none", opacity: 1 }, { transform: "rotate(11deg)", opacity: 1, offset: 0.36, easing: "ease-in-out" }, { transform: "rotate(7.5deg)", opacity: 1, offset: 0.54, easing: "ease-in" }, { transform: "translateY(112%) rotate(24deg)", opacity: 0 }], 660, { easing: "ease-in", stay: true });
+    };
+    const come = () => {
+      nails.forEach((n, j) => void move(n, [{ transform: "translateY(-15px) scale(1.9)", opacity: 0 }, { transform: "translateY(-3px) scale(1.25)", opacity: 1, offset: 0.4 }, { transform: "translateY(-5px) scale(1.3)", opacity: 1, offset: 0.6 }, { transform: "none", opacity: 1 }], 260, { delay: 210 + j * 170, easing: "ease-in" }));
+      return move(sheet, [{ transform: "scale(1.2) rotate(3.5deg)", opacity: 0 }, { transform: "scale(.985)", opacity: 1, offset: 0.55 }, { transform: "rotate(.5deg)", offset: 0.78 }, { transform: "none", opacity: 1 }], 420, { easing: "cubic-bezier(.4,0,.5,1)" });
+    };
+    return steps(k, d.a, async () => {
+      if (d.a.n > 1 || !k.lively()) return d.to(d.next(), out, come);
+      await out(); // one picture: the same face, wanted for something else
+      void d.to(d.next(), out, come, 0);
+      await d.rest(20);
+      await come();
+    });
+  },
+
+  /** the arm goes up and snaps shut: on the snap the scene changes */
+  clapper(k) {
+    const arm = lf(k.el, "arm"), slate = lf(k.el, "slate"), snap = lf(k.el, "snap"), scene = lf(k.el, "scene"), take = lf(k.el, "take"), SNAP = 420;
+    let takes = 1;
+    const d: Deck = deck(k, (i) => { if (scene) scene.textContent = String((d.rows.length ? i % d.rows.length : i) + 1); if (take) take.textContent = String(takes); });
+    return steps(k, d.a, () => {
+      const i = d.next();
+      if (!i) takes = (takes % 99) + 1; // through all of them once: the next take
+      if (k.lively()) {
+        void move(arm, [{ transform: "rotate(-4.4deg)", easing: "ease-out" }, { transform: "rotate(-11deg)", offset: 0.4, easing: "cubic-bezier(.7,0,1,.7)" }, { transform: "rotate(0deg)", offset: 0.525, easing: "ease-out" }, { transform: "rotate(-1.7deg)", offset: 0.62, easing: "ease-in" }, { transform: "rotate(0deg)", offset: 0.7 }, { transform: "rotate(0deg)", offset: 0.78, easing: "ease-in-out" }, { transform: "rotate(-4.4deg)" }], 800);
+        void move(slate, [{ transform: "none" }, { transform: "translateY(2.5px)", offset: 0.3 }, { transform: "none" }], 170, { delay: SNAP });
+        void move(snap, [{ transform: "scale(.4)", opacity: 0 }, { transform: "scale(1)", opacity: 1, offset: 0.3 }, { transform: "scale(1.25)", opacity: 0 }], 300, { delay: SNAP - 10 });
+      }
+      return d.to(i,
+        () => move(d.a.frame, [{ opacity: 1 }, { opacity: 1, offset: 0.97 }, { opacity: 0 }], SNAP, { easing: "linear", stay: true }),
+        () => move(d.a.frame, [{ transform: "scale(1.06)", opacity: 0.2 }, { transform: "none", opacity: 1 }], 200), SNAP);
+    });
+  },
+
+  /** the knob turns and the needle glides along the dial; between two stations the light flickers and the picture tears */
+  tuner(k) {
+    const d = deck(k), needle = lf(k.el, "needle"), knob = lf(k.el, "knob"), glow = lf(k.el, "glow"), cone = lf(k.el, "cone"), onward = around(d);
+    const at = (i: number) => (d.rows.length ? stationAt(`${d.rows[i % d.rows.length][0]} ${d.rows[i % d.rows.length][1]}`, i % d.rows.length, d.rows.length) : d.a.n > 1 ? stationAt("", i, d.a.n) : [42, 71, 12, 88, 55][i % 5]);
+    let was = at(0), turned = 0;
+    return steps(k, d.a, () => {
+      const i = onward(), to = at(i);
+      turned += (to - was) * 3.4;
+      was = to;
+      needle?.style.setProperty("--at", String(to));
+      if (knob) knob.style.transform = `rotate(${turned.toFixed(1)}deg)`;
+      if (k.lively()) {
+        void move(glow, [{ opacity: 1 }, { opacity: 0.55, offset: 0.2 }, { opacity: 0.9, offset: 0.32 }, { opacity: 0.6, offset: 0.55 }, { opacity: 1 }], 700, { easing: "linear" });
+        void move(cone, [{ transform: "none" }, { transform: "scale(.985)" }, { transform: "scale(1.012)" }, { transform: "none" }], 130, { times: 3, delay: 560 });
+      }
+      return d.to(i,
+        () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "translateX(-5px) skewX(5deg)", opacity: 0.7, offset: 0.3 }, { transform: "translateX(6px) skewX(-7deg)", opacity: 0.5, offset: 0.6 }, { transform: "skewX(9deg) scaleY(.96)", opacity: 0 }], 330, { delay: 60, easing: "linear", stay: true }),
+        () => move(d.a.frame, [{ transform: "translateX(7px) skewX(-8deg)", opacity: 0 }, { transform: "translateX(-5px) skewX(5deg)", opacity: 0.6, offset: 0.3 }, { transform: "translateX(2px) skewX(-2deg)", opacity: 0.85, offset: 0.6 }, { transform: "none", opacity: 1 }], 380, { easing: "linear" }), 320);
+    });
+  },
+
+  /** the glass glides along to the next clue and the string is plucked; the old photo swings off its pin, and the next is pinned up */
+  clues(k) {
+    const d: Deck = deck(k, (i) => notes.mark(i)), notes = places(k, d, CLUES, (_, i) => String(i + 1)), glass = lf(k.el, "glass"), string = lf(k.el, "string"), onward = around(d);
+    const go = (i: number) => {
+      glass?.style.setProperty("--at", String((d.rows.length ? i % d.rows.length : i % Math.max(1, notes.picks.length)) % CLUES));
+      if (k.lively()) void move(string, [{ transform: "none" }, { transform: "translateY(3.5px)", offset: 0.14 }, { transform: "translateY(-3px)", offset: 0.3 }, { transform: "translateY(2px)", offset: 0.48 }, { transform: "translateY(-1px)", offset: 0.68 }, { transform: "none" }], 520, { delay: 60 });
+      return d.to(i,
+        () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "rotate(-13deg)", opacity: 1, offset: 0.34, easing: "ease-in" }, { transform: "translateY(95%) rotate(-31deg)", opacity: 0 }], 500, { stay: true }),
+        () => move(d.a.frame, [{ transform: "translateY(-10px) scale(1.16) rotate(6deg)", opacity: 0 }, { transform: "rotate(7deg)", opacity: 1, offset: 0.24, easing: "ease-in-out" }, { transform: "rotate(-4.5deg)", offset: 0.5, easing: "ease-in-out" }, { transform: "rotate(2.4deg)", offset: 0.75, easing: "ease-in-out" }, { transform: "none", opacity: 1 }], 900), 300);
+    };
+    notes.onPick((i) => void go(i));
+    return steps(k, d.a, () => go(onward()));
+  },
+
+  /** the leaning domino pushes the next, and the picture is knocked flat; the next one stands up. After the last, they all stand up again, from the far end back */
+  domino(k) {
+    const d: Deck = deck(k), line = places(k, d, TILES, (_, i) => String(i + 1)), onward = around(d), pace = paceOf(k.el);
+    let was = 0;
+    const tip = (i: number) => {
+      line.mark(i);
+      const size = line.picks.filter((el) => !el.classList.contains("off")).length, to = (d.rows.length ? i % d.rows.length : i % Math.max(1, line.picks.length)) % TILES, up = to <= was, live = k.lively();
+      line.picks.forEach((el, j) => {
+        el.style.transitionDelay = live ? `${((up ? Math.max(0, was - j) * 65 : Math.max(0, j - was - 1) * 130) / pace).toFixed(0)}ms` : "0ms";
+        el.style.setProperty("--a", `${leanOf(j, to, size)}deg`);
+      });
+      const falls = up ? was * 65 : Math.max(0, to - was - 1) * 130;
+      was = to;
+      return falls;
+    };
+    const go = (i: number) => {
+      const wait_ = tip(i) + 190;
+      return d.to(i,
+        () => move(d.a.frame, [{ transform: "perspective(620px) rotateX(0deg)", opacity: 1 }, { transform: "perspective(620px) rotateX(-4deg)", opacity: 1, offset: 0.2 }, { transform: "perspective(620px) rotateX(82deg)", opacity: 1, offset: 0.92 }, { transform: "perspective(620px) rotateX(88deg)", opacity: 0 }], 330, { delay: wait_, easing: "ease-in", stay: true }),
+        () => move(d.a.frame, [{ transform: "perspective(620px) rotateX(86deg)", opacity: 0 }, { transform: "perspective(620px) rotateX(70deg)", opacity: 1, offset: 0.12 }, { transform: "perspective(620px) rotateX(-9deg)", offset: 0.62 }, { transform: "perspective(620px) rotateX(3deg)", offset: 0.82 }, { transform: "perspective(620px) rotateX(0deg)", opacity: 1 }], 520), wait_ + 60);
+    };
+    line.onPick((i) => void go(i));
     return steps(k, d.a, () => go(onward()));
   },
 };

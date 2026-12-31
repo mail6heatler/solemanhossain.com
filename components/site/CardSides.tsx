@@ -42,10 +42,11 @@ export const Buttons = ({ press, story, pics, zoom, more, edit, p }: { press: st
   );
 };
 
-/** the back: the whole story and everything else the entry holds */
-export const Back = ({ it, l, edit, p }: { it: Item; l: Look; edit?: boolean; p: PartFn }) => (
+/** the back: the whole story and everything else the entry holds; `line` is the line that stuck, on an influence */
+export const Back = ({ it, l, edit, p, line }: { it: Item; l: Look; edit?: boolean; p: PartFn; line?: string }) => (
   <div className="lf-back">
     <div className="lf-top"><h4>{it.title}</h4><button type="button" className="lf-turn pj-hot" data-lf="back" aria-label="Turn the card back to the pictures" {...(edit ? { tabIndex: -1 } : {})}><i className="ti ti-arrow-back-up" aria-hidden /><span>Back</span></button></div>
+    {line && <p className="id-stuck" {...p("line")}>{line}</p>}
     {it.body.trim() && <Markdown className="md lf-md" {...p("body")}>{it.body}</Markdown>}
     <Meta it={it} showStatus hideDate={l.hide("date")} p={p} />
     <LinkButtons it={it} p={p} />
