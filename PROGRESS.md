@@ -22,7 +22,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
-## G4 · Influences: every card an experiment (2026-12-31, live, waiting for keep or undo)
+## G4 · Influences: every card an experiment (2026-12-31, live, kept 2026-12-31)
 
 - **The ask:** "do what we did to me section with its own theme and idea… keep them as they can be used for later as template", then "go, build all nine, yes to the seeing stone". How they work: "Influences cards" in `CLAUDE.md`.
 - **Live:** Hot Takes of the Day is a page you shred, A Worthy Podcast a studio, Leonardo da Vinci mirror writing, AI "Drinks" More Water a tank, Linus Torvalds a computer from the 90s, Palantir a seeing stone, Nikola Tesla a lightning coil, The Battle for Your Time a year in dots, Antique Books a machine that eats them.
@@ -30,7 +30,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - **Undo:** each card with Looks like; all of it with the tag `before-idea-cards`. The old words are in `secrets.g4_cards_before`.
 - **Fixed on the way, Made and Me too:** "Comment" was cut to "Comm…" on the drawn cards' buttons (only seen while the Buttons panel shows; the live site hides it), and a card's show could start over someone who had just pressed something.
 - **Checked** on a throwaway copy with the nine entries: 340 to 1920 wide, every control with a mouse, a swipe, the mirror, the slider and a button with a finger, each entry's own page, and the dashboard (cards show, Card details, Looks like there and back, Save reaching the site). Not tried: a real phone.
-- **Waiting for the owner:** keep or undo; their own "what stuck with me" lines (Line that stuck, empty on all nine); Palantir's story is from 2020 ("next week").
+- **Waiting for the owner:** their own "what stuck with me" lines (Line that stuck, empty on all nine); Palantir's story is from 2020 ("next week").
 
 ## G1 · Me: every card the thing it's about (2026-12-30, live, waiting for keep or undo)
 
