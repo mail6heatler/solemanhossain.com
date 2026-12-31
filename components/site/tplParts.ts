@@ -1,4 +1,4 @@
-/** What the templates' drawings (tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx) and their movement (tplEngine.ts) agree on, apart from both so neither downloads the other. */
+/** What the templates' drawings (tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx, tplFeed.tsx) and their movement (tplEngine.ts) agree on, apart from both so neither downloads the other. */
 
 /** how many of a list's things a tiffin carrier and a carrom board show at once; the engine writes the next ones on the same tiers and pieces */
 export const TIERS = 5, PIECES = 8;
@@ -63,6 +63,30 @@ export const leanOf = (j: number, at: number, size: number) => {
   for (let k = at; k > j; k--) a += (Math.asin(0.66 * Math.cos((a * Math.PI) / 180) - 0.32) * 180) / Math.PI;
   return Math.round(a * 10) / 10;
 };
+
+/** how many lines a comic strip shows at once (one less beside a picture), trains a station board */
+export const LINES = 3, TRAINS = 5;
+const upper = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** the two choices in what's typed ("Cha or coffee", "Bus / rickshaw"); one thing alone is asked, to say no or yes to */
+export function choiceOf(t: string): { ask: string; two: [string, string] } {
+  const text = t.trim().replace(/[?？]+\s*$/, ""), m = text.split(/\s+(?:or|vs\.?|versus|বা|নাকি)\s+|\s*[/|]\s*/i).map((x) => x.trim()).filter(Boolean);
+  return m.length > 1 ? { ask: "", two: [upper(m[0]), upper(m[1])] } : { ask: text, two: ["Nope", "Yes"] };
+}
+/** which side the owner picks, 0 or 1, from the words of their answer; -1 when it isn't said */
+export function sideOf(s: string, two: [string, string]): number {
+  const t = s.toLowerCase().replace(/[^\p{L}\p{N}\p{M} ]+/gu, " ").replace(/\s+/g, " ").trim(), [a, b] = two.map((x) => ` ${x.toLowerCase()} `.replace(/[^\p{L}\p{N}\p{M}]+/gu, " "));
+  if (!t) return -1;
+  const at = [` ${t} `.indexOf(a), ` ${t} `.indexOf(b)];
+  if (at[0] >= 0 || at[1] >= 0) return at[1] < 0 || (at[0] >= 0 && at[0] < at[1]) ? 0 : 1;
+  if (/^(no|nope|nah|never|na|1|left|first)\b/.test(t)) return 0;
+  return /^(yes|yeah|yep|always|sure|of course|ha|haan|2|right|second)\b/.test(t) ? 1 : -1;
+}
+/** a train on the station's board: its time if one is typed first, the plan, how it's going, and the colour of its lamp */
+export function trainOf(t: string, s: string): [string, string, string, string] {
+  const m = t.match(/^\s*(\d{1,2}[:.]\d{2}(?:\s*[ap]\.?m\.?)?|\d{1,2}\s*[ap]\.?m\.?)[\s,–-]+(.+)$/i), w = s.toLowerCase();
+  const lamp = /\b(cancel\w*|never|missed|closed|lost|gone|failed|no|departed)\b|বাতিল/.test(w) ? "off" : /\b(delay\w*|late|later|soon|tomorrow|waiting|maybe|pending|stuck|slow|next)\b|দেরি/.test(w) ? "late" : /\b(on time|done|arrived|boarding|now|ready|here|yes|open|running|early)\b/.test(w) ? "ok" : "";
+  return [m ? m[1].replace(".", ":").replace(/\s+/g, "") : "", m ? m[2].trim() : t.trim(), s.trim(), lamp];
+}
 
 /** A list's row as its card writes it: the two lines, and what the drawing itself needs from them (a level, a time, a number). */
 export function saidOn(look: string, t: string, s: string): [string, string] | [string, string, string] {

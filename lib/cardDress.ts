@@ -32,18 +32,19 @@ export const DRESS_SETS: readonly (readonly [string, string, Colours])[] = [
   ["river", "Monsoon river", { bg: "#cfe0e2", obj: "#1f6673", trim: "#d9822b", text: "#0e2a30", btn: "#17525d" }],
 ];
 
-/** The lettering of the title and of what's written on the object: its font, weight, and how wide it is beside the usual one (`k` shrinks it to match). */
+/** The lettering of the title and of what's written on the object: its font, weight, how wide it is beside the usual one (`k` shrinks it to match), and a wide word's letter in em (measured), so a word that must fit a place never splits. */
 export const DRESS_FONTS = [
-  ["plain", "Plain", '"Space Grotesk", system-ui, sans-serif', 700, 1],
-  ["poster", "Poster", 'Syne, system-ui, sans-serif', 800, 0.84],
-  ["slab", "Block print", '"Alfa Slab One", Rockwell, Georgia, serif', 400, 0.84],
-  ["sign", "Signboard", 'Bungee, Impact, system-ui, sans-serif', 400, 0.76],
-  ["marker", "Marker", '"Permanent Marker", "Segoe Print", cursive', 400, 0.98],
-  ["hand", "Handwriting", 'Caveat, "Segoe Print", cursive', 700, 1.2],
-  ["type", "Typewriter", '"JetBrains Mono", ui-monospace, monospace', 700, 0.82],
-  ["book", "Old book", 'Fraunces, Georgia, serif', 700, 0.98],
-  ["paper", "Newspaper", 'Newsreader, Georgia, serif', 700, 1.02],
-  ["digital", "Digital", 'Orbitron, system-ui, sans-serif', 700, 0.78],
+  ["plain", "Plain", '"Space Grotesk", system-ui, sans-serif', 700, 1, .62],
+  ["poster", "Poster", 'Syne, system-ui, sans-serif', 800, 0.84, 1.06],
+  ["slab", "Block print", '"Alfa Slab One", Rockwell, Georgia, serif', 400, 0.84, .69],
+  ["sign", "Signboard", 'Bungee, Impact, system-ui, sans-serif', 400, 0.76, .76],
+  ["marker", "Marker", '"Permanent Marker", "Segoe Print", cursive', 400, 0.98, .64],
+  ["hand", "Handwriting", 'Caveat, "Segoe Print", cursive', 700, 1.2, .42],
+  ["type", "Typewriter", '"JetBrains Mono", ui-monospace, monospace', 700, 0.82, .61],
+  ["book", "Old book", 'Fraunces, Georgia, serif', 700, 0.98, .54],
+  ["paper", "Newspaper", 'Newsreader, Georgia, serif', 700, 1.02, .6],
+  ["digital", "Digital", 'Orbitron, system-ui, sans-serif', 700, 0.78, .74],
+  ["comic", "Comic", 'Bangers, "Arial Narrow", system-ui, sans-serif', 400, 1.17, .5],
 ] as const;
 export type DressFont = (typeof DRESS_FONTS)[number][0];
 
@@ -128,7 +129,7 @@ export function dressNew(base: { c: Colours; font: DressFont; mat: DressMat; lay
   const face = faceOf(c.obj, c.bg, mat), lit = readable(mixed(c.obj, "#ffffff", 0.35), face, 3);
   const vars: Vars = {
     ...follow(c), "--o": c.obj, "--of": face, "--oi": mat === "neon" ? readable(mixed(c.obj, "#ffffff", 0.62), face, 7) : inkOn(face), "--ol": lit, "--od": mixed(face, "#000000", 0.35),
-    "--t": c.trim, "--ti": inkOn(c.trim), "--tr": readable(c.trim, c.bg, 3), "--ts": readable(c.trim, face), "--ff": f[2], "--fw": f[3], "--fk": f[4],
+    "--t": c.trim, "--ti": inkOn(c.trim), "--tr": readable(c.trim, c.bg, 3), "--ts": readable(c.trim, face), "--ff": f[2], "--fw": f[3], "--fk": f[4], "--fl": f[5],
     ...(d?.pace ? { "--pace": d.pace / 100 } : {}),
   };
   return { vars, mat, lay, c };
@@ -143,6 +144,6 @@ export function dressOld(d?: Dress): { vars?: Vars; cls: string; still: boolean 
   if (bg || text) { vars["--text-2"] = vars["--muted"]; vars["--muted-2"] = vars["--muted"]; vars["--bg-2"] = vars["--bg"] ?? "transparent"; if (!bg) delete vars["--bg-2"]; }
   if (bg && !btn) vars["--mint-deep"] = `color-mix(in srgb, var(--mint) 45%, ${text ?? inkOn(bg)})`; // small icons in the design's own button colour stay readable on the new background
   if (btn) { vars["--mint"] = btn; vars["--on"] = inkOn(btn); vars["--on-mint"] = inkOn(btn); vars["--dp"] = mixed(btn, "#000000", 0.45); vars["--mint-deep"] = bg ? readable(btn, bg) : btn; vars["--label"] = btn; vars["--patch"] = btn; }
-  if (f) { vars["--ff"] = f[2]; vars["--fw"] = f[3]; vars["--fk"] = f[4]; }
+  if (f) { vars["--ff"] = f[2]; vars["--fw"] = f[3]; vars["--fk"] = f[4]; vars["--fl"] = f[5]; }
   return { vars: Object.keys(vars).length ? vars : undefined, cls: `${bg ? " dr-bg" : ""}${bg || text ? " dr-tx" : ""}${btn ? " dr-bt" : ""}${f ? " dr-ff" : ""}${d?.still ? " dr-still" : ""}`, still: !!d?.still };
 }

@@ -441,7 +441,7 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
       <ComicCard key={it.id} it={it} l={lookFor(it)} index={i} count={items.length} code={section.code} fallback={section.nav_label || section.title} href={href(section, it)} sky={!grid && fx.comicfx}
         vt={vt(it.id)} zoom={zoom(it)} mascot={settings.mascot} confetti={fx.confetti} bar={(p) => <StickerBar id={it.id} href={href(section, it)} label={it.title} talk={it.talk} parts={stickerParts(p)} reactions={fx.reactions} />} />
     ));
-    return row("grid3 tkt-row cm-row", <>{cells}{items.some((it) => isFeedLook(cardLookOf("comic", it))) && <ProjectFx motion={fx.comicfx} of="feed" />}{!grid && items.length > 0 && items.length <= 2 && <ComicMore sky={fx.comicfx} />}{!grid && fx.comicfx && <TicketRider className="cm-rider" count={items.length}><FlyingBrain /></TicketRider>}</>);
+    return row("grid3 tkt-row cm-row", <>{cells}{items.some((it) => isFeedLook(cardLookOf("comic", it))) && <ProjectFx motion={fx.comicfx} of="feed" />}{items.some((it) => isTemplate(cardLookOf("comic", it))) && <ProjectFx motion={fx.comicfx} of="templates" />}{!grid && items.length > 0 && items.length <= 2 && <ComicMore sky={fx.comicfx} />}{!grid && fx.comicfx && <TicketRider className="cm-rider" count={items.length}><FlyingBrain /></TicketRider>}</>);
   }
 
   // what shaped the owner: each entry is the object its subsection names, standing on a shelf under a travelling lamp

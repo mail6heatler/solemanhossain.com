@@ -5,6 +5,8 @@ import { contrast, isHex, mixed, readable } from "@/lib/colour";
 import { SCRAP_MOTIFS, scrapMotifOf, type ScrapMotif } from "@/lib/scrapItem";
 import { ROWS_MAX, TEMPLATES, isTemplate, type Row } from "@/lib/cardTemplates";
 import { mineFrom, tidyDress } from "@/lib/cardSwitch";
+import { isFeedLook } from "@/lib/feedCard";
+import { FEED_MOTIFS, feedIcon, feedMotifOf, type FeedMotif } from "@/lib/feedMotif";
 import { isIdeaLook } from "@/lib/ideaCard";
 import { IDEA_MOTIFS, ideaIcon, ideaMotifOf, type IdeaMotif } from "@/lib/ideaMotif";
 import { isLifeLook } from "@/lib/lifeCard";
@@ -26,7 +28,7 @@ import type { Ed } from "./Editors";
 function useShown(key: string) {
   const [c, setC] = useState<Partial<Record<DressColour, string>>>({});
   useEffect(() => {
-    const card = document.querySelector<HTMLElement>(".stu-cardbox .stu-one .card");
+    const card = document.querySelector<HTMLElement>(".stu-cardbox .stu-one :is(.card, .trip.tkt)");
     if (!card) return;
     const probe = card.appendChild(document.createElement("i")), out: Partial<Record<DressColour, string>> = {};
     for (const [k, v] of [["bg", "--card"], ["text", "--fg"], ["btn", "--mint"]] as const) {
@@ -61,21 +63,21 @@ function useDress(ed: Ed) {
 export function ArtField({ ed }: { ed: Ed }) {
   const { it, d, set } = useDress(ed), art = d.art ?? "", own = art.startsWith("m:") ? art.slice(2) : "";
   // each section has its own small drawings
-  const me = ed.kind === "notes", made = ed.kind === "windows", idea = ed.kind === "study", auto = me ? meMotifOf(it) : made ? madeMotifOf(it) : idea ? ideaMotifOf(it) : scrapMotifOf(it, it.scrap.motif);
-  const icon = (k: string) => (me || made || idea ? <i className={`ti ti-${me ? meIcon(k as MeMotif) : made ? madeIcon(k as MadeMotif) : ideaIcon(k as IdeaMotif)}`} /> : <MotifIcon motif={k as ScrapMotif} />);
+  const me = ed.kind === "notes", made = ed.kind === "windows", idea = ed.kind === "study", feed = ed.kind === "comic", auto = me ? meMotifOf(it) : made ? madeMotifOf(it) : idea ? ideaMotifOf(it) : feed ? feedMotifOf(it) : scrapMotifOf(it, it.scrap.motif);
+  const icon = (k: string) => (me || made || idea || feed ? <i className={`ti ti-${me ? meIcon(k as MeMotif) : made ? madeIcon(k as MadeMotif) : idea ? ideaIcon(k as IdeaMotif) : feedIcon(k as FeedMotif)}`} /> : <MotifIcon motif={k as ScrapMotif} />);
   return (
     <div className="fl stu-f">
       <span className="lab">Drawing</span>
       <div className="dre-arts">
         <button type="button" className={art ? "" : "on"} aria-pressed={!art} title="Worked out from the card's tags and words" onClick={() => set({ art: undefined })}>{icon(auto)}<small>Auto</small></button>
-        {(me ? ME_MOTIFS : made ? MADE_MOTIFS : idea ? IDEA_MOTIFS : SCRAP_MOTIFS).map(([k, label]) => <button key={k} type="button" className={own === k ? "on" : ""} aria-pressed={own === k} title={label} aria-label={label} onClick={() => set({ art: `m:${k}` })}>{icon(k)}</button>)}
+        {(me ? ME_MOTIFS : made ? MADE_MOTIFS : idea ? IDEA_MOTIFS : feed ? FEED_MOTIFS : SCRAP_MOTIFS).map(([k, label]) => <button key={k} type="button" className={own === k ? "on" : ""} aria-pressed={own === k} title={label} aria-label={label} onClick={() => set({ art: `m:${k}` })}>{icon(k)}</button>)}
       </div>
       <div className="dre-arts emo">
         {EMOJIS.map((e) => <button key={e} type="button" className={art === `e:${e}` ? "on" : ""} aria-pressed={art === `e:${e}`} aria-label={`Emoji ${e}`} onClick={() => set({ art: `e:${e}` })}>{e}</button>)}
         <input className="inp" value={art.startsWith("e:") ? art.slice(2) : ""} placeholder="Any emoji" aria-label="Any emoji" onChange={(e) => { const x = oneOf(e.target.value.replace(art.slice(2), "") || e.target.value); set({ art: x ? `e:${x}` : undefined }, "emoji"); }} />
       </div>
       <UploadField key={`${it.id}:${ed.card}:${ed.rev}:${art.startsWith("u:") ? "u" : ""}`} name="art" shape="sq" initial={art.startsWith("u:") ? art.slice(2) : ""} useBlob={ed.data.useBlob} fallback={<i className="ti ti-photo" style={{ fontSize: 20 }} />} onChange={(u) => set({ art: u ? `u:${u}` : undefined })} />
-      <span className="hint">It sits on the thing itself, and takes the picture&apos;s place on a card without photos.{(me || made || idea) && " On Auto, a card without photos shows the thing by itself, bigger."} Your own picture looks best with its background cut out (a PNG).</span>
+      <span className="hint">It sits on the thing itself, and takes the picture&apos;s place on a card without photos.{(me || made || idea || feed) && " On Auto, a card without photos shows the thing by itself, bigger."} Your own picture looks best with its background cut out (a PNG).</span>
     </div>
   );
 }
@@ -90,9 +92,9 @@ export function DressFields({ ed }: { ed: Ed }) {
   const dress = (c: Colours) => (tpl ? { ...c } : { bg: c.bg, text: c.text, btn: c.btn });
   const setC = (k: DressColour, v: string | undefined) => { const c = { ...d.c }; if (v && isHex(v)) c[k] = v; else delete c[k]; set({ c: Object.keys(c).length ? c : undefined }, `c-${k}`); };
   const faint = now.bg && now.text && contrast(now.bg, now.text) < 4.5;
-  const own = tpl ? tpl.name : ed.kind === "notes" || ed.kind === "study" ? "card" : ed.kind === "windows" ? "project" : isLifeLook(look) ? "design" : "page";
-  const plays = !!tpl || isLifeLook(look) || isMeLook(look) || isProjectLook(look) || isIdeaLook(look); // it has a show to play
-  const live = ed.kind === "notes" ? ed.draft.notefx : ed.kind === "windows" ? ed.draft.windowfx : ed.kind === "study" ? ed.draft.studyfx : ed.draft.scrapfx;
+  const own = tpl ? tpl.name : ed.kind === "notes" || ed.kind === "study" ? "card" : ed.kind === "windows" ? "project" : ed.kind === "comic" ? (isFeedLook(look) ? "card" : "panel") : isLifeLook(look) ? "design" : "page";
+  const plays = !!tpl || isLifeLook(look) || isMeLook(look) || isProjectLook(look) || isIdeaLook(look) || isFeedLook(look); // it has a show to play
+  const live = ed.kind === "notes" ? ed.draft.notefx : ed.kind === "windows" ? ed.draft.windowfx : ed.kind === "study" ? ed.draft.studyfx : ed.kind === "comic" ? ed.draft.comicfx : ed.draft.scrapfx;
   return <>
     <div className="fl stu-f">
       <span className="lab">Colours</span>
@@ -168,7 +170,7 @@ const Swatch = ({ c }: { c: Colours }) => <span className="dre-sw" style={{ back
 /** A template's list: a dish, a friend or a date in each row, in the order they come up. The first goes with the first picture. */
 export function RowsField({ ed }: { ed: Ed }) {
   const it = ed.item!, tpl = isTemplate(ed.card) ? TEMPLATES[ed.card] : null, rows = it.card.rows ?? [];
-  if (!tpl) return <p className="hint" style={{ margin: 0 }}>This design has no list of its own. A template like {ed.kind === "notes" ? "Mixing desk or Team shirt" : ed.kind === "windows" ? "Blueprint or Assembly line" : ed.kind === "study" ? "Bookshelf or Case board" : "Tiffin carrier or Carrom board"} does: press Change design.{rows.length > 0 && " The list you wrote is kept for when this card goes back to one."}</p>;
+  if (!tpl) return <p className="hint" style={{ margin: 0 }}>This design has no list of its own. A template like {ed.kind === "notes" ? "Mixing desk or Team shirt" : ed.kind === "windows" ? "Blueprint or Assembly line" : ed.kind === "study" ? "Bookshelf or Case board" : ed.kind === "comic" ? "Comic strip or Station board" : "Tiffin carrier or Carrom board"} does: press Change design.{rows.length > 0 && " The list you wrote is kept for when this card goes back to one."}</p>;
   const put = (list: Row[], tag?: string) => ed.setItem({ card: { ...it.card, rows: list.length ? list : undefined } }, tag);
   const edit = (i: number, patch: Partial<Row>) => put(rows.map((r, n) => (n === i ? { ...r, ...patch } : r)), `row-${i}-${Object.keys(patch)[0]}`);
   const move = (i: number, by: number) => { const l = [...rows]; [l[i], l[i + by]] = [l[i + by], l[i]]; put(l); };

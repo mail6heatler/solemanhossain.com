@@ -1,9 +1,11 @@
 /**
  * What the owner enters in the dashboard for one entry of a Comic strip section (items.comic). Its Subsection picks the panel unless they choose
  * one. A poll's panel also goes by how many options it has, and the Sound effect is a word that bursts on the panel, or pops when someone votes.
- * Beside the older panels stand the cards of lib/feedCard.ts, drawn by FeedCard.tsx, which are only ever chosen by hand.
+ * Beside the older panels stand the cards of lib/feedCard.ts, drawn by FeedCard.tsx, and the section's templates (lib/cardTemplates.ts), drawn by TplCard.tsx;
+ * both are only ever chosen by hand.
  */
 import { FEED_POLLS, FEED_POSTS, FEED_SFX, FEED_WORD_MAX, isFeedPoll, type FeedLook } from "./feedCard";
+import { FEED_TEMPLATES, FEED_TEMPLATE_LOOKS, isPollTemplate } from "./cardTemplates";
 
 export const COMIC_LOOKS = [
   ["say", "Speech bubble"],
@@ -16,6 +18,7 @@ export const COMIC_LOOKS = [
   ["chaos", "Creative chaos: words on scraps, paint flying"],
   ["quick", "Quick fire: a quiz show, with a buzzer that reveals the answer"],
   ...FEED_POSTS,
+  ...FEED_TEMPLATE_LOOKS,
 ] as const;
 export type ComicLook = (typeof COMIC_LOOKS)[number][0];
 
@@ -28,6 +31,7 @@ export const COMIC_POLL_LOOKS = [
   ["quad", "Four small panels", 4, 4],
   ["buttons", "Big comic buttons", 2, 8],
   ...FEED_POLLS,
+  ["ballot", FEED_TEMPLATES.ballot.name, 2, 8],
 ] as const;
 export type ComicPollLook = (typeof COMIC_POLL_LOOKS)[number][0];
 export type ComicAnyLook = ComicLook | ComicPollLook;
@@ -82,13 +86,18 @@ const fits = (look: ComicPollLook, options: string[]) => {
   return true;
 };
 
+/** Is this design one people vote on? The quiz show is both: buzzers for a poll, one that reveals an answer otherwise. */
+export const isPollLook = (look: string) => look !== "quick" && COMIC_POLL_LOOKS.some(([k]) => k === look);
+/** Choices for a new poll of this design, as many as it needs. */
+export const pollExample = (look: string) => { const row = COMIC_POLL_LOOKS.find(([k]) => k === look), n = !row ? 2 : look === "ballot" || look === "buttons" ? 4 : row[2]; return ["Option A", "Option B", "Option C", "Option D"].slice(0, Math.max(2, n)); };
+
 /** The panels a poll with these options can use. */
 export const comicPollChoices = (options: string[]) => COMIC_POLL_LOOKS.filter(([k]) => fits(k, options));
 
 /** A poll's panel. A picture needs the art to itself, so it gets big buttons, except on the drawn cards, which each have a place for one. Otherwise its subsection's words, then how many options it has. */
 export function comicPollOf(subsection: string, options: string[], chosen: ComicAnyLook | "" = "", hasPic = false): ComicPollLook {
   const mine = chosen && COMIC_POLL_LOOKS.some(([k]) => k === chosen) && fits(chosen as ComicPollLook, options) ? (chosen as ComicPollLook) : "";
-  if (mine && isFeedPoll(mine)) return mine;
+  if (mine && (isFeedPoll(mine) || isPollTemplate(mine))) return mine;
   if (hasPic) return "buttons";
   if (mine) return mine;
   const s = subsection.toLowerCase();

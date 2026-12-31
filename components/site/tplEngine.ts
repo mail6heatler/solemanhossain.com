@@ -1,6 +1,6 @@
 import { playHere, startShows, wait, type Ctl, type Kit } from "./cardShows";
 import { album, all, lf, move, paceOf, read, steps, type Album } from "./cardAlbum";
-import { CHIPS, CLUES, FLOORS, IDLE, KEYS, MARKS, PIECES, SHOP_TIME, SLIDERS, SPINES, TIERS, TILES, backOf, boxNo, codeOf, initials, leanOf, platesOf, readingOf, stationAt } from "./tplParts";
+import { CHIPS, CLUES, FLOORS, IDLE, KEYS, LINES, MARKS, PIECES, SHOP_TIME, SLIDERS, SPINES, TIERS, TILES, backOf, boxNo, codeOf, initials, leanOf, platesOf, readingOf, stationAt } from "./tplParts";
 
 /**
  * What the template cards do (TplCard.tsx draws them finished; ProjectFx.tsx downloads this). Each press goes one step on: the next picture and the next thing
@@ -584,6 +584,218 @@ const cards: Record<string, (k: Kit) => Ctl> = {
     };
     line.onPick((i) => void go(i));
     return steps(k, d.a, () => go(onward()));
+  },
+
+  /** the page turns and the next panels are inked in, a bubble at a time, whoever talks bobbing as they do; a strip of one page is told again */
+  panels(k) {
+    const a = album(k), page = lf(k.el, "page"), list = all(k.el, "panel"), size = Number(page?.dataset.size) || LINES, pages = Math.max(1, Math.ceil(list.length / size)), pace = paceOf(k.el);
+    let at = 0, turn = 0, told = false;
+    const seen = () => list.slice(at * size, (at + 1) * size), clear = () => list.forEach((el) => { el.style.opacity = ""; const s = lf(el, "say"); if (s) s.style.opacity = ""; });
+    const put = (i: number) => { at = i; list.forEach((el, j) => { el.hidden = Math.floor(j / size) !== at; }); for (let n = 1; n <= LINES; n++) page?.classList.toggle(`n${n}`, seen().length === n); };
+    return steps(k, a, async (own) => {
+      const me = ++turn, next = pages > 1 && (own || told) ? (at + 1) % pages : at, turns = next !== at, live = k.lively();
+      told = true;
+      if (a.n > 1) void a.to(a.next(), () => move(a.frame, [{ transform: "none", opacity: 1 }, { transform: "scale(.7) rotate(-6deg)", opacity: 0 }], 260, { easing: "ease-in", stay: true }), () => move(a.frame, [{ transform: "scale(.6) rotate(7deg)", opacity: 0 }, { transform: "scale(1.04) rotate(-1deg)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 420, { delay: turns ? 260 : 0 }));
+      if (!live) { put(next); return; }
+      clear();
+      if (turns) {
+        await move(page, [{ transform: "perspective(900px) rotateY(0deg)" }, { transform: "perspective(900px) rotateY(-14deg)", offset: 0.25 }, { transform: "perspective(900px) rotateY(-91deg)" }], 420, { easing: "cubic-bezier(.5,0,.8,.6)", stay: true });
+        if (me !== turn) return;
+        put(next);
+      }
+      for (const el of seen()) { const s = lf(el, "say"); if (turns) el.style.opacity = "0"; if (s) s.style.opacity = "0"; }
+      if (turns) void move(page, [{ transform: "none" }, { transform: "none" }], 10); // the next page was lying under it
+      for (const el of seen()) {
+        const s = lf(el, "say"), w = lf(el, "who");
+        if (turns) { el.style.opacity = ""; void move(el, [{ transform: "scale(.9)", opacity: 0 }, { transform: "scale(1.03)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 220); await wait(150 / pace); if (me !== turn) return; }
+        if (s) { s.style.opacity = ""; void move(s, [{ transform: "scale(.2) rotate(-7deg)", opacity: 0 }, { transform: "scale(1.08) rotate(2deg)", opacity: 1, offset: 0.62 }, { transform: "none", opacity: 1 }], 300); }
+        void move(w, [{ transform: "none" }, { transform: "translateY(-5px)", offset: 0.4, easing: "ease-in" }, { transform: "none" }], 230, { times: 2 });
+        await wait((420 + Math.min(1000, (s?.textContent?.length ?? 0) * 32)) / pace);
+        if (me !== turn) return;
+      }
+    }, { rest() { turn++; clear(); } });
+  },
+
+  /** the box is given a shake and its slips jump; the votes themselves are BallotPoll.tsx's */
+  ballot(k) {
+    const a = album(k), box = lf(k.el, "box"), votes = k.el.querySelector(".bal-list");
+    if (votes) k.on(votes, "click", () => k.used(8000)); // someone's voting: their slip has the box to itself
+    return steps(k, a, () => {
+      if (k.lively()) {
+        void move(box, [{ transform: "none" }, { transform: "translateY(-7px) rotate(-3.5deg)", offset: 0.16 }, { transform: "translateY(-5px) rotate(3.5deg)", offset: 0.34 }, { transform: "translateY(-7px) rotate(-3deg)", offset: 0.52 }, { transform: "translateY(-4px) rotate(2.4deg)", offset: 0.7, easing: "ease-in" }, { transform: "translateY(1.5px)", offset: 0.88 }, { transform: "none" }], 720);
+        all(k.el, "slip").forEach((el, i) => { if (el.classList.contains("mine") && el.getAnimations().length) return; const up = 9 + ((i * 37) % 23), x = ((i * 53) % 13) - 6; void move(el, [{ transform: "none" }, { transform: `translate(${x}px, ${-up}px) rotate(${x * 5}deg)`, offset: 0.3 }, { transform: `translate(${-x * 0.6}px, ${-up * 0.35}px) rotate(${-x * 3}deg)`, offset: 0.62, easing: "ease-in" }, { transform: "none" }], 640, { delay: 60 + ((i * 29) % 90) }); });
+      }
+      return a.n > 1 ? a.to(a.next(), () => move(a.frame, [{ opacity: 1 }, { transform: "scale(.94)", opacity: 0 }], 260, { stay: true }), () => move(a.frame, [{ transform: "scale(.9) rotate(-3deg)", opacity: 0 }, { transform: "none", opacity: 1 }], 340, { easing: "cubic-bezier(.3,1.4,.5,1)" })) : Promise.resolve();
+    });
+  },
+
+  /** two choices on a card: a side is tapped, or the card swiped there; his own answer shows, the card flies off that way, and at the end it says how alike they are. Nothing is kept or sent */
+  either(k) {
+    const a = album(k), game = lf(k.el, "game"), card = lf(k.el, "card"), end = lf(k.el, "end"), sides = all(k.el, "side"), ask = lf(k.el, "ask"), said = lf(k.el, "said"), tally = lf(k.el, "tally"), coin = lf(k.el, "coin"), go = lf(k.el, "go"), pace = paceOf(k.el);
+    const list = read<[string, string, string, number, string][]>(game?.dataset.list, []), says = (game?.dataset.says ?? "").split("\n").map((x) => x.trim()).filter(Boolean), hint = said?.innerHTML ?? "", word = go?.textContent ?? "", line = said?.querySelector("span");
+    let at = 0, same = 0, of = 0, busy = false, done = false, dragged = false, armed = 0;
+    if (line && matchMedia("(pointer: coarse)").matches) line.textContent = "Tap the one you'd choose";
+    const first = said?.innerHTML ?? hint;
+    const deal = (i: number) => {
+      at = i;
+      const [q, l, r] = list[at];
+      if (ask) { ask.textContent = q; ask.hidden = !q; }
+      [l, r].forEach((t, j) => { const el = sides[j], s = el?.firstElementChild as HTMLElement | null; el?.classList.remove("on", "hush"); if (s) { s.textContent = t; s.style.setProperty("--ow", String(Math.max(3, ...t.split(/\s+/).map((w) => [...w].length)))); s.style.setProperty("--on", String([...t].length)); } });
+      if (tally) tally.textContent = `${at + 1}/${list.length}`;
+      if (said) { said.className = "tot-said"; said.innerHTML = first; }
+    };
+    const rise = () => move(card, [{ transform: "translateY(5px) scale(.955)", opacity: 0.4 }, { transform: "translateY(-3px) scale(1.012)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 300);
+    const choose = async (side: number, from = 0) => {
+      if (busy || done || !list.length) return;
+      busy = true;
+      k.used(9000);
+      const [, , , his, note] = list[at], pick = sides[side], live = k.lively();
+      pick?.classList.add("on");
+      sides[1 - side]?.classList.add("hush");
+      if (his >= 0) { of++; if (his === side) same++; }
+      const mine = list[at][his === 1 ? 2 : 1], plain = !note || note.toLowerCase() === mine.toLowerCase();
+      if (said) {
+        said.className = `tot-said told${his < 0 ? "" : his === side ? " hit" : " miss"}`;
+        said.textContent = his < 0 ? note || "Noted." : his === side ? (plain ? "Same here!" : `Same! ${note}`) : plain ? `I'd say ${mine}` : `Me? ${note}`;
+        if (live) void move(said, [{ transform: "scaleY(.5)" }, { transform: "scaleY(1.1)", offset: 0.6 }, { transform: "none" }], 240);
+      }
+      if (from && live) await move(card, [{ transform: `translateX(${from}px) rotate(${from / 18}deg)` }, { transform: "none" }], 180);
+      await wait((1050 + Math.min(1100, (said?.textContent?.length ?? 0) * 22)) / pace);
+      const off = side ? 1 : -1, last = at + 1 >= list.length;
+      if (live) await move(card, [{ transform: "none", opacity: 1 }, { transform: `translateX(${off * 125}%) translateY(14%) rotate(${off * 17}deg)`, opacity: 1, offset: 0.92 }, { transform: `translateX(${off * 128}%) translateY(14%) rotate(${off * 17}deg)`, opacity: 0 }], 380, { easing: "cubic-bezier(.5,0,.9,.6)", stay: true });
+      if (last) finish(); else { deal(at + 1); if (a.n > 1) void a.to(at % a.n, () => Promise.resolve(), () => Promise.resolve()); }
+      if (live && !last) await rise();
+      busy = false;
+    };
+    const finish = () => {
+      done = true;
+      const share = of ? same / of : 1, line_ = says[share >= 0.85 ? 0 : share >= 0.6 ? 1 : share >= 0.35 ? 2 : 3] ?? says[says.length - 1] ?? "", show = (key: string, t: string) => { const el = lf(k.el, key); if (el) el.textContent = t; };
+      show("score", of ? `${same}/${of}` : `${list.length}`);
+      show("of", of ? "the same as me" : "choices made");
+      show("verdict", line_);
+      if (card) card.hidden = true;
+      if (end) end.hidden = false;
+      if (tally) tally.hidden = true;
+      if (go) go.textContent = "Play again";
+      if (k.lively()) { void move(end, [{ transform: "scale(.8)", opacity: 0 }, { transform: "scale(1.03)", opacity: 1, offset: 0.65 }, { transform: "none", opacity: 1 }], 360); void move(lf(k.el, "score"), [{ transform: "scale(2.2) rotate(-9deg)", opacity: 0 }, { transform: "scale(.94) rotate(2deg)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 420, { delay: 220 }); }
+    };
+    const again = () => {
+      done = false; same = of = 0;
+      if (end) end.hidden = true;
+      if (card) card.hidden = false;
+      if (tally) tally.hidden = false;
+      if (go) go.textContent = word;
+      deal(0);
+      if (a.n > 1) void a.to(0, () => Promise.resolve(), () => Promise.resolve());
+      if (k.lively()) void rise(); else if (card) card.style.transform = "";
+    };
+    const toss = async () => {
+      if (busy || !list.length) return;
+      const side = Math.random() < 0.5 ? 0 : 1, x = side ? 86 : -86;
+      if (k.lively()) {
+        busy = true;
+        await move(coin, [{ transform: "translateY(60px) rotateX(0deg) scale(.5)", opacity: 0 }, { transform: "translateY(20px) rotateX(200deg) scale(.8)", opacity: 1, offset: 0.12, easing: "cubic-bezier(.2,.7,.4,1)" }, { transform: `translate(${x * 0.45}px, -58px) rotateX(1000deg) scale(1.15)`, offset: 0.48, easing: "cubic-bezier(.6,0,.9,.5)" }, { transform: `translate(${x}px, 8px) rotateX(1800deg) scale(1)`, offset: 0.8, easing: "ease-out" }, { transform: `translate(${x}px, -5px) rotateX(1800deg)`, offset: 0.88, easing: "ease-in" }, { transform: `translate(${x}px, 0px) rotateX(1800deg)`, opacity: 1 }], 1150);
+        busy = false;
+      }
+      void choose(side);
+    };
+    sides.forEach((el, i) => k.on(el, "click", () => {
+      if (dragged) { dragged = false; return; }
+      if (card && matchMedia("(pointer: coarse)").matches) { card.classList.add("pj-armed"); clearTimeout(armed); armed = window.setTimeout(() => card.classList.remove("pj-armed"), 12000); } // after a tap a finger can swipe the card instead of the row
+      void choose(i);
+    }));
+    if (go) k.on(go, "click", () => { k.used(9000); if (done) again(); else void toss(); });
+    if (card) {
+      let id = -1, x0 = 0, y0 = 0, dx = 0;
+      const drop = () => { if (id < 0) return; id = -1; const far = Math.abs(dx) > Math.min(90, card.offsetWidth * 0.24), to = dx; dx = 0; card.style.transform = ""; if (!dragged) return; if (far) void choose(to > 0 ? 1 : 0, to); else void move(card, [{ transform: `translateX(${to}px) rotate(${to / 18}deg)` }, { transform: `translateX(${-to * 0.12}px)`, offset: 0.6 }, { transform: "none" }], 320); setTimeout(() => { dragged = false; }, 60); };
+      k.on(card, "pointerdown", (e: PointerEvent) => { dragged = false; if (busy || done || e.button || (e.pointerType !== "mouse" && !card.classList.contains("pj-armed"))) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; });
+      k.on(card, "pointermove", (e: PointerEvent) => {
+        if (e.pointerId !== id) return;
+        const z = card.getBoundingClientRect().width / card.offsetWidth || 1, x = (e.clientX - x0) / z;
+        if (!dragged) { if (Math.abs(x) < 6 || Math.abs(x) < Math.abs(e.clientY - y0)) return; dragged = true; k.used(9000); try { card.setPointerCapture(id); } catch { /* the finger is already gone */ } }
+        dx = x;
+        card.style.transform = `translateX(${x.toFixed(1)}px) rotate(${(x / 18).toFixed(2)}deg)`;
+        sides.forEach((el, i) => { el.classList.toggle("on", Math.abs(x) > 24 && (x > 0) === (i === 1)); });
+      }, { passive: true });
+      k.on(card, "pointerup", drop); k.on(card, "pointercancel", drop); k.on(card, "lostpointercapture", drop);
+    }
+    if (list.length) deal(0);
+    return {
+      play: (on) => { if (on) a.ahead(); }, off: () => clearTimeout(armed),
+      async show(ok) {
+        await wait(500);
+        if (!ok() || busy || done || a.turned()) return;
+        await move(card, [{ transform: "none" }, { transform: "translateX(-16px) rotate(-3.4deg)", offset: 0.22 }, { transform: "translateX(-16px) rotate(-3.4deg)", offset: 0.36 }, { transform: "translateX(16px) rotate(3.4deg)", offset: 0.6 }, { transform: "translateX(16px) rotate(3.4deg)", offset: 0.74 }, { transform: "none" }], 1700, { easing: "ease-in-out" });
+      },
+    };
+  },
+
+  /** the weight rattles, steam puffs out, and the next line blows out of the cooker while the last one thins away */
+  cooker(k) {
+    const d = deck(k), weight = lf(k.el, "weight"), pot = lf(k.el, "pot"), cloud = lf(k.el, "cloud"), dial = lf(k.el, "dial"), puffs = all(k.el, "puff"), onward = around(d);
+    return steps(k, d.a, () => {
+      const i = onward(), of = d.rows.length || (d.a.n > 1 ? d.a.n : 5);
+      dial?.style.setProperty("--at", String(((i % of) + 1) / of));
+      if (k.lively()) {
+        void move(weight, [{ transform: "rotate(0deg)" }, { transform: "translateY(-2px) rotate(-15deg)" }, { transform: "rotate(0deg)" }, { transform: "translateY(-2px) rotate(15deg)" }, { transform: "rotate(0deg)" }], 190, { times: 6, easing: "linear" });
+        void move(pot, [{ transform: "none" }, { transform: "translate(-1.4px, -1px) rotate(-.7deg)" }, { transform: "translate(1.2px, 0) rotate(.6deg)" }, { transform: "none" }], 150, { times: 7, easing: "linear" });
+        puffs.forEach((el, j) => void move(el, [{ transform: "translateY(4px) scale(.25)", opacity: 0 }, { transform: `translate(${(j - 1) * 9}px, -16px) scale(.8)`, opacity: 1, offset: 0.25 }, { transform: `translate(${(j - 1) * 24}px, -58px) scale(1.7)`, opacity: 0 }], 720, { delay: j * 150 }));
+        void move(cloud, [{ transform: "none", opacity: 1 }, { transform: "translateY(-9px) scale(1.05)", opacity: 0, offset: 0.24 }, { transform: "scale(.16)", opacity: 0, offset: 0.36 }, { transform: "scale(.5)", opacity: 1, offset: 0.5 }, { transform: "scale(1.07)", opacity: 1, offset: 0.78 }, { transform: "scale(.985)", offset: 0.9 }, { transform: "none", opacity: 1 }], 1150, { easing: "linear" });
+      }
+      return d.to(i, () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "scale(.9) rotate(-3deg)", opacity: 0 }], 320, { easing: "ease-in", stay: true }), () => move(d.a.frame, [{ transform: "scale(.82) rotate(4deg)", opacity: 0 }, { transform: "scale(1.03) rotate(-1deg)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 420), 350);
+    });
+  },
+
+  /** the van drives off, and comes back round the corner with the next announcement and the next picture on its side */
+  mike(k) {
+    const d = deck(k), van = lf(k.el, "van"), shout = lf(k.el, "shout"), far = lf(k.el, "far"), horns = lf(k.el, "horns"), wheels = all(k.el, "wheel"), waves = all(k.el, "wave"), onward = around(d);
+    let turn = 0;
+    return steps(k, d.a, async () => {
+      const i = onward(), me = ++turn;
+      if (!k.lively()) return d.to(i, () => Promise.resolve(), () => Promise.resolve(), 0);
+      const out = async () => {
+        void move(shout, [{ transform: "none", opacity: 1 }, { transform: "scale(1.04)", opacity: 1, offset: 0.3 }, { transform: "scale(.2) translateY(40px)", opacity: 0 }], 330, { easing: "ease-in", stay: true });
+        wheels.forEach((el) => void move(el, [{ transform: "rotate(0deg)" }, { transform: "rotate(-25deg)", offset: 0.16 }, { transform: "rotate(620deg)" }], 760, { easing: "cubic-bezier(.5,0,.9,.6)" }));
+        await move(van, [{ transform: "none" }, { transform: "translateX(-7px) rotate(-.8deg)", offset: 0.18, easing: "cubic-bezier(.55,0,.9,.55)" }, { transform: "translateX(116%) rotate(.4deg)" }], 760, { stay: true });
+      };
+      const come = async () => {
+        if (me !== turn) return;
+        void move(far, [{ transform: "translateX(-50%)" }, { transform: "none" }], 900, { easing: "cubic-bezier(.1,.6,.3,1)" });
+        wheels.forEach((el) => void move(el, [{ transform: "rotate(-700deg)" }, { transform: "rotate(0deg)" }], 900, { easing: "cubic-bezier(.1,.6,.3,1)" }));
+        await move(van, [{ transform: "translateX(-116%)", easing: "cubic-bezier(.12,.62,.35,1)" }, { transform: "translateX(5px) rotate(1deg)", offset: 0.82, easing: "ease-in-out" }, { transform: "none" }], 960);
+        if (me !== turn) return;
+        void move(shout, [{ transform: "scale(.25) translateY(36px)", opacity: 0 }, { transform: "scale(1.08) rotate(-1.4deg)", opacity: 1, offset: 0.55 }, { transform: "scale(.98) rotate(.6deg)", offset: 0.78 }, { transform: "none", opacity: 1 }], 380);
+        void move(horns, [{ transform: "none" }, { transform: "translateY(-3px) scale(1.05)" }, { transform: "none" }], 170, { times: 3 });
+        waves.forEach((el) => void move(el, [{ transform: "translateX(-9px) scale(.5)", opacity: 0 }, { transform: "none", opacity: 1, offset: 0.4 }, { transform: "translateX(9px) scale(1.4)", opacity: 0 }], 420, { times: 2 }));
+        await d.rest(420);
+      };
+      if (d.a.n > 1) return d.to(i, out, come);
+      await out(); // one picture: the same banner, shouting something else
+      if (me !== turn) return;
+      await d.to(i, () => Promise.resolve(), () => Promise.resolve(), 0);
+      await come();
+    });
+  },
+
+  /** a train goes through, the flaps turn over and every plan moves up a line; the clock is Dhaka's */
+  station(k) {
+    const a = album(k), board = lf(k.el, "board"), rows = all(k.el, "train"), clock = lf(k.el, "clock"), loco = lf<SVGSVGElement>(k.el, "loco"), list = read<[string, string, string, string][]>(board?.dataset.trains, []);
+    let at = 0, tick = 0;
+    const time = () => { if (clock) clock.textContent = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Dhaka" }).format(new Date()); };
+    const write = (el: HTMLElement, j: number) => { const x = list[(at + j) % list.length]; if (!x) return; el.className = `stn-row ${x[3] || "none"}`; [x[0], x[1], x[2]].forEach((t, n) => { const c = el.children[n]; if (c) c.textContent = t; }); };
+    time();
+    return steps(k, a, async () => {
+      at = list.length ? (at + 1) % list.length : 0;
+      const live = k.lively(), track = loco?.parentElement, z = track ? track.getBoundingClientRect().width / track.offsetWidth || 1 : 1;
+      if (a.n > 1) void a.to(a.next(), () => move(a.frame, [{ opacity: 1 }, { transform: "translateY(8%)", opacity: 0 }], 300, { easing: "ease-in", stay: true }), () => move(a.frame, [{ transform: "translateY(-10%) rotate(-3deg)", opacity: 0 }, { transform: "rotate(1.5deg)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 420));
+      if (!live) { rows.forEach(write); return; }
+      if (loco && track) void move(loco, [{ transform: "none" }, { transform: `translateX(${(track.offsetWidth + loco.getBoundingClientRect().width / z + 12).toFixed(0)}px)` }], 1900, { easing: "cubic-bezier(.3,.1,.6,.9)" });
+      await Promise.all(rows.map(async (el, j) => {
+        await move(el, [{ transform: "perspective(420px) rotateX(0deg)" }, { transform: "perspective(420px) rotateX(-90deg)" }], 130, { delay: 260 + j * 110, easing: "ease-in", stay: true });
+        write(el, j);
+        await move(el, [{ transform: "perspective(420px) rotateX(90deg)" }, { transform: "perspective(420px) rotateX(-14deg)", offset: 0.6 }, { transform: "perspective(420px) rotateX(0deg)" }], 240);
+      }));
+    }, { play: (on) => { clearInterval(tick); if (on) { a.ahead(); time(); tick = window.setInterval(time, 15000); } }, off: () => clearInterval(tick) });
   },
 };
 

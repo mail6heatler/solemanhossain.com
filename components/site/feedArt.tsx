@@ -20,6 +20,11 @@ export const HeroHead = ({ m, u, shocked, className = "" }: { m: MascotSettings;
   <svg className={`mz-svg fd-face ${className}`} viewBox="62 22 116 134" aria-hidden focusable={false} dangerouslySetInnerHTML={{ __html: headOf(m, u, shocked) }} />
 );
 
+/** him down to the chest, for a panel of the comic strip (tplFeed.tsx) */
+export const HeroBust = ({ m, u, shocked }: { m: MascotSettings; u: string; shocked?: boolean }) => (
+  <svg className="mz-svg" viewBox="67 24 106 146" aria-hidden focusable={false}><path className="zo" fill="var(--mz-shirt)" d={SHIRT} />{NECK}<g dangerouslySetInnerHTML={{ __html: headOf(m, u, shocked) }} /></svg>
+);
+
 /** in a cape with a dhol: the hero of a film cut to a song */
 export const DholHero = ({ m, u }: { m: MascotSettings; u: string }) => (
   <span className="fd-dhol">

@@ -3,38 +3,47 @@ import type { Look } from "@/lib/contentStyle";
 import { capsOf } from "@/lib/lifeCard";
 import { SCRAP_MOTIFS, scrapMotifOf, type ScrapMotif } from "@/lib/scrapItem";
 import { dressNew, type DressLayout } from "@/lib/cardDress";
+import { FEED_MOTIFS, feedIcon, feedMotifOf } from "@/lib/feedMotif";
 import { IDEA_MOTIFS, ideaIcon, ideaMotifOf } from "@/lib/ideaMotif";
 import { MADE_MOTIFS, madeIcon, madeMotifOf } from "@/lib/madeMotif";
 import { ME_MOTIFS, meIcon, meMotifOf } from "@/lib/meMotif";
-import { TEMPLATES, isIdeaTemplate, isMadeTemplate, isMeTemplate, templateWord, type Row, type TemplateLook } from "@/lib/cardTemplates";
+import { DEFAULT_MASCOT, type MascotSettings } from "@/lib/mascot";
+import { TEMPLATES, isFeedTemplate, isIdeaTemplate, isMadeTemplate, isMeTemplate, templateWord, type Row, type TemplateLook } from "@/lib/cardTemplates";
 import type { MoreKey } from "@/lib/projectCard";
 import { MotifIcon, Scene } from "./scrapArt";
 import { Back, Buttons, Shot, hasMore, picsOf } from "./CardSides";
 import { Box, CardLink, partFn, type PartAttrs, type PartFn } from "./cardParts";
+import { toonVars } from "./AwardToon";
+import { HeroBust, HeroHead } from "./feedArt";
+import { FEED_STAGES } from "./tplFeed";
 import { IDEA_STAGES } from "./tplIdeas";
 import { LIFE_STAGES } from "./tplLife";
 import { MADE_STAGES } from "./tplMade";
 import { ME_STAGES } from "./tplMe";
 import { saidOn } from "./tplParts";
 
-const STAGES = { ...LIFE_STAGES, ...ME_STAGES, ...MADE_STAGES, ...IDEA_STAGES };
+const STAGES = { ...LIFE_STAGES, ...ME_STAGES, ...MADE_STAGES, ...IDEA_STAGES, ...FEED_STAGES };
 
-/** What a template's drawing gets to work with (tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx): the picture in its frame, the words of the list, and the small drawing on the thing. */
+/** What a template's drawing gets to work with (tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx, tplFeed.tsx): the picture in its frame, the words of the list, and the small drawing on the thing. */
 export type Stage = {
   shot: React.ReactNode; rows: Row[]; /** how many pictures */ n: number; lay: DressLayout; p: PartFn; tab: { tabIndex?: number };
   /** what's written on the thing: the Card details box, else the entry's date or place */ label: string; date: string;
   /** the words of the list's first thing, which the engine changes with every press; null when there's nothing to say */ words: (className: string, none?: string) => React.ReactNode;
   /** the drawing the owner picked, small, on the thing itself */ badge: React.ReactNode;
-  /** no picture and no drawing chosen for its place: a thing of Me's, Made's or Influences' then stands alone, bigger, with no empty frame beside it */ alone: boolean;
+  /** no picture and no drawing chosen for its place: a thing of Me's, Made's, Influences' or Feed's then stands alone, bigger, with no empty frame beside it */ alone: boolean;
+  title: string; /** a word of this design's own, from its Card details */ word: (k: MoreKey) => string;
+  /** Mini Shourobh, on Feed's: down to the chest, or his head; `key` makes his drawing's ids its own on the card */ me: { bust: (key: string, shocked?: boolean) => React.ReactNode; head: (key: string) => React.ReactNode };
+  /** what the ballot box asks, on a poll */ poll: { id: number; options: string[]; confetti: boolean; still: boolean } | null;
 };
 
 /** the story's first words, without their marks (#, **, links), for the layouts that show some of it on the front */
 const plain = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^[#>\-*+\s]+/gm, "").replace(/[*_`~]/g, "").replace(/\s+/g, " ").trim().slice(0, 420);
 
-/** Me's, Made's and Influences' small drawings are icons, each section with a list of its own: the one the owner picked, else what the card is about; "" for Life, whose drawings are its own */
+/** Me's, Made's, Influences' and Feed's small drawings are icons, each section with a list of its own: the one the owner picked, else what the card is about; "" for Life, whose drawings are its own */
 function iconFor(look: TemplateLook, art: string, it: Item) {
   const own = art.startsWith("m:") ? art.slice(2) : "";
   if (isMeTemplate(look)) return meIcon(ME_MOTIFS.find(([k]) => k === own)?.[0] ?? meMotifOf(it));
+  if (isFeedTemplate(look)) return feedIcon(FEED_MOTIFS.find(([k]) => k === own)?.[0] ?? feedMotifOf(it));
   if (isIdeaTemplate(look)) return ideaIcon(IDEA_MOTIFS.find(([k]) => k === own)?.[0] ?? ideaMotifOf(it));
   return isMadeTemplate(look) ? madeIcon(MADE_MOTIFS.find(([k]) => k === own)?.[0] ?? madeMotifOf(it)) : "";
 }
@@ -52,7 +61,8 @@ function Art({ art, motif, icon }: { art: string; motif: ScrapMotif; icon: strin
  * carrom board) comes from the section's own file of drawings; the picture, the words, the three buttons and the back are the same for all, and so are the
  * live editor's labels. It stands here finished with the first picture out; tplEngine.ts brings it to life. It shares the drawn cards' frame (`.pj`).
  */
-export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, bar, cls = "", style }: {
+export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, bar, cls = "", style, mascot = DEFAULT_MASCOT, confetti = false }: {
+  /** how Mini Shourobh looks, for Feed's */ mascot?: MascotSettings; /** confetti for a vote */ confetti?: boolean;
   /** in a row without cells, what the size and look controls give the card itself */ cls?: string; style?: React.CSSProperties;
   it: Item; l: Look; look: TemplateLook; href: string; zoom?: React.ReactNode; edit?: boolean; turned?: boolean;
   foot?: (a: { bar: PartAttrs; talk: PartAttrs }) => React.ReactNode; bar?: (p: PartFn) => React.ReactNode;
@@ -66,8 +76,8 @@ export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, b
   const art = d?.art ?? "", own = art.startsWith("m:") ? (art.slice(2) as ScrapMotif) : "";
   const motif = scrapMotifOf(it, SCRAP_MOTIFS.some(([k]) => k === own) ? own : it.scrap.motif), icon = iconFor(look, art, it);
   const alone = !!icon && !pics.length && !art;
-  // a project's way out is its link, and so is an influence's (the talk, the song), so theirs have the first one on the front; the others are on the back with the story
-  const link = isMadeTemplate(look) || isIdeaTemplate(look) ? it.links[0] : undefined, under = !!sub || caps.some(Boolean);
+  // a project's way out is its link, and so is an influence's (the talk, the song), so theirs have the first one on the front, and Feed's too; the others are on the back with the story
+  const feed = isFeedTemplate(look), link = isMadeTemplate(look) || isIdeaTemplate(look) || feed ? it.links[0] : undefined, under = !!sub || caps.some(Boolean);
   const word = Math.max(0, ...it.title.split(/\s+/).map((w) => w.length)), beside = `${under ? " has-p" : ""}${word > 11 ? " tx-w" : word > 8 ? " tx-n" : ""}`; // a long word in the title gets the whole width, never split
 
   /** letters of the longest thing on the list, so its lettering is one size whichever is showing; a long one goes on two lines */
@@ -91,12 +101,14 @@ export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, b
   const stage = STAGES[look]({
     alone,
     shot: <Shot pics={pics} title={it.title} none={<Art art={art} motif={motif} icon={icon} />} p={p} />, rows, n: pics.length, lay, p, tab: edit ? { tabIndex: -1 } : {}, date, words, badge,
+    title: it.title, word: v, me: { bust: (key, shocked) => <HeroBust m={mascot} u={`t${it.id}${key}`} shocked={shocked} />, head: (key) => <HeroHead m={mascot} u={`t${it.id}${key}`} /> },
+    poll: it.type === "poll" ? { id: it.id, options: it.poll_options, confetti, still: !!edit } : null,
     label: v("label") || T.label.own || (from === "place" ? place.split(",")[0].trim() : from === "sub" ? (it.category === it.title ? "" : it.category) : date),
   });
   const long = it.title.length > 30 ? " pj-t3" : it.title.length > 19 ? " pj-t2" : "";
 
   return (
-    <div className={`card pj lfc tpc tpc-${look} mat-${mat} ly-${lay}${pics.length ? "" : " no-pic"}${alone ? " tpc-alone" : ""}${turned && more ? " lf-over" : ""}${cls}`} style={{ ...style, ...vars } as React.CSSProperties}
+    <div className={`card pj lfc tpc${feed ? " tpf" : ""} tpc-${look} mat-${mat} ly-${lay}${pics.length ? "" : " no-pic"}${alone ? " tpc-alone" : ""}${turned && more ? " lf-over" : ""}${cls}`} style={{ ...style, ...(feed ? toonVars(mascot) : {}), ...vars } as React.CSSProperties}
       data-pace={d?.pace ? d.pace / 100 : undefined} data-still={d?.still ? "" : undefined} data-quiet={d?.quiet ? "" : undefined}>
       <Box bare={l.hide("bar")} foot={bar ? bar(p) : foot?.({ bar: p("reacts"), talk: p("comments") })} footClass={bar ? "stb-foot" : undefined} to={edit || bar ? undefined : href} label={it.title} fullAttrs={p("open")}
         full={bar ? undefined : edit ? <span className="full-view" role="button" {...p("open")}><span>Full view</span><i className="ti ti-arrow-right" aria-hidden /></span> : undefined}>

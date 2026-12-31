@@ -1,11 +1,11 @@
 /**
  * Each section's collection of card templates, for what the designs already there don't fit (2026-12-31, the owner: "each section will have their own template
- * collection for them and highly editing options"). Life was the first, Me the second, Made the third, Influences the fourth; the next sections get a list of their own here, a drawing per
- * template in a file like components/site/tplLife.tsx, tplMe.tsx, tplMade.tsx or tplIdeas.tsx, and its movement in tplEngine.ts. Everything else is shared: the card itself (TplCard.tsx), the dressing (lib/cardDress.ts), the
+ * collection for them and highly editing options"). Life was the first, Me the second, Made the third, Influences the fourth, Feed the fifth; the next sections get a list of their own here, a drawing per
+ * template in a file like components/site/tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx or tplFeed.tsx, and its movement in tplEngine.ts. Everything else is shared: the card itself (TplCard.tsx), the dressing (lib/cardDress.ts), the
  * list of things on a card (`items.card.rows`), the shelf of pictures behind Add card and Change design (components/admin/studio/Shelf.tsx).
  *
  * The designs from before are "Heritage" (a crown in the dashboard, never on the site): they stay exactly as they are, and take colours, lettering and
- * movement off. A template is only ever chosen by hand, stored where the section keeps its look (`items.scrap.look` for Life, `items.study.look` for Influences, `items.card.look` for Me and Made).
+ * movement off. A template is only ever chosen by hand, stored where the section keeps its look (`items.scrap.look` for Life, `items.study.look` for Influences, `items.comic.look` for Feed, `items.card.look` for Me and Made).
  */
 import { cleanDress, type Colours, type Dress, type DressFont, type DressLayout, type DressMat } from "./cardDress";
 import { cleanPartSizes } from "./partSize";
@@ -26,7 +26,8 @@ export type Template = {
   /** what its list holds, as the editor names it, and examples for the empty boxes (never shown on the site) */
   rows: { many: string; one: string; t: string; s: string; eg: readonly Row[] };
   press: string; label: { label: string; ph: string; max: number; hint?: string; /** what stands there when it's empty; without it, its date */ from?: "place" | "sub"; /** or a word of its own */ own?: string };
-  /** which older page its own page is drawn as (the full view and its editing stay the same) */ page: "diary" | "snaps" | "manual" | "sign" | "story" | "fact" | "plain" | "browser" | "code" | "sheet" | "notes" | "console" | "book" | "player" | "portrait" | "note";
+  /** which older page its own page is drawn as (the full view and its editing stay the same) */ page: "diary" | "snaps" | "manual" | "sign" | "story" | "fact" | "plain" | "browser" | "code" | "sheet" | "notes" | "console" | "book" | "player" | "portrait" | "note" | "say" | "hot" | "quick";
+  /** more words of this design's own, with what they are when their box is empty (`ph`) */ extra?: readonly ProjectField[];
 };
 
 export const LIFE_TEMPLATES = {
@@ -214,16 +215,68 @@ export const IDEA_TEMPLATES = {
 } as const satisfies Record<string, Template>;
 export type IdeaTemplate = keyof typeof IDEA_TEMPLATES;
 
+/** Feed's collection (2027-01-01): a comic strip, a ballot box, this or that, a pressure cooker, a loudspeaker van, a station board. In the comic's thick ink, and complete without a picture. The ballot box is the only one for polls. */
+export const FEED_TEMPLATES = {
+  panels: {
+    name: "Comic strip", good: "Jokes, overheard talk, a chat",
+    hint: "A strip of comic panels drawn from its list: who's talking, and what they said. The faces are drawn from the names (Boss, Abbu, ChatGPT, a cat), and Me is Mini Shourobh. A line without a name is the storyteller's. Each press tells it again, or turns to the next three lines. A picture gets a panel of its own.",
+    c: { bg: "#ffcf33", obj: "#fff9ea", trim: "#ff5a46", text: "#17110d", btn: "#e2341f" }, font: "comic", mat: "paper", lay: "photo",
+    rows: { many: "Lines", one: "line", t: "Who", s: "What they said", eg: [{ t: "Boss", s: "Can you stay ten minutes?" }, { t: "Me", s: "Sure. Which month?" }, { t: "Boss", s: "..." }, { t: "Me", s: "My chair knows me better than my bed!" }] },
+    press: "Tell it", label: { label: "On top of the strip", ph: "Its Subsection", max: 28, from: "sub" }, page: "say",
+  },
+  ballot: {
+    name: "Ballot box", good: "A vote with 2 to 8 choices",
+    hint: "A ballot paper with your poll's choices beside a see-through box. A press on a choice stamps it, and the vote drops into the box: one slip for every vote, plain until that visitor has voted, then in the colours of the choices. The small pictures on the paper belong to no party.",
+    c: { bg: "#1b4f8f", obj: "#fff8e6", trim: "#ffc928", text: "#fff9ea", btn: "#ffc928" }, font: "comic", mat: "paper", lay: "photo",
+    rows: { many: "Choices", one: "choice", t: "Choice", s: "", eg: [{ t: "Cha", s: "" }, { t: "Coffee", s: "" }, { t: "Lemon water", s: "" }, { t: "Sleep", s: "" }] },
+    press: "Shake the box", label: { label: "On top of the paper", ph: "Its Subsection", max: 28, from: "sub" }, page: "quick",
+  },
+  either: {
+    name: "This or that", good: "Quick choices: cha or coffee?",
+    hint: "A stack of cards with two choices on each. People swipe or tap a side and see what you would pick, with a score at the end. It's worked out on their own device: nothing is sent or kept. Type a choice as Cha or coffee; a single thing (Pineapple on pizza) gets Nope and Yes.",
+    c: { bg: "#5b2bc4", obj: "#fff4dc", trim: "#ff7a2f", text: "#fff7e8", btn: "#ffd23f" }, font: "comic", mat: "paper", lay: "photo",
+    rows: { many: "Choices", one: "choice", t: "This or that", s: "Your pick, and why if you like", eg: [{ t: "Cha or coffee", s: "Cha, always" }, { t: "Bus or rickshaw", s: "Rickshaw" }, { t: "Call or text", s: "Text. Please" }, { t: "Pineapple on pizza", s: "No" }, { t: "Hills or sea", s: "Hills" }] },
+    press: "Toss a coin", label: { label: "On top of the cards", ph: "Its Subsection", max: 24, from: "sub" }, page: "quick",
+    extra: [{ k: "says", label: "What it says at the end", ph: "Are you me?\nWe'd get along\nWe can still have cha\nLet's argue about it", max: 200, area: true, hint: "One per line, from all the same picks as you to none." }],
+  },
+  cooker: {
+    name: "Pressure cooker", good: "Rants, things that get on your nerves",
+    hint: "A pressure cooker on the stove with a rant for each line of its list. Each press lets it whistle and blows the next one out in steam, and its gauge climbs. It makes no sound.",
+    c: { bg: "#f0532d", obj: "#c9d2d9", trim: "#ffd23f", text: "#fff8ec", btn: "#17110d" }, font: "comic", mat: "metal", lay: "photo",
+    rows: { many: "Rants", one: "rant", t: "What's boiling over", s: "And why", eg: [{ t: "Quick question", s: "It was never quick" }, { t: "Reply all", s: "Four hundred people now know" }, { t: "A meeting about meetings", s: "There was a second one" }, { t: "Seen. No reply.", s: "Since Tuesday" }] },
+    press: "Let it whistle", label: { label: "On the cooker", ph: "Its Subsection", max: 20, from: "sub" }, page: "hot",
+  },
+  mike: {
+    name: "Loudspeaker van", good: "Announcements, news, a meme",
+    hint: "A van with two horns on its roof, shouting one line of its list at a time, with Mini Shourobh at the wheel. A photo or a meme is the banner on its side. Each press drives it off, and it comes round with the next one. It makes no sound.",
+    c: { bg: "#2aa7dc", obj: "#ffd23f", trim: "#e2341f", text: "#0d1a24", btn: "#17110d" }, font: "comic", mat: "plastic", lay: "photo",
+    rows: { many: "Announcements", one: "announcement", t: "Announcement", s: "The small print", eg: [{ t: "Attention please!", s: "The wifi is back" }, { t: "Lost: one charger", s: "Reward: friendship" }, { t: "Biryani on Friday", s: "Bring your own plate" }] },
+    press: "Drive on", label: { label: "Painted on the van", ph: "Its Subsection", max: 22, from: "sub" }, page: "hot",
+  },
+  station: {
+    name: "Station board", good: "Plans, and how late they are",
+    hint: "The board of a railway station: a train for each plan, and how it's going. Start a plan with a time (17:30 Cha) and it gets its own column. The lamp takes its colour from your words: on time, now and done are green, delayed and maybe amber, cancelled and never red. Each press, a train leaves and the board flips on.",
+    c: { bg: "#ffb52e", obj: "#20262e", trim: "#ffd23f", text: "#1b1206", btn: "#17110d" }, font: "comic", mat: "metal", lay: "photo",
+    rows: { many: "Trains", one: "train", t: "Plan (a time first, if it has one)", s: "How it's going", eg: [{ t: "6:00 Gym", s: "Delayed" }, { t: "9:00 Office", s: "On time" }, { t: "17:30 Cha", s: "Now boarding" }, { t: "Big idea", s: "Platform 9" }, { t: "23:00 Sleep", s: "Cancelled" }] },
+    press: "Next train", label: { label: "Name of the station", ph: "Its Subsection", max: 24, from: "sub" }, page: "say",
+  },
+} as const satisfies Record<string, Template>;
+export type FeedTemplate = keyof typeof FEED_TEMPLATES;
+
 /** Every section's templates together: a key is used once, whichever section it's in. */
-export const TEMPLATES: Record<string, Template> = { ...LIFE_TEMPLATES, ...ME_TEMPLATES, ...MADE_TEMPLATES, ...IDEA_TEMPLATES };
-export type TemplateLook = LifeTemplate | MeTemplate | MadeTemplate | IdeaTemplate;
+export const TEMPLATES: Record<string, Template> = { ...LIFE_TEMPLATES, ...ME_TEMPLATES, ...MADE_TEMPLATES, ...IDEA_TEMPLATES, ...FEED_TEMPLATES };
+export type TemplateLook = LifeTemplate | MeTemplate | MadeTemplate | IdeaTemplate | FeedTemplate;
 export const isMeTemplate = (look: string): look is MeTemplate => Object.hasOwn(ME_TEMPLATES, look);
 export const isMadeTemplate = (look: string): look is MadeTemplate => Object.hasOwn(MADE_TEMPLATES, look);
 export const isIdeaTemplate = (look: string): look is IdeaTemplate => Object.hasOwn(IDEA_TEMPLATES, look);
+export const isFeedTemplate = (look: string): look is FeedTemplate => Object.hasOwn(FEED_TEMPLATES, look);
+/** the templates people vote on */
+export const isPollTemplate = (look: string) => look === "ballot";
 export const LIFE_TEMPLATE_LOOKS = (Object.keys(LIFE_TEMPLATES) as LifeTemplate[]).map((k) => [k, LIFE_TEMPLATES[k].name] as const);
 export const ME_TEMPLATE_LOOKS = (Object.keys(ME_TEMPLATES) as MeTemplate[]).map((k) => [k, ME_TEMPLATES[k].name] as const);
 export const MADE_TEMPLATE_LOOKS = (Object.keys(MADE_TEMPLATES) as MadeTemplate[]).map((k) => [k, MADE_TEMPLATES[k].name] as const);
 export const IDEA_TEMPLATE_LOOKS = (Object.keys(IDEA_TEMPLATES) as IdeaTemplate[]).map((k) => [k, IDEA_TEMPLATES[k].name] as const);
+export const FEED_TEMPLATE_LOOKS = (Object.keys(FEED_TEMPLATES) as FeedTemplate[]).filter((k) => !isPollTemplate(k)).map((k) => [k, FEED_TEMPLATES[k].name] as const);
 export const isTemplate = (look: string): look is TemplateLook => Object.hasOwn(TEMPLATES, look);
 export const TEMPLATE_HINTS: Record<TemplateLook, string> = Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, `${t.hint} The story is on its back.`])) as Record<TemplateLook, string>;
 
@@ -233,17 +286,18 @@ export const templateFields = (look: TemplateLook): ProjectField[] => {
   return [
     { k: "press", label: "Word on the button", ph: t.press, max: 16 },
     { k: "label", ...t.label },
+    ...(t.extra ?? []),
     { k: "caps", label: "A line for each picture", ph: "Eid morning, all of us\nThe tunnel by the river", max: 1600, area: true, hint: "One per line, in the pictures' order. It takes the subtitle's place while that picture shows. Leave a line empty to skip a picture." },
     { k: "q2", label: "Button that turns the card over", ph: "Story", max: 10 },
   ];
 };
-export const templateWord = (look: TemplateLook, more: ProjectMore | undefined, k: MoreKey) => more?.[k]?.trim() || (k === "press" ? TEMPLATES[look].press : k === "q2" ? "Story" : "");
+export const templateWord = (look: TemplateLook, more: ProjectMore | undefined, k: MoreKey) => more?.[k]?.trim() || (k === "press" ? TEMPLATES[look].press : k === "q2" ? "Story" : TEMPLATES[look].extra?.find((f) => f.k === k)?.ph ?? "");
 /** What an entry's own page says of its list. */
 export const templateFacts = (look: string, rows: Row[] | undefined): [string, string][] => (isTemplate(look) && rows?.length ? [[TEMPLATES[look].rows.many, rows.map((r) => [r.t, r.s].filter(Boolean).join(": ")).join(" · ")]] : []);
 
 /**
  * The shelf: which section layouts have a collection, and for the older designs what each is good for. `about` are what a design suits, by the section's own
- * list (lib/scrapItem.ts for Life, lib/meMotif.ts for Me, lib/madeMotif.ts for Made, lib/ideaMotif.ts for Influences), and `pics` how many pictures it's at its best with, which put the likely
+ * list (lib/scrapItem.ts for Life, lib/meMotif.ts for Me, lib/madeMotif.ts for Made, lib/ideaMotif.ts for Influences, lib/feedMotif.ts for Feed), and `pics` how many pictures it's at its best with, which put the likely
  * ones first. `lend`: at home without a picture, but the shelf shows it with one.
  */
 export const SHELVES: Record<string, Record<string, { good: string; about: readonly string[]; pics: readonly [number, number]; days?: 1; lend?: true }>> = {
@@ -329,6 +383,42 @@ export const SHELVES: Record<string, Record<string, { good: string; about: reado
     portrait: { good: "One person, in a frame on the wall", about: ["person", "teacher"], pics: [1, 1] },
     phone: { good: "Something from the internet", about: ["web", "news"], pics: [0, 1] },
     note: { good: "Any thought, in plain words", about: ["any", "idea", "word"], pics: [0, 1] },
+  },
+  comic: {
+    panels: { good: FEED_TEMPLATES.panels.good, about: ["joke", "talk", "work", "class"], pics: [0, 4] },
+    either: { good: FEED_TEMPLATES.either.good, about: ["ask", "food"], pics: [0, 12] },
+    cooker: { good: FEED_TEMPLATES.cooker.good, about: ["rant", "work", "net"], pics: [0, 6] },
+    mike: { good: FEED_TEMPLATES.mike.good, about: ["news", "joke"], pics: [0, 12], lend: true },
+    station: { good: FEED_TEMPLATES.station.good, about: ["plan", "late", "night"], pics: [0, 6] },
+    ballot: { good: FEED_TEMPLATES.ballot.good, about: ["ask", "food", "film"], pics: [0, 1] },
+    rooftop: { good: "A win or a loss you still feel", about: ["ball"], pics: [0, 1] },
+    spindoor: { good: "Things you once believed, and now", about: ["mind"], pics: [0, 0] },
+    lastapp: { good: "Which one would you keep?", about: ["net", "ask"], pics: [0, 0] },
+    nightroad: { good: "A poem, line by line", about: ["word", "night"], pics: [0, 0] },
+    cassette: { good: "A song on repeat", about: ["song"], pics: [0, 1] },
+    foggy: { good: "A mood, a rainy day", about: ["city", "mind"], pics: [0, 1] },
+    rollcall: { good: "A habit, day by day", about: ["class", "plan"], pics: [0, 1] },
+    paperbin: { good: "Thoughts to throw away", about: ["mind", "word"], pics: [0, 1] },
+    pinball: { good: "Many ideas at once: people can play it", about: ["mind", "game"], pics: [0, 0] },
+    cutter: { good: "Two films, two cuts, two styles", about: ["film"], pics: [0, 1] },
+    wrestle: { good: "Two that fight it out", about: ["ask", "film"], pics: [0, 1] },
+    stand: { good: "Two teams, two players", about: ["ball"], pics: [0, 1] },
+    buzzer: { good: "Something on your phone, yes or no", about: ["net"], pics: [0, 1] },
+    blackout: { good: "Would you rather: this or that", about: ["ask", "night"], pics: [0, 1] },
+    say: { good: "Any thought, in a speech bubble", about: ["any", "talk"], pics: [0, 1] },
+    hot: { good: "A hot take, shouted", about: ["rant"], pics: [0, 1] },
+    poem: { good: "A poem under a night sky", about: ["word"], pics: [0, 1] },
+    stuck: { good: "A saying, on the fridge", about: ["word", "food"], pics: [0, 1] },
+    loop: { good: "A song and its cover", about: ["song"], pics: [0, 1] },
+    vibe: { good: "The mood right now", about: ["mind"], pics: [0, 1] },
+    dump: { good: "Many small thoughts", about: ["mind"], pics: [0, 1] },
+    chaos: { good: "A few loud words", about: ["mind"], pics: [0, 1] },
+    quick: { good: "A question with an answer to reveal", about: ["ask"], pics: [0, 1] },
+    scale: { good: "Overrated or underrated", about: ["ask", "film"], pics: [0, 0] },
+    vs: { good: "One against the other", about: ["ask", "ball"], pics: [0, 0] },
+    slash: { good: "Three choices", about: ["ask"], pics: [0, 0] },
+    quad: { good: "Four choices", about: ["ask"], pics: [0, 0] },
+    buttons: { good: "Any number of choices, or a poll with a picture", about: ["ask"], pics: [0, 1] },
   },
 };
 export const hasShelf = (layout: string) => Object.hasOwn(SHELVES, layout);
