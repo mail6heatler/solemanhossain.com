@@ -822,6 +822,33 @@ When there''s a new version, APEX offers it the next time you open it.',
    UPDATE items i SET media = replace(i.media, 'https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/screenshot-2026-12-17-232939-WcjZujPFsWGWsY4epwetSQui9BJRNK.jpg', '/influences/battle-for-your-time.jpg'),
      image_url = replace(i.image_url, 'https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/screenshot-2026-12-17-232939-WcjZujPFsWGWsY4epwetSQui9BJRNK.jpg', '/influences/battle-for-your-time.jpg')
    FROM sections s WHERE s.id = i.section_id AND s.slug = 'influences' AND EXISTS (SELECT 1 FROM first)`,
+  // 2027-01-01, the owner: "go, build all 14 cards" (lib/feedCard.ts): every thought in the feed as a thing that answers, with Mini Shourobh as its hero. Only the
+  // look changes, and "loses" to "losses": stories, pictures, options, votes and order stay. The cards as they were are kept first; sizes dragged for the old panels
+  // go, because they'd misplace the new pieces
+  `INSERT INTO secrets (key, value)
+   SELECT 'g5_cards_before', json_agg(row_to_json(i))::text FROM items i JOIN sections s ON s.id = i.section_id WHERE s.slug = 'feed' HAVING COUNT(*) > 0
+   ON CONFLICT (key) DO NOTHING`,
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g5-cards') ON CONFLICT DO NOTHING RETURNING key),
+   v (was, title, look, card) AS (VALUES
+     ('Marvel X Hindi Songs Edit', '', 'cutter', '{}'),
+     ('AI will Rule?', '', 'wrestle', '{}'),
+     ('All my victory belongs to God, all my loses are mine alone.', 'All my victory belongs to God, all my losses are mine alone.', 'rooftop', '{}'),
+     ('Messi or Ronaldo?', '', 'stand', '{}'),
+     ('Prompting is the new Googling', '', 'spindoor', '{"more": {"says": "laptop price bd > I have 60,000 taka and I edit videos. Which laptop, and why that one?\\nhow to sleep fast > I drink cha at 11 and wake at 7. Fix my evening, hour by hour.\\nbiriyani recipe > Biriyani for 8, one small pot, no beef. What do I start first?\\nexcel remove duplicates > Two sheets, names spelled differently. How do I match them without losing anyone?"}}'),
+     ('Always being reachable', '', 'buzzer', '{}'),
+     ('A week with no internet, or a day with no power?', '', 'blackout', '{}'),
+     ('One app survives, the rest get deleted. Which one?', '', 'lastapp', '{"more": {"good": "Camera"}}'),
+     ('একলা চলো রে', '', 'nightroad', '{}'),
+     ('Channa Mereya, again', '', 'cassette', '{}'),
+     ('Dhaka in December', '', 'foggy', '{}'),
+     ('Discipline beats motivation', '', 'rollcall', '{}'),
+     ('This week, in pieces', '', 'paperbin', '{}'),
+     ('deadline chai 2am deploy undo repeat', '', 'pinball', '{}'))
+   UPDATE items i SET title = CASE WHEN v.title = '' THEN i.title ELSE v.title END,
+     comic = ((CASE WHEN i.comic LIKE '{%' THEN i.comic::jsonb ELSE '{}'::jsonb END) || jsonb_build_object('look', v.look))::text,
+     card = ((CASE WHEN i.card LIKE '{%' THEN i.card::jsonb - 'parts' ELSE '{}'::jsonb END) || v.card::jsonb)::text
+   FROM sections s, v
+   WHERE s.id = i.section_id AND s.slug = 'feed' AND s.layout = 'comic' AND regexp_replace(trim(i.title), '\\s+', ' ', 'g') = v.was AND EXISTS (SELECT 1 FROM first)`,
 ];
 
 type SeedItem = {

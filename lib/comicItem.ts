@@ -1,7 +1,10 @@
 /**
  * What the owner enters in the dashboard for one entry of a Comic strip section (items.comic). Its Subsection picks the panel unless they choose
  * one. A poll's panel also goes by how many options it has, and the Sound effect is a word that bursts on the panel, or pops when someone votes.
+ * Beside the older panels stand the cards of lib/feedCard.ts, drawn by FeedCard.tsx, which are only ever chosen by hand.
  */
+import { FEED_POLLS, FEED_POSTS, FEED_SFX, FEED_WORD_MAX, isFeedPoll, type FeedLook } from "./feedCard";
+
 export const COMIC_LOOKS = [
   ["say", "Speech bubble"],
   ["hot", "Hot take: a jagged shout, flames and a burst"],
@@ -12,6 +15,7 @@ export const COMIC_LOOKS = [
   ["dump", "Brain dump: thoughts tumbling into a bin"],
   ["chaos", "Creative chaos: words on scraps, paint flying"],
   ["quick", "Quick fire: a quiz show, with a buzzer that reveals the answer"],
+  ...FEED_POSTS,
 ] as const;
 export type ComicLook = (typeof COMIC_LOOKS)[number][0];
 
@@ -23,6 +27,7 @@ export const COMIC_POLL_LOOKS = [
   ["slash", "Three slashes", 3, 3],
   ["quad", "Four small panels", 4, 4],
   ["buttons", "Big comic buttons", 2, 8],
+  ...FEED_POLLS,
 ] as const;
 export type ComicPollLook = (typeof COMIC_POLL_LOOKS)[number][0];
 export type ComicAnyLook = ComicLook | ComicPollLook;
@@ -73,16 +78,19 @@ const fits = (look: ComicPollLook, options: string[]) => {
   if (!row || options.length < row[2] || options.length > row[3]) return false;
   if (look === "scale") return options.every((o) => o.length <= SCALE_WORD_MAX);
   if (look === "quick") return options.every((o) => o.length <= QUICK_WORD_MAX);
+  if (isFeedPoll(look)) return options.every((o) => Array.from(o).length <= FEED_WORD_MAX);
   return true;
 };
 
 /** The panels a poll with these options can use. */
 export const comicPollChoices = (options: string[]) => COMIC_POLL_LOOKS.filter(([k]) => fits(k, options));
 
-/** A poll's panel. A picture needs the art to itself, so it gets big buttons. Otherwise its subsection's words, then how many options it has. */
+/** A poll's panel. A picture needs the art to itself, so it gets big buttons, except on the drawn cards, which each have a place for one. Otherwise its subsection's words, then how many options it has. */
 export function comicPollOf(subsection: string, options: string[], chosen: ComicAnyLook | "" = "", hasPic = false): ComicPollLook {
+  const mine = chosen && COMIC_POLL_LOOKS.some(([k]) => k === chosen) && fits(chosen as ComicPollLook, options) ? (chosen as ComicPollLook) : "";
+  if (mine && isFeedPoll(mine)) return mine;
   if (hasPic) return "buttons";
-  if (chosen && COMIC_POLL_LOOKS.some(([k]) => k === chosen) && fits(chosen as ComicPollLook, options)) return chosen as ComicPollLook;
+  if (mine) return mine;
   const s = subsection.toLowerCase();
   if (/\b(overrated|underrated|rated)\b/.test(s) && fits("scale", options)) return "scale";
   if (/\b(quick|fire|quiz|rapid|questions?)\b/.test(s) && fits("quick", options)) return "quick";
@@ -95,13 +103,13 @@ export function comicPollOf(subsection: string, options: string[], chosen: Comic
 /** The word in the burst: what the owner typed, or a panel's own. Nothing else gets a burst by itself. */
 export function sfxOf(look: ComicAnyLook, typed: string) {
   if (typed) return typed;
-  return look === "hot" ? "Hot take!" : look === "loop" ? "On loop!" : look === "chaos" ? "Splat!" : "";
+  return look === "hot" ? "Hot take!" : look === "loop" ? "On loop!" : look === "chaos" ? "Splat!" : FEED_SFX[look as FeedLook] ?? "";
 }
 
 /** The word that pops when someone votes. */
 export function voteWordOf(look: ComicAnyLook, typed: string) {
   if (typed) return typed;
-  return look === "scale" ? "Clunk!" : look === "vs" ? "Pow!" : look === "quick" ? "Ding!" : look === "slash" ? "Slash!" : "Bam!";
+  return look === "scale" ? "Clunk!" : look === "vs" ? "Pow!" : look === "quick" ? "Ding!" : look === "slash" ? "Slash!" : FEED_SFX[look as FeedLook] ?? "Bam!";
 }
 
 /** Options the dashboard can fill in for a poll, from its subsection's words. */

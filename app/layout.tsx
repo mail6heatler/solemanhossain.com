@@ -20,6 +20,7 @@ import "./scrollhint.css";
 import "./projects.css";
 import "./me.css";
 import "./ideas.css";
+import "./feed.css";
 import "./life.css";
 import "./templates.css";
 import "./tplMe.css";

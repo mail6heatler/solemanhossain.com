@@ -1,4 +1,5 @@
 import { EMPTY_COMIC, comicLookOf, comicPollOf, sfxOf, voteWordOf, type ComicInfo } from "@/lib/comicItem";
+import { FEED_PAGE, isFeedLook } from "@/lib/feedCard";
 import { MOODS, type Media } from "@/lib/settings";
 import { BrainShape, Burst, Flames, Floaty, Head, Scribble, Spikes, Splat, Waves } from "./comicArt";
 import { isSplittable } from "./Split";
@@ -25,7 +26,8 @@ export type ComicView = ReturnType<typeof comicView>;
 export function comicView(it: ComicEntry, c: { code: string; fallback: string; index: number; hideSubtitle?: boolean; hasPic?: boolean }) {
   const s = it.comic ?? EMPTY_COMIC;
   const isPoll = it.type === "poll";
-  const look = isPoll ? comicPollOf(it.category, it.poll_options, s.look, c.hasPic) : comicLookOf(it.category, s.look);
+  const chosen = isPoll ? comicPollOf(it.category, it.poll_options, s.look, c.hasPic) : comicLookOf(it.category, s.look);
+  const look = isFeedLook(chosen) ? FEED_PAGE[chosen] : chosen; // a drawn card is FeedCard's; wherever this frame stands in for one, it's the older panel
   const order = Math.max(c.index, 0);
   const long = it.title.length > TITLE_MAX;
   const short = long ? `${it.title.slice(0, TITLE_MAX).replace(/\s+\S*$/, "")}…` : it.title;
