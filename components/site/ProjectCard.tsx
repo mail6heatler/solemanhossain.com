@@ -1,5 +1,6 @@
 import type { Item } from "@/lib/data";
 import type { Look } from "@/lib/contentStyle";
+import { dressOld } from "@/lib/cardDress";
 import { linesOf, moreOf, scoresOf, wordsOf, type MoreKey, type ProjectLook } from "@/lib/projectCard";
 import { Box, CardLink, Meta, partFn, type PartAttrs, type PartFn } from "./cardParts";
 
@@ -14,7 +15,7 @@ export default function ProjectCard({ it, l, look, href, edit, foot, bar }: {
   foot?: (a: { bar: PartAttrs; talk: PartAttrs }) => React.ReactNode; bar?: (p: PartFn) => React.ReactNode;
 }) {
   const p: PartFn = partFn(edit, it.card.parts);
-  const v = (k: MoreKey) => moreOf(it.card.more, k);
+  const v = (k: MoreKey) => moreOf(it.card.more, k), dr = dressOld(it.card.dress?.[look]); // the colours, lettering and movement the owner changed on it
   const pics = l.hide("pic") ? [] : it.media.map((m) => (m.type === "image" ? m.url : m.thumb ?? "")).filter(Boolean);
   const tab = edit ? { tabIndex: -1 } : {};
   const long = it.title.length > 44 ? " pj-t3" : it.title.length > 27 ? " pj-t2" : "";
@@ -180,7 +181,7 @@ export default function ProjectCard({ it, l, look, href, edit, foot, bar }: {
   }
 
   return (
-    <div className={`card win wapp-${look} pj pj-${look}${look === "cabin" ? " pj-space" : ""}${pics.length ? "" : " no-pic"}${l.className}`} data-t={look === "mirror" ? 0 : undefined} style={l.style}>
+    <div className={`card win wapp-${look} pj pj-${look}${look === "cabin" ? " pj-space" : ""}${pics.length ? "" : " no-pic"}${dr.cls}${l.className}`} data-t={look === "mirror" ? 0 : undefined} data-still={dr.still ? "" : undefined} style={dr.vars ? ({ ...l.style, ...dr.vars } as React.CSSProperties) : l.style}>
       <Box bare={l.hide("bar")} foot={bar ? bar(p) : foot?.({ bar: p("reacts"), talk: p("comments") })} footClass={bar ? "stb-foot" : undefined} to={edit || bar ? undefined : href} label={it.title} fullAttrs={p("open")}
         full={bar ? undefined : edit ? <span className="full-view" role="button" {...p("open")}><span>Full view</span><i className="ti ti-arrow-right" aria-hidden /></span> : undefined}>
         {!edit && <CardLink to={href} label={it.title} />}

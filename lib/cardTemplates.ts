@@ -1,11 +1,11 @@
 /**
  * Each section's collection of card templates, for what the designs already there don't fit (2026-12-31, the owner: "each section will have their own template
- * collection for them and highly editing options"). Life was the first, Me the second; the next sections get a list of their own here, a drawing per template in a file
- * like components/site/tplLife.tsx or tplMe.tsx, and its movement in tplEngine.ts. Everything else is shared: the card itself (TplCard.tsx), the dressing (lib/cardDress.ts), the
+ * collection for them and highly editing options"). Life was the first, Me the second, Made the third; the next sections get a list of their own here, a drawing per
+ * template in a file like components/site/tplLife.tsx, tplMe.tsx or tplMade.tsx, and its movement in tplEngine.ts. Everything else is shared: the card itself (TplCard.tsx), the dressing (lib/cardDress.ts), the
  * list of things on a card (`items.card.rows`), the shelf of pictures behind Add card and Change design (components/admin/studio/Shelf.tsx).
  *
  * The designs from before are "Heritage" (a crown in the dashboard, never on the site): they stay exactly as they are, and take colours, lettering and
- * movement off. A template is only ever chosen by hand, stored where the section keeps its look (`items.scrap.look` for Life, `items.card.look` for Me).
+ * movement off. A template is only ever chosen by hand, stored where the section keeps its look (`items.scrap.look` for Life, `items.card.look` for Me and Made).
  */
 import { cleanDress, type Colours, type Dress, type DressFont, type DressLayout, type DressMat } from "./cardDress";
 import { cleanPartSizes } from "./partSize";
@@ -26,7 +26,7 @@ export type Template = {
   /** what its list holds, as the editor names it, and examples for the empty boxes (never shown on the site) */
   rows: { many: string; one: string; t: string; s: string; eg: readonly Row[] };
   press: string; label: { label: string; ph: string; max: number; hint?: string; /** what stands there when it's empty; without it, its date */ from?: "place" | "sub" };
-  /** which older page its own page is drawn as (the full view and its editing stay the same) */ page: "diary" | "snaps" | "manual" | "sign" | "story" | "fact" | "plain";
+  /** which older page its own page is drawn as (the full view and its editing stay the same) */ page: "diary" | "snaps" | "manual" | "sign" | "story" | "fact" | "plain" | "browser" | "code" | "sheet" | "notes" | "console";
 };
 
 export const LIFE_TEMPLATES = {
@@ -121,12 +121,60 @@ export const ME_TEMPLATES = {
 } as const satisfies Record<string, Template>;
 export type MeTemplate = keyof typeof ME_TEMPLATES;
 
+export const MADE_TEMPLATES = {
+  blueprint: {
+    name: "Blueprint", good: "A plan, an idea, how something works",
+    hint: "A blueprint taped to a desk, with a numbered part for each thing on its list. Each press sends the pencil to the next number and draws its picture. Without pictures it's the thing taken apart, piece by piece.",
+    c: { bg: "#e8dcc0", obj: "#1f4f8b", trim: "#ffcf3f", text: "#17263a", btn: "#1f4f8b" }, font: "hand", mat: "paper", lay: "photo",
+    rows: { many: "Parts", one: "part", t: "Part", s: "What it does", eg: [{ t: "Login page", s: "One button, no password" }, { t: "Database", s: "Remembers everything" }, { t: "Alarm", s: "Rings before it's too late" }, { t: "Battery", s: "Two days, on paper" }] },
+    press: "Draw the next", label: { label: "In the corner of the drawing", ph: "Its Subsection", max: 26, from: "sub" }, page: "notes",
+  },
+  belt: {
+    name: "Assembly line", good: "Automation, a process, step after step",
+    hint: "A machine over a conveyor belt with a box for each step. Each press moves the belt on, the press comes down and stamps the box, and the next picture runs through the machine.",
+    c: { bg: "#262b31", obj: "#f0b01e", trim: "#e2452f", text: "#f5f1e4", btn: "#f0b01e" }, font: "poster", mat: "metal", lay: "photo",
+    rows: { many: "Steps", one: "step", t: "Step", s: "What happens in it", eg: [{ t: "Collect", s: "Forty Excel files, every morning" }, { t: "Clean", s: "Dates that aren't dates" }, { t: "Check", s: "Twice, because of last time" }, { t: "Send", s: "Before the first cha" }] },
+    press: "Next step", label: { label: "Name on the machine", ph: "Its Subsection", max: 22, from: "sub" }, page: "code",
+  },
+  dials: {
+    name: "Speedometer", good: "Results and numbers: accuracy, speed, users",
+    hint: "A motorbike's speedometer, with the picture in the phone holder. Each press revs it: the needle drops, jumps and settles on the next number.",
+    c: { bg: "#b4231a", obj: "#15171b", trim: "#ffd23f", text: "#fff3e4", btn: "#ffd23f" }, font: "digital", mat: "plastic", lay: "photo",
+    rows: { many: "Readings", one: "reading", t: "What was measured", s: "The number first, then a few words", eg: [{ t: "Accuracy", s: "92% on pictures it never saw" }, { t: "Speed", s: "38 seconds, was an hour" }, { t: "Bugs left", s: "7 that I know of" }] },
+    press: "Rev it", label: { label: "Name on the bike", ph: "Its Subsection", max: 22, from: "sub" }, page: "sheet",
+  },
+  shutter: {
+    name: "Shop shutter", good: "A website, a shop, work for someone",
+    hint: "A shop with a rolling shutter and a painted signboard. Each press drops the shutter with a bang and rolls it up again on the next picture.",
+    c: { bg: "#1f6f5c", obj: "#c3c9ce", trim: "#f6c52b", text: "#f2fbf3", btn: "#f6c52b" }, font: "sign", mat: "metal", lay: "photo",
+    rows: { many: "What's inside", one: "thing inside", t: "What it has", s: "A few words about it", eg: [{ t: "Home page", s: "Loads before you blink" }, { t: "Orders", s: "One tap, no phone calls" }, { t: "Night mode", s: "For load-shedding" }] },
+    press: "Roll it up", label: { label: "On the signboard", ph: "Its Subsection", max: 24, from: "sub" }, page: "browser",
+  },
+  crane: {
+    name: "Building site", good: "Something still being built: versions, milestones",
+    hint: "A crane over a building with a floor for each version or step. Each press drops the next floor in place, and the crane lowers its picture.",
+    c: { bg: "#9fd0ea", obj: "#ef8a1d", trim: "#b5432b", text: "#10273a", btn: "#10273a" }, font: "slab", mat: "metal", lay: "photo",
+    rows: { many: "Floors", one: "floor", t: "Floor (a version, a step)", s: "What was built", eg: [{ t: "Version 1", s: "It opened. Mostly." }, { t: "Version 2", s: "Now it saves too" }, { t: "Version 3", s: "People asked for this one" }, { t: "Next", s: "Still wet concrete" }] },
+    press: "Next floor", label: { label: "Banner on the crane", ph: "Its Subsection", max: 24, from: "sub" }, page: "browser",
+  },
+  circuit: {
+    name: "Circuit board", good: "Robots, gadgets, the tools and code behind it",
+    hint: "A circuit board with a chip for each part or tool. Each press sends a pulse along the copper to the next chip, whose light comes on, and the screen shows its picture.",
+    c: { bg: "#151a26", obj: "#0c6b5c", trim: "#e9b949", text: "#eef4f1", btn: "#e9b949" }, font: "type", mat: "plastic", lay: "photo",
+    rows: { many: "Chips", one: "chip", t: "Part or tool", s: "What it does here", eg: [{ t: "ESP32", s: "The brain, 600 taka" }, { t: "Motor", s: "Only turns left" }, { t: "Python", s: "Tells it where to go" }, { t: "Hot glue", s: "Holds all of it" }] },
+    press: "Send a pulse", label: { label: "Printed on the board", ph: "Its Subsection", max: 24, from: "sub" }, page: "code",
+  },
+} as const satisfies Record<string, Template>;
+export type MadeTemplate = keyof typeof MADE_TEMPLATES;
+
 /** Every section's templates together: a key is used once, whichever section it's in. */
-export const TEMPLATES: Record<string, Template> = { ...LIFE_TEMPLATES, ...ME_TEMPLATES };
-export type TemplateLook = LifeTemplate | MeTemplate;
+export const TEMPLATES: Record<string, Template> = { ...LIFE_TEMPLATES, ...ME_TEMPLATES, ...MADE_TEMPLATES };
+export type TemplateLook = LifeTemplate | MeTemplate | MadeTemplate;
 export const isMeTemplate = (look: string): look is MeTemplate => Object.hasOwn(ME_TEMPLATES, look);
+export const isMadeTemplate = (look: string): look is MadeTemplate => Object.hasOwn(MADE_TEMPLATES, look);
 export const LIFE_TEMPLATE_LOOKS = (Object.keys(LIFE_TEMPLATES) as LifeTemplate[]).map((k) => [k, LIFE_TEMPLATES[k].name] as const);
 export const ME_TEMPLATE_LOOKS = (Object.keys(ME_TEMPLATES) as MeTemplate[]).map((k) => [k, ME_TEMPLATES[k].name] as const);
+export const MADE_TEMPLATE_LOOKS = (Object.keys(MADE_TEMPLATES) as MadeTemplate[]).map((k) => [k, MADE_TEMPLATES[k].name] as const);
 export const isTemplate = (look: string): look is TemplateLook => Object.hasOwn(TEMPLATES, look);
 export const TEMPLATE_HINTS: Record<TemplateLook, string> = Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, `${t.hint} The story is on its back.`])) as Record<TemplateLook, string>;
 
@@ -146,7 +194,8 @@ export const templateFacts = (look: string, rows: Row[] | undefined): [string, s
 
 /**
  * The shelf: which section layouts have a collection, and for the older designs what each is good for. `about` are what a design suits, by the section's own
- * list (lib/scrapItem.ts for Life, lib/meMotif.ts for Me), and `pics` how many pictures it's at its best with, which put the likely ones first.
+ * list (lib/scrapItem.ts for Life, lib/meMotif.ts for Me, lib/madeMotif.ts for Made), and `pics` how many pictures it's at its best with, which put the likely
+ * ones first. `lend`: at home without a picture, but the shelf shows it with one.
  */
 export const SHELVES: Record<string, Record<string, { good: string; about: readonly string[]; pics: readonly [number, number]; days?: 1; lend?: true }>> = {
   scrapbook: {
@@ -188,6 +237,27 @@ export const SHELVES: Record<string, Record<string, { good: string; about: reado
     story: { good: "What you're into right now", about: ["fire", "game", "film", "music"], pics: [1, 6] },
     fact: { good: "One odd fact, as a card to collect", about: ["mind", "win"], pics: [0, 1] },
     plain: { good: "Anything, in plain words", about: ["star"], pics: [0, 1] },
+  },
+  windows: {
+    blueprint: { good: MADE_TEMPLATES.blueprint.good, about: ["idea", "design", "class", "lab"], pics: [0, 12] },
+    belt: { good: MADE_TEMPLATES.belt.good, about: ["auto", "data", "code"], pics: [0, 12], lend: true },
+    dials: { good: MADE_TEMPLATES.dials.good, about: ["data", "ai", "team"], pics: [0, 8] },
+    shutter: { good: MADE_TEMPLATES.shutter.good, about: ["web", "shop", "app"], pics: [1, 12] },
+    crane: { good: MADE_TEMPLATES.crane.good, about: ["build", "app", "class"], pics: [0, 12], lend: true },
+    circuit: { good: MADE_TEMPLATES.circuit.good, about: ["bot", "chip", "code"], pics: [0, 12] },
+    cabin: { good: "Space, fire, one big number", about: ["lab"], pics: [0, 0] },
+    mobile: { good: "An app, a screenshot per screen", about: ["app"], pics: [2, 6] },
+    scanner: { good: "A picture an AI looked at, and its scores", about: ["ai", "health"], pics: [2, 2] },
+    ladder: { good: "Research on how something thinks", about: ["ai", "lab"], pics: [0, 0] },
+    arcade: { good: "A game: people can play it", about: ["game"], pics: [0, 0] },
+    mirror: { good: "This website, or one with its own colours", about: ["web", "design"], pics: [0, 0] },
+    leafy: { good: "Plants, or an AI that looks at them", about: ["plant"], pics: [0, 0] },
+    lookup: { good: "A chatbot that answers from a document", about: ["ai"], pics: [0, 0] },
+    sheet: { good: "Data, reports, analysis", about: ["data"], pics: [0, 1] },
+    code: { good: "Code, a script, a problem you solved", about: ["code", "class"], pics: [0, 1] },
+    notes: { good: "Brain dumps and first ideas", about: ["idea"], pics: [0, 1] },
+    console: { good: "Side quests, things made for fun", about: ["game"], pics: [0, 1] },
+    browser: { good: "Anything with a link and a screenshot", about: ["web", "app"], pics: [0, 1], lend: true },
   },
 };
 export const hasShelf = (layout: string) => Object.hasOwn(SHELVES, layout);

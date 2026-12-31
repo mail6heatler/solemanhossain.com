@@ -10,7 +10,7 @@ import { scrapLookOf, type ScrapInfo, type ScrapLook } from "./scrapItem";
 import { PROJECT_LOOKS, cleanMore, type ProjectMore } from "./projectCard";
 import { ME_LOOKS } from "./meCard";
 import { cleanDresses, type Dresses } from "./cardDress";
-import { ME_TEMPLATE_LOOKS, cleanRows, type Row } from "./cardTemplates";
+import { MADE_TEMPLATE_LOOKS, ME_TEMPLATE_LOOKS, cleanRows, type Row } from "./cardTemplates";
 
 export const NOTE_LOOKS = [
   ["manual", "Instruction manual"],
@@ -28,6 +28,7 @@ export const WIN_LOOKS = [
   ["console", "Pocket games console"],
   ["browser", "Browser window"],
   ...PROJECT_LOOKS, // a project drawn as the thing it is (lib/projectCard.ts), only ever chosen by hand
+  ...MADE_TEMPLATE_LOOKS, // the section's collection of templates (lib/cardTemplates.ts), chosen by hand too
 ] as const;
 export const TRIP_LOOKS = [
   ["ticket", "Boarding pass"],

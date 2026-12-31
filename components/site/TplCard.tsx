@@ -3,36 +3,45 @@ import type { Look } from "@/lib/contentStyle";
 import { capsOf } from "@/lib/lifeCard";
 import { SCRAP_MOTIFS, scrapMotifOf, type ScrapMotif } from "@/lib/scrapItem";
 import { dressNew, type DressLayout } from "@/lib/cardDress";
-import { ME_MOTIFS, meIcon, meMotifOf, type MeMotif } from "@/lib/meMotif";
-import { TEMPLATES, isMeTemplate, templateWord, type Row, type TemplateLook } from "@/lib/cardTemplates";
+import { MADE_MOTIFS, madeIcon, madeMotifOf } from "@/lib/madeMotif";
+import { ME_MOTIFS, meIcon, meMotifOf } from "@/lib/meMotif";
+import { TEMPLATES, isMadeTemplate, isMeTemplate, templateWord, type Row, type TemplateLook } from "@/lib/cardTemplates";
 import type { MoreKey } from "@/lib/projectCard";
 import { MotifIcon, Scene } from "./scrapArt";
 import { Back, Buttons, Shot, hasMore, picsOf } from "./CardSides";
 import { Box, CardLink, partFn, type PartAttrs, type PartFn } from "./cardParts";
 import { LIFE_STAGES } from "./tplLife";
+import { MADE_STAGES } from "./tplMade";
 import { ME_STAGES } from "./tplMe";
 import { saidOn } from "./tplParts";
 
-const STAGES = { ...LIFE_STAGES, ...ME_STAGES };
+const STAGES = { ...LIFE_STAGES, ...ME_STAGES, ...MADE_STAGES };
 
-/** What a template's drawing gets to work with (tplLife.tsx, tplMe.tsx): the picture in its frame, the words of the list, and the small drawing on the thing. */
+/** What a template's drawing gets to work with (tplLife.tsx, tplMe.tsx, tplMade.tsx): the picture in its frame, the words of the list, and the small drawing on the thing. */
 export type Stage = {
   shot: React.ReactNode; rows: Row[]; /** how many pictures */ n: number; lay: DressLayout; p: PartFn; tab: { tabIndex?: number };
   /** what's written on the thing: the Card details box, else the entry's date or place */ label: string; date: string;
   /** the words of the list's first thing, which the engine changes with every press; null when there's nothing to say */ words: (className: string, none?: string) => React.ReactNode;
   /** the drawing the owner picked, small, on the thing itself */ badge: React.ReactNode;
-  /** no picture and no drawing chosen for its place: a thing of Me's then stands alone, bigger, with no empty frame beside it */ alone: boolean;
+  /** no picture and no drawing chosen for its place: a thing of Me's or Made's then stands alone, bigger, with no empty frame beside it */ alone: boolean;
 };
 
 /** the story's first words, without their marks (#, **, links), for the layouts that show some of it on the front */
 const plain = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^[#>\-*+\s]+/gm, "").replace(/[*_`~]/g, "").replace(/\s+/g, " ").trim().slice(0, 420);
 
+/** Me's and Made's small drawings are icons, each section with a list of its own: the one the owner picked, else what the card is about; "" for Life, whose drawings are its own */
+function iconFor(look: TemplateLook, art: string, it: Item) {
+  const own = art.startsWith("m:") ? art.slice(2) : "";
+  if (isMeTemplate(look)) return meIcon(ME_MOTIFS.find(([k]) => k === own)?.[0] ?? meMotifOf(it));
+  return isMadeTemplate(look) ? madeIcon(MADE_MOTIFS.find(([k]) => k === own)?.[0] ?? madeMotifOf(it)) : "";
+}
+
 /** The drawing where a picture would go: one of ours, an emoji, or the owner's own cut-out, whole, on the thing's own colour. */
-function Art({ art, motif, me }: { art: string; motif: ScrapMotif; me: MeMotif | null }) {
+function Art({ art, motif, icon }: { art: string; motif: ScrapMotif; icon: string }) {
   if (art.startsWith("e:")) return <span className="tpc-rays"><span className="tpc-emo">{art.slice(2)}</span></span>;
   // eslint-disable-next-line @next/next/no-img-element
   if (art.startsWith("u:")) return <span className="tpc-rays"><img className="tpc-cut" src={art.slice(2)} alt="" loading="lazy" decoding="async" /></span>;
-  return me ? <span className="tpc-rays"><i className={`tpc-emo ti ti-${meIcon(me)}`} aria-hidden /></span> : <Scene motif={motif} />;
+  return icon ? <span className="tpc-rays"><i className={`tpc-emo ti ti-${icon}`} aria-hidden /></span> : <Scene motif={motif} />;
 }
 
 /**
@@ -52,9 +61,11 @@ export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, b
   const date = l.hide("date") ? "" : it.date_label.trim(), place = l.hide("date") ? "" : it.location.trim();
   const sub = l.hide("subtitle") ? "" : it.subtitle.trim(), story = lay === "photo" ? "" : plain(it.body);
   const art = d?.art ?? "", own = art.startsWith("m:") ? (art.slice(2) as ScrapMotif) : "";
-  const me = isMeTemplate(look), mine = art.slice(2) as MeMotif; // each section has its own small drawings
-  const motif = scrapMotifOf(it, SCRAP_MOTIFS.some(([k]) => k === own) ? own : it.scrap.motif), meMotif = me ? (art.startsWith("m:") && ME_MOTIFS.some(([k]) => k === mine) ? mine : meMotifOf(it)) : null;
-  const alone = me && !pics.length && !art;
+  const motif = scrapMotifOf(it, SCRAP_MOTIFS.some(([k]) => k === own) ? own : it.scrap.motif), icon = iconFor(look, art, it);
+  const alone = !!icon && !pics.length && !art;
+  // a project's way out is its link, so Made's have the first one on the front; the others are on the back with the story
+  const link = isMadeTemplate(look) ? it.links[0] : undefined, under = !!sub || caps.some(Boolean);
+  const word = Math.max(0, ...it.title.split(/\s+/).map((w) => w.length)), beside = `${under ? " has-p" : ""}${word > 11 ? " tx-w" : word > 8 ? " tx-n" : ""}`; // a long word in the title gets the whole width, never split
 
   /** letters of the longest thing on the list, so its lettering is one size whichever is showing; a long one goes on two lines */
   const longest = (list: string[]) => { const n = Math.max(1, ...list.map((t) => t.length)), word = Math.max(1, ...list.flatMap((t) => t.split(" ").map((x) => x.length))); return { n: n <= 15 ? n : Math.max(word, Math.ceil(n / 2) + 2), two: n > 15, word }; };
@@ -70,13 +81,13 @@ export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, b
   const badge = (
     <span className={`tpc-badge${art.startsWith("u:") ? " cut" : ""}`} aria-hidden {...p("tp-badge")}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {art.startsWith("e:") ? art.slice(2) : art.startsWith("u:") ? <img src={art.slice(2)} alt="" loading="lazy" decoding="async" /> : meMotif ? <i className={`ti ti-${meIcon(meMotif)}`} /> : <MotifIcon motif={motif} />}
+      {art.startsWith("e:") ? art.slice(2) : art.startsWith("u:") ? <img src={art.slice(2)} alt="" loading="lazy" decoding="async" /> : icon ? <i className={`ti ti-${icon}`} /> : <MotifIcon motif={motif} />}
     </span>
   );
   const from = T.label.from;
   const stage = STAGES[look]({
     alone,
-    shot: <Shot pics={pics} title={it.title} none={<Art art={art} motif={motif} me={meMotif} />} p={p} />, rows, n: pics.length, lay, p, tab: edit ? { tabIndex: -1 } : {}, date, words, badge,
+    shot: <Shot pics={pics} title={it.title} none={<Art art={art} motif={motif} icon={icon} />} p={p} />, rows, n: pics.length, lay, p, tab: edit ? { tabIndex: -1 } : {}, date, words, badge,
     label: v("label") || (from === "place" ? place.split(",")[0].trim() : from === "sub" ? (it.category === it.title ? "" : it.category) : date),
   });
   const long = it.title.length > 30 ? " pj-t3" : it.title.length > 19 ? " pj-t2" : "";
@@ -90,9 +101,11 @@ export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, b
         <div className="pj-in">
           <div className="lf-front">
             <div className="lf-stage" {...p("pj-art")}>{stage}</div>
-            <div className="pj-tx">
+            <div className={`pj-tx${link ? ` tpc-tx2${beside}` : ""}`}>
               <h3 className={`pj-t${long}`} {...p("title")}>{it.title}</h3>
-              {(sub || caps.some(Boolean)) && <p className="pj-p" data-lf="line" data-sub={sub} data-caps={caps.length ? JSON.stringify(caps) : undefined} {...p("subtitle")}>{caps[0] || sub}</p>}
+              {under && <p className="pj-p" data-lf="line" data-sub={sub} data-caps={caps.length ? JSON.stringify(caps) : undefined} {...p("subtitle")}>{caps[0] || sub}</p>}
+              {link && (edit ? <span className="tpc-link" {...p("links")}><span>{link.label || "Open"}</span><i className="ti ti-arrow-up-right" aria-hidden /></span>
+                : <a className="tpc-link" href={link.url} {...(link.url.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} {...p("links")}><span>{link.label || "Open"}</span><i className="ti ti-arrow-up-right" aria-hidden /></a>)}
               {story && <p className="tpc-story" {...p("tp-story")}>{story}</p>}
             </div>
             <Buttons press={v("press")} story={v("q2")} pics={pics} zoom={zoom} more={more} edit={edit} p={p} />

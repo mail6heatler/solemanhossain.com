@@ -10,7 +10,7 @@ import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
 import { PROJECT_LOOKS, isProjectLook } from "@/lib/projectCard";
 import { DRAWN_HINTS, drawnFields, hasBack, isDrawnLook } from "@/lib/drawnCard";
-import { TEMPLATES, hasShelf, isTemplate, type MyTemplate } from "@/lib/cardTemplates";
+import { TEMPLATES, hasShelf, isMadeTemplate, isTemplate, type MyTemplate } from "@/lib/cardTemplates";
 import type { ShelfLook } from "@/lib/cardSwitch";
 import { MAX_TICKS, TRIP_VEHICLES, type TickLine } from "@/lib/tripPass";
 import { codeFor, tripContext } from "@/components/site/TripFrame";
@@ -133,7 +133,7 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   turf: { ...LIFE_PARTS, "pj-art": "The pitch", "pj-res": "Scoreboard", "pj-fly": "Goal" },
   tong: { ...LIFE_PARTS, "pj-art": "The tea stall", "pj-num": "Stall's sign" },
   gym: { ...LIFE_PARTS, "pj-art": "The gym", "pj-num": "Rep counter", days: "Plates (ticked days)" },
-  ...Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, { ...LIFE_PARTS, "pj-art": "Drawing", "tp-obj": `The ${t.name.toLowerCase()}`, rows: t.rows.many, "tp-row": t.rows.many, "tp-label": t.label.label }])),
+  ...Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, { ...LIFE_PARTS, "pj-art": "Drawing", "tp-obj": `The ${t.name.toLowerCase()}`, rows: t.rows.many, "tp-row": t.rows.many, "tp-label": t.label.label, ...(isMadeTemplate(k) ? { links: "Buttons (the first is on the front)", face: "Dock icon" } : {}) }])),
   ticket: { sub: "Carrier", band: "Pass band", title: "Destination", status: "Stamp", art: "Vehicle" },
   camera: { sub: "Camera name", band: "Camera top", status: "Stamp", art: "Vehicle" },
   bucket: { band: "Note top", art: "Bucket", status: "Stamp" },
@@ -738,7 +738,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
               : ed.kind === "tickets"
               ? <Sw label="Trips come alive" hint="The vehicle travels the route and each frame wakes as it arrives: the camera records, the bucket's handle swings, the stamp lands." on={draft.tripfx} onChange={(tripfx) => ed.setDraft((d) => ({ ...d, tripfx }))} />
               : ed.kind === "windows"
-              ? <Sw label="Windows come alive" hint="Windows pop open as they arrive, their apps start up and the dock swells and bounces." on={draft.windowfx} onChange={(windowfx) => ed.setDraft((d) => ({ ...d, windowfx }))} />
+              ? <Sw label="Windows come alive" hint="Windows pop open as they arrive, their apps start up, drawn projects and templates play, and the dock swells and bounces." on={draft.windowfx} onChange={(windowfx) => ed.setDraft((d) => ({ ...d, windowfx }))} />
               : <Sw label="Cards come alive" hint="Each card's own little show: the disc spins, the pen writes, the TV changes channel, the parrot pulls out an envelope, the clock goes to the next hour." on={draft.notefx} onChange={(notefx) => ed.setDraft((d) => ({ ...d, notefx }))} />}
             <Sw label="Full views arrive piece by piece" hint="An opened card's parts unfold, rise or zoom in, and its detail cards straighten when pointed at." on={draft.fullfx} onChange={(fullfx) => ed.setDraft((d) => ({ ...d, fullfx }))} />
           </div>

@@ -464,9 +464,9 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
       const m = lookFor(it).hide("pic") ? undefined : it.media[0];
       return { title: it.title, href: href(section, it), pic: it.card.face || (m?.type === "image" ? m.url : m?.thumb ?? "") };
     });
-    // projects drawn as the thing they are (ProjectCard.tsx) don't overlap like windows do, and get their movement from ProjectFx
-    const drawn = items.some((it) => isProjectLook(winLookOf(it.category, it.card.look)));
-    return row(`grid3 win-row${drawn ? " pj-row" : ""}`, <>{windows}{drawn && <ProjectFx motion={fx.windowfx} />}</>, <Dock items={dock} />);
+    // projects drawn as the thing they are (ProjectCard.tsx, TplCard.tsx) don't overlap like windows do, and get their movement from ProjectFx
+    const looks = items.map((it) => winLookOf(it.category, it.card.look)), drawn = looks.some(isProjectLook), made = looks.some(isTemplate);
+    return row(`grid3 win-row${drawn || made ? " pj-row" : ""}`, <>{windows}{drawn && <ProjectFx motion={fx.windowfx} />}{made && <ProjectFx motion={fx.windowfx} of="templates" />}</>, <Dock items={dock} />);
   }
 
   // cards (default); as a bento grid the first (featured) card gets the big tile

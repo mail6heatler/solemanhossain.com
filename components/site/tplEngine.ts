@@ -1,6 +1,6 @@
 import { playHere, startShows, wait, type Ctl, type Kit } from "./cardShows";
 import { album, all, lf, move, paceOf, read, steps, type Album } from "./cardAlbum";
-import { KEYS, PIECES, SHOP_TIME, SLIDERS, TIERS, backOf, codeOf, initials, platesOf } from "./tplParts";
+import { CHIPS, FLOORS, IDLE, KEYS, MARKS, PIECES, SHOP_TIME, SLIDERS, TIERS, backOf, boxNo, codeOf, initials, platesOf, readingOf } from "./tplParts";
 
 /**
  * What the template cards do (TplCard.tsx draws them finished; ProjectFx.tsx downloads this). Each press goes one step on: the next picture and the next thing
@@ -54,6 +54,8 @@ function places(k: Kit, d: Deck, size: number, face: (text: string, i: number) =
     onPick(go: (i: number) => void) { picks.forEach((el, j) => { if (el instanceof HTMLButtonElement) k.on(el, "click", () => { k.used(); go(page * size + j); }); }); },
   };
 }
+/** the next step; with nothing to go round (no list, and one picture or none) a thing still goes through its own places */
+const around = (d: Deck) => { let c = 0; return () => (d.n > 1 ? d.next() : d.rows.length ? 0 : ++c); };
 /** how far `to` is from `from`, in the card's own pixels whatever it's shrunk to */
 const between = (from: Element, to: Element) => {
   const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), z = a.width / ((from as HTMLElement).offsetWidth || a.width) || 1;
@@ -328,6 +330,141 @@ const cards: Record<string, (k: Kit) => Ctl> = {
         () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "perspective(700px) rotateX(-80deg)", opacity: 0.4 }], 260, { easing: "ease-in", stay: true }),
         () => move(d.a.frame, [{ transform: "perspective(700px) rotateX(70deg)", opacity: 0.4 }, { transform: "perspective(700px) rotateX(-8deg)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 440), 300);
     });
+  },
+
+  // ---- Made's (tplMade.tsx) ----
+
+  /** the pencil goes to the next number and rings it, and its picture is drawn: a line first, then the rest of it */
+  blueprint(k) {
+    const pen = lf(k.el, "pen"), pieces = all(k.el, "piece");
+    const d: Deck = deck(k, (i) => { marks.mark(i); pieces.forEach((el, j) => el.classList.toggle("on", j === (d.rows.length ? i % d.rows.length : i) % Math.max(1, pieces.length))); });
+    const marks = places(k, d, MARKS, (_, i) => String(i + 1)), onward = around(d);
+    let going = 0;
+    const go = async (i: number) => {
+      const me = ++going;
+      if (k.lively() && pen) {
+        const to = marks.at(i) ?? d.a.frame, [x, y] = to ? between(pen, to) : [-60, 0], tip = y - pen.offsetHeight / 2; // it writes with its lower end
+        const by = (a: number, b: number, lean: number) => `translate(${x + a}px, ${tip + b}px) rotate(${lean}deg)`;
+        void move(pen, [{ transform: "none" }, { transform: by(13, -2, 13), offset: 0.3 }, { transform: by(0, 13, 17), offset: 0.41 }, { transform: by(-13, 0, 12), offset: 0.52 }, { transform: by(0, -13, 15), offset: 0.63 }, { transform: by(13, -2, 13), offset: 0.72 }, { transform: "none" }], 1450, { easing: "ease-in-out" });
+        await d.rest(430);
+        if (me !== going) return; // pressed again before anything was drawn: only the newer one draws
+      }
+      await d.to(i,
+        () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "translateY(5px)", opacity: 0 }], 210, { easing: "ease-in", stay: true }),
+        () => move(d.a.frame, [{ transform: "scale(.02, .012)", opacity: 1 }, { transform: "scale(1, .012)", opacity: 1, offset: 0.42, easing: "cubic-bezier(.2,.8,.3,1)" }, { transform: "none", opacity: 1 }], 640, { easing: "ease-in-out" }), 130);
+    };
+    marks.onPick((i) => void go(i));
+    return steps(k, d.a, () => go(onward()));
+  },
+
+  /** the belt brings the next box under the press, which comes down and stamps it, while the next picture runs through the machine */
+  belt(k) {
+    const run = lf(k.el, "run"), head = lf(k.el, "head"), stamp = lf(k.el, "stamp"), boxes = all(k.el, "box"), wheels = all(k.el, "wheel"), gears = all(k.el, "gear");
+    const d = deck(k), total = d.rows.length || d.a.n, SLIDE = "cubic-bezier(.45,0,.25,1)";
+    let at = 0, turn = 0;
+    const write = () => boxes.forEach((el, j) => { const b = el.firstElementChild; if (b) b.textContent = boxNo(at, j, total); });
+    return steps(k, d.a, () => {
+      const i = d.next(), me = ++turn;
+      at = d.n > 1 ? i : at + 1; // one step or none: the boxes are counted
+      if (!k.lively()) write();
+      else {
+        wheels.forEach((w) => void move(w, [{ transform: "rotate(0deg)" }, { transform: "rotate(-720deg)" }], 760, { easing: SLIDE }));
+        gears.forEach((g, j) => void move(g, [{ transform: "rotate(0deg)" }, { transform: `rotate(${j ? -360 : 240}deg)` }], 1300, { easing: "cubic-bezier(.4,0,.3,1)" })); // 12 teeth turn 8, so two thirds as far; both end as they stood
+        void move(run, [{ transform: "none" }, { transform: "translateX(-20%)" }], 760, { easing: SLIDE, stay: true }).then(() => {
+          if (me !== turn) return;
+          write(); // the same boxes, one place on: nobody sees the row start again
+          void move(run, [{ transform: "none" }, { transform: "none" }], 1);
+          void move(stamp, [{ opacity: 0, transform: "scale(1.7)" }, { opacity: 0, transform: "scale(1.7)", offset: 0.3 }, { opacity: 1, transform: "none", offset: 0.34 }, { opacity: 1, transform: "none" }], 560, { easing: "linear" });
+          void move(head, [{ transform: "none" }, { transform: "translateY(-3px)", offset: 0.12, easing: "ease-in" }, { transform: "translateY(var(--drop))", offset: 0.32 }, { transform: "translateY(var(--drop))", offset: 0.44, easing: "ease-out" }, { transform: "none" }], 560, { easing: "ease-out" });
+          void move(boxes[2] ?? null, [{ transform: "none" }, { transform: "none", offset: 0.3 }, { transform: "scale(1.05, .9)", offset: 0.38 }, { transform: "scale(.98, 1.03)", offset: 0.6 }, { transform: "none" }], 560);
+        });
+      }
+      return d.to(i,
+        () => move(d.a.frame, [{ transform: "none" }, { transform: "translateX(-125%)" }], 420, { easing: "cubic-bezier(.5,0,.85,.5)", stay: true }),
+        () => move(d.a.frame, [{ transform: "translateX(125%)" }, { transform: "none" }], 560, { easing: "cubic-bezier(.15,.7,.3,1)" }), 480);
+    }, { rest: () => { turn++; write(); } });
+  },
+
+  /** the engine is revved: the needle jumps, drops, and settles on the next number */
+  dials(k) {
+    const dial = lf(k.el, "dial"), pod = lf(k.el, "pod"), reading = lf(k.el, "reading"), lamps = lf(k.el, "lamps"), level = (v: string | number) => dial?.style.setProperty("--lv", String(v));
+    const idle = dial?.style.getPropertyValue("--lv").trim() || String(IDLE);
+    const d = deck(k, (i) => { if (reading && d.rows.length) reading.textContent = readingOf(d.rows[i % d.rows.length][1]); });
+    let turn = 0;
+    return steps(k, d.a, async () => {
+      const i = d.next(), me = ++turn, to = d.rows.length ? d.rows[i % d.rows.length][2] ?? "50" : idle;
+      const done = d.to(i,
+        () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "translateX(-1.5%)", opacity: 1, offset: 0.25 }, { transform: "translateX(1.5%)", opacity: 0.7, offset: 0.55 }, { transform: "scale(.95)", opacity: 0 }], 330, { easing: "linear", stay: true }),
+        () => move(d.a.frame, [{ transform: "scale(1.06)", opacity: 0 }, { transform: "scale(.99)", opacity: 1, offset: 0.65 }, { transform: "none", opacity: 1 }], 420), 330);
+      if (k.lively()) {
+        void move(pod, [{ transform: "none" }, { transform: "translate(-1.2px, .8px)" }, { transform: "translate(1.2px, -.6px)" }, { transform: "none" }], 70, { times: 9 });
+        void move(lamps, [{ opacity: 1 }, { opacity: 0.15, offset: 0.12 }, { opacity: 1, offset: 0.24 }, { opacity: 0.15, offset: 0.36 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }], 900, { easing: "linear" });
+        for (const [v, ms] of [[90, 260], [38, 210], [97, 300]] as const) { if (me === turn) level(v); await d.rest(ms); }
+      }
+      if (me === turn) level(to);
+      await done;
+    }, { off: () => { turn++; } });
+  },
+
+  /** the shutter comes down with a bang, and goes up again on the next picture */
+  shutter(k) {
+    const d = deck(k), roll = lf(k.el, "roll"), shop = lf(k.el, "shop"), bulb = lf(k.el, "bulb"), UP = "translateY(calc(-100% + 14px))";
+    const out = () => {
+      void move(shop, [{ transform: "none" }, { transform: "translateY(2px)" }, { transform: "translateY(-1px)" }, { transform: "none" }], 130, { delay: 235, times: 2 });
+      return move(roll, [{ transform: UP, easing: "ease-in" }, { transform: "none", offset: 0.56, easing: "ease-out" }, { transform: "translateY(-6%)", offset: 0.74, easing: "ease-in" }, { transform: "none" }], 460, { easing: "linear", stay: true });
+    };
+    const come = () => {
+      void move(bulb, [{ transform: "none" }, { transform: "rotate(9deg)", offset: 0.2 }, { transform: "rotate(-7deg)", offset: 0.45 }, { transform: "rotate(4deg)", offset: 0.7 }, { transform: "none" }], 1500, { easing: "ease-in-out" });
+      return move(roll, [{ transform: "none" }, { transform: "translateY(-34%)", offset: 0.3 }, { transform: "translateY(-31%)", offset: 0.42 }, { transform: UP }], 760, { easing: "cubic-bezier(.4,0,.3,1)" });
+    };
+    return steps(k, d.a, async () => {
+      if (d.a.n > 1 || !k.lively()) return d.to(d.next(), out, come);
+      await out(); // one picture, or the words on the wall: they change behind the shutter
+      void d.to(d.next(), out, come, 0);
+      await d.rest(130);
+      await come();
+    });
+  },
+
+  /** the crane takes its picture up, brings the next one down, and the next floor drops into place */
+  crane(k) {
+    const d: Deck = deck(k, (i) => floors.mark(i)), floors = places(k, d, FLOORS, (t, i) => t || String(i + 1)), load = d.a.frame ?? lf(k.el, "crate"), onward = around(d);
+    const out = () => move(load, [{ transform: "none" }, { transform: "translateY(5px)", offset: 0.18 }, { transform: "translateY(calc(-100% - 60px))" }], 430, { easing: "cubic-bezier(.5,0,.8,.5)", stay: true });
+    const come = (i: number) => {
+      void move(floors.at(i) ?? null, [{ transform: "translateY(-70px)", opacity: 0 }, { transform: "translateY(-55px)", opacity: 1, offset: 0.12 }, { transform: "none", opacity: 1, offset: 0.52, easing: "ease-out" }, { transform: "translateY(-7px)", opacity: 1, offset: 0.7, easing: "ease-in" }, { transform: "none", opacity: 1 }], 620, { easing: "ease-in" });
+      return move(load, [{ transform: "translateY(calc(-100% - 60px))" }, { transform: "translateY(6px) rotate(1.4deg)", offset: 0.55 }, { transform: "translateY(-2px) rotate(-1deg)", offset: 0.75 }, { transform: "rotate(.5deg)", offset: 0.89 }, { transform: "none" }], 900, { easing: "cubic-bezier(.25,.6,.4,1)" });
+    };
+    const go = async (i: number) => {
+      if (d.a.n > 1 || !k.lively()) return d.to(i, out, () => come(i));
+      await out(); // one picture or a crate: it goes up for the next floor and comes back
+      void d.to(i, out, () => come(i), 0);
+      await d.rest(20);
+      await come(i);
+    };
+    floors.onPick((i) => void go(i));
+    return steps(k, d.a, () => go(onward()));
+  },
+
+  /** a pulse runs along the copper to the next chip; its light comes on, and the screen shows its picture */
+  circuit(k) {
+    const d: Deck = deck(k, (i) => chips.mark(i)), chips = places(k, d, CHIPS, (t, i) => t || String(i + 1)), spark = lf(k.el, "spark"), onward = around(d);
+    let was = 0, going = 0;
+    const go = async (i: number) => {
+      const from = chips.at(was), to = chips.at(i), me = ++going;
+      if (k.lively() && spark && from && to) {
+        const [a] = between(spark, from), [b] = between(spark, to);
+        void move(spark, [{ transform: `translate(${a}px, 11px)`, opacity: 0 }, { transform: `translate(${a}px, 11px)`, opacity: 1, offset: 0.1 }, { transform: `translate(${a}px, 0)`, opacity: 1, offset: 0.24 }, { transform: `translate(${b}px, 0)`, opacity: 1, offset: 0.78 }, { transform: `translate(${b}px, 11px)`, opacity: 1, offset: 0.94 }, { transform: `translate(${b}px, 11px)`, opacity: 0 }], 620, { easing: "linear" });
+        await d.rest(570);
+        if (me !== going) return; // a newer pulse is on its way
+        void move(to, [{ transform: "none" }, { transform: "scale(1.13)", offset: 0.35 }, { transform: "none" }], 340);
+      }
+      was = i;
+      await d.to(i,
+        () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "none", opacity: 0.35, offset: 0.4 }, { transform: "none", opacity: 0.8, offset: 0.6 }, { transform: "scaleY(.02)", opacity: 0.6 }], 200, { easing: "linear", stay: true }),
+        () => move(d.a.frame, [{ transform: "scale(.6, .02)", opacity: 0.7 }, { transform: "scale(1, .02)", opacity: 1, offset: 0.35 }, { transform: "none", opacity: 1 }], 330), 20);
+    };
+    chips.onPick((i) => void go(i));
+    return steps(k, d.a, () => go(onward()));
   },
 };
 

@@ -1,4 +1,4 @@
-/** What the templates' drawings (tplLife.tsx, tplMe.tsx) and their movement (tplEngine.ts) agree on, apart from both so neither downloads the other. */
+/** What the templates' drawings (tplLife.tsx, tplMe.tsx, tplMade.tsx) and their movement (tplEngine.ts) agree on, apart from both so neither downloads the other. */
 
 /** how many of a list's things a tiffin carrier and a carrom board show at once; the engine writes the next ones on the same tiers and pieces */
 export const TIERS = 5, PIECES = 8;
@@ -34,10 +34,22 @@ export const codeOf = (i: number) => `${"ABCDEFGHIJKLMN"[Math.floor(i / 2) % 14]
 /** a number on its plates, one letter each, to the right; nothing when it's too long for them (it's written on one long plate then) */
 export const platesOf = (t: string) => { const c = [...t.trim()]; return c.length > PLATES ? null : c; };
 
+/** how many numbers a blueprint has, boxes on an assembly line, floors on a building site, chips on a circuit board */
+export const MARKS = 5, BOXES = 5, FLOORS = 4, CHIPS = 6;
+/** the number on a box of the assembly line at step `i` of `n`: place 2 of its five is under the press; with no steps to go round, the boxes are counted */
+export const boxNo = (i: number, place: number, n: number) => { const at = i + place - 2; return n > 1 ? String((((at % n) + n) % n) + 1) : at < 0 ? "" : String(at + 1); };
+/** a speedometer's needle when nothing has been measured */
+export const IDLE = 9;
+const READING = /\d+(?:,\d{2,3})*(?:\.\d+)?%?/;
+/** what a speedometer shows: the first number in what's typed, as it was typed; and where its needle stands, which goes up to 100 (halfway without a number) */
+export const readingOf = (s: string) => s.match(READING)?.[0].slice(0, 7) ?? "";
+export const gaugeOf = (s: string) => { const m = s.match(READING); return m ? Math.min(100, Number(m[0].replace(/[,%]/g, ""))) : 50; };
+
 /** A list's row as its card writes it: the two lines, and what the drawing itself needs from them (a level, a time, a number). */
 export function saidOn(look: string, t: string, s: string): [string, string] | [string, string, string] {
   if (look === "mixer") return [t, /^\s*\d+\s*%?\s*$/.test(s) ? `${levelOf(s)}%` : s, String(levelOf(s))];
   if (look === "clock") return [t, s, String(minutesOf(t) ?? "")];
+  if (look === "dials") return [t, s, String(gaugeOf(s))];
   if (look === "jersey") { const { no, rest } = shirtOf(s); return [t, rest, no]; }
   return [t, s];
 }

@@ -1,4 +1,4 @@
-import { HOLD_MS, clamp, one, over, pointAt, startShows, wait, type Ctl, type Kit } from "./cardShows";
+import { HOLD_MS, clamp, one, over, playHere, pointAt, startShows, wait, type Ctl, type Kit } from "./cardShows";
 
 /**
  * What G2's project cards do (ProjectCard.tsx draws them finished; ProjectFx.tsx downloads this): a short show each, and its own thing to do: a switch, a
@@ -255,3 +255,5 @@ function arcade(k: Kit): Ctl {
 }
 
 export const start = (row: HTMLElement, motion: boolean) => startShows(row, motion, cards, "pj-");
+/** the live editor's Play */
+export const play = (el: HTMLElement, ok: () => boolean) => playHere(el, cards, "pj-", ok);

@@ -8,6 +8,7 @@ import { hasBack, isDrawnLook } from "@/lib/drawnCard";
 import { MINE_MAX, TEMPLATES, hasShelf, isTemplate, type MyTemplate } from "@/lib/cardTemplates";
 import { lookName, switchDesign, type ShelfLook } from "@/lib/cardSwitch";
 import { isMeLook } from "@/lib/meCard";
+import { isProjectLook } from "@/lib/projectCard";
 import { isIdeaLook } from "@/lib/ideaCard";
 import { isDressed } from "@/lib/cardDress";
 import { LIMITS, SIZE_PRESETS, cleanStyle, isCustom, lookOf, mergeStyles } from "@/lib/contentStyle";
@@ -208,7 +209,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     : trips
     ? <TripCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} trip={trip} href="#" route={false} edit bar={stickers(it)} />
     : win
-    ? <WinCard it={it} l={lookFor(it)} href="#" home={draft.section.nav_label || draft.section.title} slug={draft.section.slug} edit bar={stickers(it)} />
+    ? <WinCard it={it} l={lookFor(it)} href="#" home={draft.section.nav_label || draft.section.title} slug={draft.section.slug} edit turned={turned && it.id === sel} bar={stickers(it)} />
     : <NoteCard it={it} l={lookFor(it)} index={draft.items.indexOf(it)} factNo={factNo(it)} href="#" owner={owner} face={it.card.face ? <img src={it.card.face} alt="" loading="lazy" /> : faceIcon} edit turned={turned && it.id === sel} bar={stickers(it)} />;
   const cardSize = (it: Item) => { const s = mergeStyles(settings.contentStyle, draft.section.style, it.style); const p = s.size && s.size !== "custom" ? SIZE_PRESETS[s.size] : null; return { w: p?.w ?? s.w ?? 340, h: p?.h ?? s.h ?? 440 }; }; // every section's cards start at G1's size (2026-11-28)
   // the Buttons panel (React, Comment, Share, Open, LIVE): one switch per card and one for the section, stored with the hide choices (contentStyle
@@ -323,7 +324,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     const el = document.querySelector<HTMLElement>(".stu-cardbox .stu-one .pj"), n = ++running.current;
     if (!el || !item) return;
     setTurned(false);
-    const { play: run } = await (isTemplate(card) ? import("@/components/site/tplEngine") : isMeLook(card) ? import("@/components/site/meEngine") : import("@/components/site/lifeEngine"));
+    const { play: run } = await (isTemplate(card) ? import("@/components/site/tplEngine") : isMeLook(card) ? import("@/components/site/meEngine") : isProjectLook(card) ? import("@/components/site/projectsEngine") : import("@/components/site/lifeEngine"));
     const ok = () => running.current === n && el.isConnected;
     if (ok()) await run(el, ok);
     if (running.current === n) setCardRun((r) => r + 1);

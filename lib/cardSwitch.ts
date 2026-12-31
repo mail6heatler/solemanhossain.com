@@ -1,7 +1,8 @@
 import type { Item } from "./data";
 import { cleanDress, type Dress } from "./cardDress";
 import { drawnFields, isDrawnLook } from "./drawnCard";
-import { NOTE_LOOKS, noteLookOf, type NoteLook } from "./cardLook";
+import { NOTE_LOOKS, WIN_LOOKS, noteLookOf, winLookOf, type NoteLook, type WinLook } from "./cardLook";
+import { madeMotifOf } from "./madeMotif";
 import { meMotifOf } from "./meMotif";
 import { SCRAP_LOOKS, scrapLookOf, scrapMotifOf, type ScrapLook } from "./scrapItem";
 import { SHELVES, isTemplate, type MyTemplate } from "./cardTemplates";
@@ -18,17 +19,17 @@ const ownWords = (look: string): MoreKey[] => (isDrawnLook(look) ? drawnFields(l
 /** without what isn't set; nothing at all when nothing is */
 export const tidyDress = (d: Dress | undefined) => (d && Object.values(d).some((v) => v !== undefined) ? (Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) as Dress) : undefined);
 
-/** A design of a section with a shelf, and where that section keeps it: Life in `items.scrap`, Me in `items.card` beside the rest. */
-export type ShelfLook = ScrapLook | NoteLook;
+/** A design of a section with a shelf, and where that section keeps it: Life in `items.scrap`, Me and Made in `items.card` beside the rest. */
+export type ShelfLook = ScrapLook | NoteLook | WinLook;
 /** a design's name, whichever section with a shelf it's in */
-export const lookName = (look: string): string => [...SCRAP_LOOKS, ...NOTE_LOOKS].find(([k]) => k === look)?.[1] ?? look;
-const autoLook = (layout: string, it: Item): string => (layout === "scrapbook" ? scrapLookOf(it.category) : noteLookOf(it.category));
+export const lookName = (look: string): string => [...SCRAP_LOOKS, ...NOTE_LOOKS, ...WIN_LOOKS].find(([k]) => k === look)?.[1] ?? look;
+const autoLook = (layout: string, it: Item): string => (layout === "scrapbook" ? scrapLookOf(it.category) : layout === "windows" ? winLookOf(it.category) : noteLookOf(it.category));
 
 /** `to` may be empty: the design its subsection picks. `mine` is one of the owner's own templates, which brings its colours and words along. */
 export function switchDesign(layout: string, it: Item, from: string, to: ShelfLook | "", mine?: MyTemplate): Partial<Item> {
   const life = layout === "scrapbook", next = to || autoLook(layout, it), put = (scrap: Partial<Item["scrap"]>, card: Partial<Item["card"]>): Partial<Item> => (life
     ? { scrap: { ...it.scrap, ...scrap, look: to as ScrapLook | "" }, ...(Object.keys(card).length ? { card: { ...it.card, ...card } } : {}) }
-    : { card: { ...it.card, ...card, look: to as NoteLook | "" } });
+    : { card: { ...it.card, ...card, look: to as NoteLook | WinLook | "" } });
   if (next === from && !mine) return put({}, {});
   const more: ProjectMore = { ...it.card.more }, dress = { ...it.card.dress };
   if (next !== from) {
@@ -63,8 +64,8 @@ export function mineFrom(it: Item, look: string, name: string): MyTemplate {
 
 /** A section's designs with the likeliest for this card first: what it's about, how many pictures it has, whether days are ticked. */
 export function bestFirst(layout: string, it: Item): string[] {
-  const shelf = SHELVES[layout] ?? {}, motif: string = layout === "notes" ? meMotifOf(it) : scrapMotifOf(it, it.scrap.motif), n = it.media.filter((m) => m.type !== "audio").length;
-  const said = !!(it.title.trim() || it.category || it.tags.length); // "compass" (Life) and "star" (Me) are what a card about nothing in particular gets
-  const score = (k: string) => { const s = shelf[k]; return (said && motif !== "compass" && motif !== "star" && s.about.includes(motif) ? 4 : 0) + (n >= s.pics[0] && n <= s.pics[1] ? 1 : 0) + (s.days && it.scrap.days.length ? 3 : 0) + (isTemplate(k) ? 0.5 : 0); };
+  const shelf = SHELVES[layout] ?? {}, motif: string = layout === "notes" ? meMotifOf(it) : layout === "windows" ? madeMotifOf(it) : scrapMotifOf(it, it.scrap.motif), n = it.media.filter((m) => m.type !== "audio").length;
+  const said = !!(it.title.trim() || it.category || it.tags.length); // "compass" (Life), "star" (Me) and "thing" (Made) are what a card about nothing in particular gets
+  const score = (k: string) => { const s = shelf[k]; return (said && !["compass", "star", "thing"].includes(motif) && s.about.includes(motif) ? 4 : 0) + (n >= s.pics[0] && n <= s.pics[1] ? 1 : 0) + (s.days && it.scrap.days.length ? 3 : 0) + (isTemplate(k) ? 0.5 : 0); };
   return Object.keys(shelf).map((k, i) => ({ k, i, s: score(k) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.k);
 }

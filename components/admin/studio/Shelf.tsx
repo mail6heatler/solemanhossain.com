@@ -5,6 +5,7 @@ import { SHELVES, TEMPLATES, isTemplate, type MyTemplate } from "@/lib/cardTempl
 import { bestFirst, lookName, switchDesign, type ShelfLook } from "@/lib/cardSwitch";
 import { cardLookOf } from "@/lib/cardLook";
 import { cleanStyle } from "@/lib/contentStyle";
+import { PROJECT_FIELDS, isProjectLook } from "@/lib/projectCard";
 
 /** What the designs from before the templates are called, in the dashboard only (the owner, 2026-12-31). */
 export const Heritage = ({ word = true }: { word?: boolean }) => <em className="dre-crown" title="Heritage: one of your site's original designs"><i className="ti ti-crown" aria-hidden />{word && "Heritage"}</em>;
@@ -28,14 +29,16 @@ export default function Shelf({ kind, item, items, blank, cats, mine, draw, onPi
   const order = useMemo(() => bestFirst(kind, item ?? { ...blank, category: cat }), [kind, item, blank, cat]);
   const used = useMemo(() => { const m: Record<string, Item[]> = {}; for (const i of items) if (i.type !== "poll") (m[cardLookOf(kind, i)] ??= []).push(i); return m; }, [items, kind]);
 
-  /** photos to show an empty design with: from the section's card that suits it best. Me's designs that are at home without one are drawn without, but for a few that show where one goes */
-  const lend = (look: string) => { if (kind === "notes" && !shelf[look].pics[0] && !shelf[look].lend) return []; const about = shelf[look].about, with_ = items.filter((i) => i.media.some((m) => m.type === "image")); const best = with_.find((i) => about.includes(cardLookOf(kind, i))) ?? with_[Object.keys(shelf).indexOf(look) % Math.max(1, with_.length)]; return (best?.media ?? []).filter((m) => m.type === "image").slice(0, 3); };
+  /** photos to show an empty design with: from the section's card that suits it best. Me's and Made's designs that are at home without one are drawn without, but for a few that show where one goes */
+  const lend = (look: string) => { if (kind !== "scrapbook" && !shelf[look].pics[0] && !shelf[look].lend) return []; const about = shelf[look].about, with_ = items.filter((i) => i.media.some((m) => m.type === "image")); const best = with_.find((i) => about.includes(cardLookOf(kind, i))) ?? with_[Object.keys(shelf).indexOf(look) % Math.max(1, with_.length)]; return (best?.media ?? []).filter((m) => m.type === "image").slice(0, 3); };
   const bare = (it: Item): Item => ({ ...it, style: cleanStyle({ hide: { ...it.style.hide, bar: true } }) }); // small, so without the buttons panel, and one size
   const sample = (look: string, my?: MyTemplate): Item => {
     if (item) { const x = { ...item, ...switchDesign(kind, item, now, look as ShelfLook, my) }; return bare({ ...x, type: "post", card: { ...x.card, rows: x.card.rows?.length ? x.card.rows : isTemplate(look) ? [...TEMPLATES[look].rows.eg] : undefined } }); }
     if (!my && !isTemplate(look) && used[look]?.[0]) return bare(used[look][0]);
     const it: Item = { ...blank, category: cat, title: my?.name ?? lookName(look), subtitle: shelf[look].good, date_label: "2026", location: "Dhaka", media: lend(look), card: { ...blank.card, rows: isTemplate(look) ? [...TEMPLATES[look].rows.eg] : undefined }, scrap: { ...blank.scrap, days: shelf[look].days ? [0, 1, 2, 3, 5] : [] } };
-    return bare({ ...it, ...switchDesign(kind, it, "", look as ShelfLook, my) });
+    const x = { ...it, ...switchDesign(kind, it, "", look as ShelfLook, my) };
+    // a drawn project is mostly its Card details, so its example has some
+    return bare(isProjectLook(look) && !my ? { ...x, card: { ...x.card, more: Object.fromEntries(PROJECT_FIELDS[look].map((f) => [f.k, f.ph])) } } : x);
   };
 
   const looks = order.filter((k) => (filter === "new" ? isTemplate(k) : filter === "old" ? !isTemplate(k) : filter !== "mine"));

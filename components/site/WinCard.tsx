@@ -2,10 +2,13 @@ import type { Item } from "@/lib/data";
 import type { Look } from "@/lib/contentStyle";
 import { questProgress, winLookOf } from "@/lib/cardLook";
 import { isProjectLook } from "@/lib/projectCard";
+import { dressOld } from "@/lib/cardDress";
+import { isTemplate } from "@/lib/cardTemplates";
 import Markdown from "./Markdown";
 import PollCard from "./PollCard";
 import { Cover, MediaBadges } from "./Media";
 import ProjectCard from "./ProjectCard";
+import TplCard from "./TplCard";
 import { Box, CardLink, LinkButtons, Meta, partFn, type PartAttrs, type PartFn } from "./cardParts";
 
 export const fileName = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "project";
@@ -38,15 +41,18 @@ function CodeView({ it, hideSubtitle, hideTags, hideDate, attrs }: { it: Item; h
  * or the browser. The homepage row draws it and so does the dashboard's live editor, which is why it's a file of its own. With `edit`, each part carries
  * its name (`data-part`) for the editor's labels, nothing on it leads anywhere, and a poll stands still. `home` names the window when it has no subsection.
  */
-export default function WinCard({ it, l, href, home, slug, vt, zoom, confetti = false, edit, foot, bar }: {
-  it: Item; l: Look; href: string; home: string; slug: string; vt?: React.CSSProperties; zoom?: React.ReactNode; confetti?: boolean; edit?: boolean;
+export default function WinCard({ it, l, href, home, slug, vt, zoom, confetti = false, edit, turned, foot, bar }: {
+  it: Item; l: Look; href: string; home: string; slug: string; vt?: React.CSSProperties; zoom?: React.ReactNode; confetti?: boolean; edit?: boolean; /** the live editor shows the back of a card that turns over */ turned?: boolean;
   /** the reaction bar, given the size and place of the bar and of the comment box */ foot?: (a: { bar: PartAttrs; talk: PartAttrs }) => React.ReactNode;
   /** the sticker buttons (StickerBar.tsx), which bring their own Open button; given the card's part function, so each button and the strip can be sized */ bar?: (p: PartFn) => React.ReactNode;
 }) {
   const p: PartFn = partFn(edit, it.card.parts);
   const chosen = winLookOf(it.category, it.card.look), drawn = isProjectLook(chosen);
+  // one of the section's templates (lib/cardTemplates.ts); in a row it's as wide as a window and arrives like one
+  if (isTemplate(chosen) && it.type !== "poll") return <TplCard it={it} l={l} look={chosen} href={href} zoom={zoom} edit={edit} turned={turned} foot={foot} bar={bar} cls={` win${l.className}`} style={l.style} />;
   if (drawn && it.type !== "poll") return <ProjectCard it={it} l={l} look={chosen} href={href} edit={edit} foot={foot} bar={bar} />;
-  const look = drawn ? "browser" : chosen; // a poll needs its options, which a project's drawing has no room for
+  const look = drawn || isTemplate(chosen) ? "browser" : chosen; // a poll needs its options, which a project's drawing has no room for
+  const dr = dressOld(it.card.dress?.[look]); // what the owner changed in Colours & style, nothing until they do
   const pic = it.media[0] && !l.hide("pic");
   const link = it.links.find((x) => /^https?:/.test(x.url));
   const code = (look === "browser" || look === "code") && !it.media[0] && !l.hide("pic") && it.type !== "poll"; // its tags are then in the code
@@ -64,7 +70,7 @@ export default function WinCard({ it, l, href, home, slug, vt, zoom, confetti = 
     ? <div className="poll" {...p("poll")}>{it.poll_options.map((o, i) => <button key={i} type="button" className="poll-opt" tabIndex={-1}><span className="lbl"><span>{o}</span></span></button>)}<div className="poll-foot">Tap an option to vote and see results</div></div>
     : <PollCard id={it.id} options={it.poll_options} confetti={confetti} />;
   return (
-    <div className={`card win wapp-${look}${pic ? "" : " no-pic"}${it.body.trim() || it.type === "poll" ? " with-text" : ""}${l.className}`} style={l.style}>
+    <div className={`card win wapp-${look}${pic ? "" : " no-pic"}${it.body.trim() || it.type === "poll" ? " with-text" : ""}${dr.cls}${l.className}`} style={dr.vars ? ({ ...l.style, ...dr.vars } as React.CSSProperties) : l.style}>
       {look === "console" ? (
         <div className="wa-console">
           {chrome}
