@@ -29,6 +29,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - **What the one-time step changed** (`g1-cards` at the end of `SCHEMA`): the look and its Card details, the three titles above and "Promise" to "Promised", a line under the song, the book and the show, and a Listen button (the band's official video). Stories, pictures, order and subsections are as they were. Sizes dragged for the old cards were cleared.
 - **Undo:** each card with Looks like; all of it with the tag `before-me-cards`. The old words are in `secrets.g1_cards_before`.
 - **Checked** on a throwaway copy with the eight entries: 320 to 1920 wide, every control with a mouse and with a finger, each card's own page, a Card details change from the dashboard reaching the site, and the project cards again. Not tried: a real phone.
+- **Fixed 2026-12-31:** the cards didn't show in the dashboard's Me page (no width in the live editor, so they shrank to nothing). Visitors always saw them.
 - **Waiting for the owner:** keep or undo; their own sayeri (two of the three are Mirza Ghalib's, put there to fill the notebook); their perfumes' names; which episode they're on; other lines for the toy; whether "Shourobh means fragrance in Bangla" is right.
 
 ## G2 · Made: every project its own card (2026-12-30, live, kept 2026-12-30)

@@ -226,6 +226,7 @@ The owner wants each section to look like what it holds, one section at a time (
 - **Card details** are kept with the projects' in `items.card.more` (`ME_FIELDS`; `drawnFields` and `isDrawnLook` are what the dashboard asks for either section). The small label is `kick`, else the Subsection.
 - **An entry's own page keeps its older look** (`pageLookOf`: a toy opens as the manual, a CD player as the story).
 - **A button inside a size container or a 3D stage ends up under the card's link** (some browsers make those a layer of their own): the holder gets `z-index: 2; pointer-events: none`, the button `pointer-events: auto`.
+- **The live editor must give a drawn card its width** (`.card:is(.win, .pj)` in `studio.css`): it takes its size from its box, and the editor's box takes its size from the card, so without one it shrinks to nothing (Me's cards were missing from the dashboard for a day, 2026-12-31). The same goes for any new place that draws one.
 - **No real song, voice or film sound anywhere:** Play only spins the disc, and the song is a Listen link to the artist's own video.
 - Undo: Looks like, per card; tag `before-me-cards`; the words as they were are in `secrets.g1_cards_before`.
 
