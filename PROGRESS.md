@@ -11,6 +11,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 ## Decisions for the owner
 
+- **Card templates (asked 2026-12-31, plan given, waiting for "go"):** new content that no existing card suits. The owner wants card style templates to choose from in the dashboard, for every section, so anything that belongs in a section is covered. Nothing is built yet. Adventures (G3) gets its own cards the same night, after this.
 - On 2026-12-26 the owner said to keep everything changed until then, so nothing from before that day is waiting for a keep or undo.
 - **Not tasks any more (2026-12-30):** the Terms box decision (at the last check no ordinary visitor had agreed since 2026-12-27, so the visitor log stays nearly empty) and the finished CV. The owner had both removed from the task board completely; don't put them back or bring them up again unless they do.
 - **Not needed (2026-12-26):** the one-screen full view (the preview with four looks for an opened card). The owner removed it from the task board; don't bring it up again.
@@ -22,7 +23,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
-## G7 · Life: every card a way through its photos (2026-12-31, live, waiting for keep or undo)
+## G7 · Life: every card a way through its photos (2026-12-31, live, kept 2026-12-31)
 
 - **The ask:** "can you do anything for g7 section… card seems same… with everything editing and can be used for later new cards", then "go, build all seven, yes to both" (the story on the card's back; a visitor's signature seen only by them). How they work: "Life cards" in `CLAUDE.md`.
 - **Live:** The old me is a tin trunk, College days a signed uniform shirt, My NSU days a lift with 14 floors, NSU concerts a stage, Turf with Bhai brothers a penalty kick against a plastic chair, Bashundhara night-outs a tong at 2 a.m., Gym a mirror and a barbell with Friday's plate missing.
