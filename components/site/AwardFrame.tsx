@@ -1,4 +1,4 @@
-import { awardFields, awardLookOf, EMPTY_AWARD, isCurrent, isNow, jobFromTitle, jobSpan, type AwardInfo } from "@/lib/awardItem";
+import { awardFields, awardLookOf, awardPageOf, EMPTY_AWARD, isCurrent, isNow, jobFromTitle, jobSpan, type AwardInfo } from "@/lib/awardItem";
 import { noPart, type PartFn } from "./cardParts";
 
 /**
@@ -17,7 +17,7 @@ export type AwardView = ReturnType<typeof awardView>;
 
 export function awardView(it: AwardEntry, c: { fallback: string; index: number; code?: string; hideSubtitle?: boolean; hideDate?: boolean; hasPic?: boolean; owner: string; nickname?: string; avatar?: string; initials?: string }) {
   const a = it.award ?? EMPTY_AWARD;
-  const look = awardLookOf(it.category, it.mood ?? "", it.date_label, a);
+  const look = awardPageOf(awardLookOf(it.category, it.mood ?? "", it.date_label, a)); // a drawn card is GrowthCard's; wherever this frame stands in for one (a poll), it draws the older card
   const isJob = look === "id" || look === "plate";
   const isPaper = look === "paper";
   /** a staff card or a student card: both name a role at a place, with dates */

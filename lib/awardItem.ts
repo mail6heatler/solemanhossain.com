@@ -1,3 +1,5 @@
+import { GROWTH_LOOKS, GROWTH_PAGE, isGrowthLook, type GrowthLook } from "./growthCard";
+
 /** What an Achievement wall entry stores (items.award): the object it's chosen to be, if the owner chose one, and the details its Details box asks for. */
 export const AWARD_LOOKS = [
   ["trophy", "Star on the red carpet"],
@@ -10,7 +12,11 @@ export const AWARD_LOOKS = [
   ["crack", "Mended in gold"],
 ] as const;
 
-export type AwardLook = (typeof AWARD_LOOKS)[number][0];
+/** the older cards, and G6's drawn cards (lib/growthCard.ts), which are only ever chosen */
+export type AwardOldLook = (typeof AWARD_LOOKS)[number][0];
+export type AwardLook = AwardOldLook | GrowthLook;
+/** the older card a look's own page is drawn as, and whose Details it asks for */
+export const awardPageOf = (look: AwardLook): AwardOldLook => (isGrowthLook(look) ? GROWTH_PAGE[look] : look);
 export type AwardInfo = {
   look: AwardLook | "";
   /** a job's */
@@ -37,7 +43,7 @@ export function cleanAward(raw: unknown): AwardInfo {
   if (typeof raw === "string") { try { parsed = JSON.parse(raw); } catch { parsed = {}; } }
   const o = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
   const out: AwardInfo = { ...EMPTY_AWARD };
-  if (AWARD_LOOKS.some(([k]) => k === o.look)) out.look = o.look as AwardLook;
+  if ([...AWARD_LOOKS, ...GROWTH_LOOKS].some(([k]) => k === o.look)) out.look = o.look as AwardLook;
   for (const k of TEXT_FIELDS) if (typeof o[k] === "string") out[k] = o[k].trim().slice(0, awardMax(k));
   out.still = o.still === true;
   return out;
@@ -76,7 +82,8 @@ export function jobSpan(a: Pick<AwardInfo, "start" | "end" | "still">, current: 
 }
 
 /** What a certificate, a medal, a trophy or a paper lists under its writing (a paper's own page lists it; its card already says it), once filled in. */
-export function awardFields(look: AwardLook, a: AwardInfo): [string, string][] {
+export function awardFields(chosen: AwardLook, a: AwardInfo): [string, string][] {
+  const look = awardPageOf(chosen);
   const fields: [string, string][] = look === "cert"
     ? [["Issued by", a.issuer], ["Issued", a.issued], ["Expires", a.expires], ["Credential ID", a.credential]]
     : look === "paper" ? [["Authors", a.authors], ["Published in", a.venue], ["DOI", a.doi]]
@@ -87,7 +94,7 @@ export function awardFields(look: AwardLook, a: AwardInfo): [string, string][] {
 /** Everything the Details box says, for the entry's own page, which always shows it all. */
 export function awardFacts(it: { category: string; title: string; mood?: string; date_label: string; award: AwardInfo }): [string, string][] {
   const a = it.award;
-  const look = awardLookOf(it.category, it.mood ?? "", it.date_label, a);
+  const look = awardPageOf(awardLookOf(it.category, it.mood ?? "", it.date_label, a));
   if (look === "student") {
     const card = jobFromTitle(it.title);
     const facts: [string, string][] = [["School", a.company || card.company], ["Role", a.position || card.position], ["Department", a.dept], ["Card number", a.credential], ["When", jobSpan(a, isCurrent(it.date_label, a))]];

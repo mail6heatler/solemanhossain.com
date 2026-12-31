@@ -11,6 +11,7 @@ import { isMeLook } from "@/lib/meCard";
 import { isProjectLook } from "@/lib/projectCard";
 import { isIdeaLook } from "@/lib/ideaCard";
 import { isFeedLook } from "@/lib/feedCard";
+import { isGrowthLook } from "@/lib/growthCard";
 import { isDressed } from "@/lib/cardDress";
 import { LIMITS, SIZE_PRESETS, cleanStyle, isCustom, lookOf, mergeStyles } from "@/lib/contentStyle";
 import { FV_PARTS, fvBoxes, fvLook, fvPlace, type FvBox, type FvPart } from "@/lib/fullView";
@@ -202,7 +203,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
   const cardOf = (it: Item) => book
     ? <ScrapCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} fallback={draft.section.nav_label || draft.section.title} href="#" edit turned={turned && it.id === sel} bar={stickers(it)} />
     : wall
-    ? <AwardCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} code={draft.section.code} fallback={draft.section.nav_label || draft.section.title} owner={{ fullName: settings.fullName, nickname: settings.nickname, avatar: settings.avatarUrl, initials: settings.initials, mascot: settings.mascot }} href="#" edit bar={stickers(it)} />
+    ? <AwardCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} code={draft.section.code} fallback={draft.section.nav_label || draft.section.title} owner={{ fullName: settings.fullName, nickname: settings.nickname, avatar: settings.avatarUrl, initials: settings.initials, mascot: settings.mascot }} href="#" edit turned={turned && it.id === sel} bar={stickers(it)} />
     : comic
     ? <ComicCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} code={draft.section.code} fallback={draft.section.nav_label || draft.section.title} href="#" mascot={settings.mascot} edit turned={turned && it.id === sel} bar={stickers(it)} />
     : shelf
@@ -325,7 +326,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     const el = document.querySelector<HTMLElement>(".stu-cardbox .stu-one .pj"), n = ++running.current;
     if (!el || !item) return;
     setTurned(false);
-    const { play: run } = await (isTemplate(card) ? import("@/components/site/tplEngine") : isMeLook(card) ? import("@/components/site/meEngine") : isProjectLook(card) ? import("@/components/site/projectsEngine") : isIdeaLook(card) ? import("@/components/site/ideasEngine") : isFeedLook(card) ? import("@/components/site/feedEngine") : import("@/components/site/lifeEngine"));
+    const { play: run } = await (isTemplate(card) ? import("@/components/site/tplEngine") : isMeLook(card) ? import("@/components/site/meEngine") : isProjectLook(card) ? import("@/components/site/projectsEngine") : isIdeaLook(card) ? import("@/components/site/ideasEngine") : isGrowthLook(card) ? import("@/components/site/growthEngine") : isFeedLook(card) ? import("@/components/site/feedEngine") : import("@/components/site/lifeEngine"));
     const ok = () => running.current === n && el.isConnected;
     if (ok()) await run(el, ok);
     if (running.current === n) setCardRun((r) => r + 1);
@@ -637,7 +638,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
       {trips && <><button type="button" onClick={(e) => openPop("card", "pass", e.currentTarget.getBoundingClientRect())}>Pass details</button><button type="button" onClick={(e) => openPop("card", "ticks", e.currentTarget.getBoundingClientRect())}>Tick lines</button><button type="button" onClick={(e) => openPop("card", "vehicle", e.currentTarget.getBoundingClientRect())}>Vehicle</button></>}
       {shelf && <><button type="button" onClick={(e) => openPop("card", "line", e.currentTarget.getBoundingClientRect())}>{item.study.line ? "Line that stuck" : "＋ Line that stuck"}</button>{card === "player" && <button type="button" onClick={(e) => openPop("card", "player", e.currentTarget.getBoundingClientRect())}>Screen &amp; type</button>}</>}
       {comic && !isTemplate(card) && <button type="button" onClick={(e) => openPop("card", "sfx", e.currentTarget.getBoundingClientRect())}>{item.comic.sfx ? "Sound effect" : "＋ Sound effect"}</button>}
-      {wall && <><button type="button" onClick={(e) => openPop("card", "award", e.currentTarget.getBoundingClientRect())}>Details</button>{(card === "id" || card === "plate") && <button type="button" onClick={(e) => openPop("card", "face", e.currentTarget.getBoundingClientRect())}>{item.card.face ? "Staff card photo" : "＋ Staff card photo"}</button>}</>}
+      {wall && <><button type="button" onClick={(e) => openPop("card", "award", e.currentTarget.getBoundingClientRect())}>Details</button>{["id", "plate", "student", "tapin", "brainscan", "oldbadge"].includes(card) && <button type="button" onClick={(e) => openPop("card", "face", e.currentTarget.getBoundingClientRect())}>{item.card.face ? "" : "＋ "}{partName("face", card)}</button>}</>}
       {book && card === "ritual" && <button type="button" onClick={(e) => openPop("card", "days", e.currentTarget.getBoundingClientRect())}>Ticked days</button>}
       {comic && item.type !== "poll" && <button type="button" onClick={(e) => { const at = e.currentTarget.getBoundingClientRect(); setItem({ type: "poll", poll_options: comicOptionsFromTitle(item.title) ?? comicReadyOptions(item.category) ?? ["Option A", "Option B"] }); say("It's a poll now: people vote by tapping the panel. Check its options; nothing changes on the site until you save."); openPop("card", "poll", at); }}>Let people vote</button>}
     </div>
@@ -671,7 +672,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
       <button type="button" className="b-out b-sm" onClick={(e) => openPop("card", "reacts", e.currentTarget.getBoundingClientRect())}><i className="ti ti-mood-smile" />Reactions</button>
       <button type="button" className={`b-out b-sm${barOff(item) ? "" : " on"}`} aria-pressed={!barOff(item)} title="React, Comment, Share, Open and the LIVE strip on this card. Hidden, the card's writing and pictures take the room; its full page keeps them."
         onClick={() => setItem({ style: flipBar(item.style, barOff(item), secBarOff) }, "bar")}><i className={`ti ti-${barOff(item) ? "eye-off" : "layout-bottombar"}`} />Buttons panel: {barOff(item) ? "hidden" : "showing"}</button>
-      {hasBack(card) && canStyle(item) && <button type="button" className="b-out b-sm" title="The story, date, place, tags and buttons are on the card's back" onClick={() => { setTyping(null); setTurned((t) => !t); }}><i className="ti ti-rotate" />{turned ? "See the front" : "See the back"}</button>}
+      {hasBack(card) && (canStyle(item) || (wall && item.type !== "poll")) && <button type="button" className="b-out b-sm" title="The story, date, place, tags and buttons are on the card's back" onClick={() => { setTyping(null); setTurned((t) => !t); }}><i className="ti ti-rotate" />{turned ? "See the front" : "See the back"}</button>}
       <button type="button" className="b-out b-sm" onClick={() => setItem({ visible: !item.visible })}><i className={`ti ti-${item.visible ? "eye-off" : "eye"}`} />{item.visible ? "Hide" : "Show"}</button>
       <button type="button" className="adm-iconbtn" aria-label="More for this card" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ id: item.id, x: r.left, y: r.bottom + 6 }); }}><i className="ti ti-dots" /></button>
     </div>

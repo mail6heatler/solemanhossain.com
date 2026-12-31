@@ -100,7 +100,7 @@ export default function EntryFull({ item, section, settings, factNo, index, edit
         {item.subtitle && <p className="lead" {...p("subtitle")}>{item.subtitle}</p>}
       </>;
       case "facts": if (trip?.frame === "ticket") return <div {...p("passinfo")}><PassCard view={trip} /></div>;
-        return <dl className="fv-stamps">{facts.map(([k, v, key], i) => <div key={k} {...(key ? p(key, { "--t": i } as React.CSSProperties) : { style: { "--t": i } as React.CSSProperties })}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
+        return <dl className="fv-stamps">{facts.map(([k, v, key], i) => <div key={`${k}${i}`} {...(key ? p(key, { "--t": i } as React.CSSProperties) : { style: { "--t": i } as React.CSSProperties })}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
       case "quote": return <blockquote className="fv-quote" {...p("quote")}><span>{item.fv.quote}</span></blockquote>;
       case "story": return <>
         {item.type === "poll" && (edit

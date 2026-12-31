@@ -5,6 +5,9 @@ import PollCard from "./PollCard";
 import { Cover, MediaBadges } from "./Media";
 import { AwardFrame, awardView, type AwardBody } from "./AwardFrame";
 import AwardToon from "./AwardToon";
+import GrowthCard, { GrowthHang } from "./GrowthCard";
+import { awardLookOf } from "@/lib/awardItem";
+import { isGrowthLook } from "@/lib/growthCard";
 import type { MascotSettings } from "@/lib/mascot";
 import { Box, CardLink, LinkButtons, Meta, partFn, type PartAttrs, type PartFn } from "./cardParts";
 
@@ -15,13 +18,17 @@ import { Box, CardLink, LinkButtons, Meta, partFn, type PartAttrs, type PartFn }
  * never the hero photo (the owner, 2026-12-22). With `edit`, each part carries its name (`data-part`)
  * for the editor's labels, nothing on it leads anywhere and a poll stands still.
  */
-export default function AwardCard({ it, l, index, count, code, fallback, owner, href, vt, zoom, confetti = false, edit, foot, bar }: {
+export default function AwardCard({ it, l, index, count, code, fallback, owner, href, vt, zoom, confetti = false, edit, turned, foot, bar }: {
   it: Item; l: Look; index: number; count: number; code: string; fallback: string; href: string;
   /** who the certificates name, the paper's name and the hero photo, from the site's settings; `mascot` draws the ID photos' cartoon */ owner: { fullName: string; nickname: string; avatar: string; initials: string; mascot?: MascotSettings };
-  vt?: React.CSSProperties; zoom?: React.ReactNode; confetti?: boolean; edit?: boolean;
+  vt?: React.CSSProperties; zoom?: React.ReactNode; confetti?: boolean; edit?: boolean; /** the live editor is looking at its back */ turned?: boolean;
   /** the reaction bar, given the size and place of the bar and of the comment box */ foot?: (a: { bar: PartAttrs; talk: PartAttrs }) => React.ReactNode;
   /** the sticker buttons (StickerBar.tsx), which bring their own Open button; given the card's part function, so each button and the strip can be sized */ bar?: (p: PartFn) => React.ReactNode;
 }) {
+  const look = awardLookOf(it.category, it.mood ?? "", it.date_label, it.award);
+  /** its place on the wall, under the rail and over the floor */
+  const cell = (card: React.ReactNode) => <div className={`tkt-cell aw-cell${index === 0 ? " first" : ""}${index === count - 1 ? " last" : ""}${l.className}`} style={l.style}>{card}</div>;
+  if (isGrowthLook(look) && it.type !== "poll") return cell(<><GrowthHang look={look} /><GrowthCard it={it} l={l} look={look} href={href} owner={owner} zoom={zoom} edit={edit} turned={turned} foot={foot} bar={bar} /></>);
   const p: PartFn = partFn(edit, it.card.parts);
   const first = !l.hide("pic") ? it.media.find((m) => m.type !== "audio") : undefined;
   const v = awardView(it, { fallback, index, code, hideSubtitle: l.hide("subtitle"), hideDate: l.hide("date"), hasPic: !!first, owner: owner.fullName, nickname: owner.nickname, avatar: it.card.face, initials: owner.initials }); // never the website's photo (the owner, 2026-12-22): the card's own, else its initials

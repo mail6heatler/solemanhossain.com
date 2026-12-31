@@ -1,9 +1,11 @@
 import type { Item } from "./data";
+import { AWARD_LOOKS, awardLookOf, type AwardLook } from "./awardItem";
 import { cleanDress, type Dress } from "./cardDress";
 import { drawnFields, isDrawnLook } from "./drawnCard";
 import { NOTE_LOOKS, WIN_LOOKS, noteLookOf, winLookOf, type NoteLook, type WinLook } from "./cardLook";
 import { COMIC_LOOKS, COMIC_POLL_LOOKS, comicLookOf, comicPollOf, type ComicAnyLook } from "./comicItem";
 import { feedMotifOf } from "./feedMotif";
+import { GROWTH_LOOKS } from "./growthCard";
 import { ideaMotifOf } from "./ideaMotif";
 import { madeMotifOf } from "./madeMotif";
 import { meMotifOf } from "./meMotif";
@@ -23,14 +25,14 @@ const ownWords = (look: string): MoreKey[] => (isDrawnLook(look) ? drawnFields(l
 /** without what isn't set; nothing at all when nothing is */
 export const tidyDress = (d: Dress | undefined) => (d && Object.values(d).some((v) => v !== undefined) ? (Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) as Dress) : undefined);
 
-/** A design of a section with a shelf, and where that section keeps it: Life in `items.scrap`, Influences in `items.study`, Feed in `items.comic`, Me and Made in `items.card` beside the rest. */
-export type ShelfLook = ScrapLook | NoteLook | WinLook | StudyLook | ComicAnyLook;
+/** A design of a section with a shelf, and where that section keeps it: Life in `items.scrap`, Influences in `items.study`, Growth in `items.award`, Feed in `items.comic`, Me and Made in `items.card` beside the rest. */
+export type ShelfLook = ScrapLook | NoteLook | WinLook | StudyLook | AwardLook | ComicAnyLook;
 /** Feed's older panels are listed with what they show ("Poem: a night sky and a thought cloud"): this is only their name */
 const COMIC_NAMES = [...COMIC_LOOKS, ...COMIC_POLL_LOOKS].map(([k, name]) => [k, name.split(":")[0]] as const);
 /** a design's name, whichever section with a shelf it's in */
-export const lookName = (look: string): string => [...SCRAP_LOOKS, ...NOTE_LOOKS, ...WIN_LOOKS, ...STUDY_LOOKS, ...COMIC_NAMES].find(([k]) => k === look)?.[1] ?? look;
+export const lookName = (look: string): string => [...SCRAP_LOOKS, ...NOTE_LOOKS, ...WIN_LOOKS, ...STUDY_LOOKS, ...AWARD_LOOKS, ...GROWTH_LOOKS, ...COMIC_NAMES].find(([k]) => k === look)?.[1] ?? look;
 const hasPic = (it: Item) => it.media.some((m) => m.type !== "audio");
-const autoLook = (layout: string, it: Item): string => (layout === "scrapbook" ? scrapLookOf(it.category) : layout === "windows" ? winLookOf(it.category) : layout === "study" ? studyLookOf(it.category)
+const autoLook = (layout: string, it: Item): string => (layout === "scrapbook" ? scrapLookOf(it.category) : layout === "windows" ? winLookOf(it.category) : layout === "study" ? studyLookOf(it.category) : layout === "awards" ? awardLookOf(it.category, it.mood ?? "", it.date_label, { look: "", still: it.award.still, end: it.award.end })
   : layout === "comic" ? (it.type === "poll" ? comicPollOf(it.category, it.poll_options, "", hasPic(it)) : comicLookOf(it.category)) : noteLookOf(it.category));
 
 /** The designs this card can change to: all of its section's, but in Feed a poll has its own (the ones its choices and its picture fit) and the others are for cards that aren't one. */
@@ -46,6 +48,7 @@ export function switchDesign(layout: string, it: Item, from: string, to: ShelfLo
     const rest = Object.keys(card).length ? { card: { ...it.card, ...card } } : {};
     return layout === "scrapbook" ? { scrap: { ...it.scrap, ...scrap, look: to as ScrapLook | "" }, ...rest }
       : layout === "study" ? { study: { ...it.study, look: to as StudyLook | "" }, ...rest }
+      : layout === "awards" ? { award: { ...it.award, look: to as AwardLook | "" }, ...rest }
       : layout === "comic" ? { comic: { ...it.comic, look: to as ComicAnyLook | "" }, ...rest }
       : { card: { ...it.card, ...card, look: to as NoteLook | WinLook | "" } };
   };

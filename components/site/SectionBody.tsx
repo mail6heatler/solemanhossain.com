@@ -28,6 +28,8 @@ import { isProjectLook } from "@/lib/projectCard";
 import { isMeLook } from "@/lib/meCard";
 import { isIdeaLook } from "@/lib/ideaCard";
 import { isFeedLook } from "@/lib/feedCard";
+import { awardLookOf } from "@/lib/awardItem";
+import { isGrowthLook } from "@/lib/growthCard";
 import { isLifeLook } from "@/lib/lifeCard";
 import { isTemplate } from "@/lib/cardTemplates";
 import { scrapLookOf } from "@/lib/scrapItem";
@@ -421,7 +423,8 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
       <AwardCard key={it.id} it={it} l={lookFor(it)} index={i} count={items.length} code={section.code} fallback={section.nav_label || section.title} owner={owner} href={href(section, it)}
         vt={vt(it.id)} zoom={zoom(it)} confetti={fx.confetti} bar={(p) => <StickerBar id={it.id} href={href(section, it)} label={it.title} talk={it.talk} parts={stickerParts(p)} reactions={fx.reactions} />} />
     ));
-    return row("grid3 tkt-row aw-row", <>{cells}{!grid && items.length > 0 && items.length <= 2 && <AwardMore />}{!grid && fx.awardfx && <TicketRider className="aw-rider" count={items.length}><i className="aw-can" /><i className="aw-cone" /><AwardToonFx /></TicketRider>}</>);
+    return row("grid3 tkt-row aw-row", <>{cells}{!grid && items.length > 0 && items.length <= 2 && <AwardMore />}{!grid && fx.awardfx && <TicketRider className="aw-rider" count={items.length}><i className="aw-can" /><i className="aw-cone" /><AwardToonFx /></TicketRider>}
+      {items.some((it) => isGrowthLook(awardLookOf(it.category, it.mood ?? "", it.date_label, it.award))) && <ProjectFx motion={fx.awardfx} of="growth" />}</>);
   }
 
   // short thoughts as a comic: each entry is a panel its subsection picks, and a brain flies along and pops the one it reaches

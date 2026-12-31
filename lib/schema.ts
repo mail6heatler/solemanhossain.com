@@ -849,6 +849,28 @@ When there''s a new version, APEX offers it the next time you open it.',
      card = ((CASE WHEN i.card LIKE '{%' THEN i.card::jsonb - 'parts' ELSE '{}'::jsonb END) || v.card::jsonb)::text
    FROM sections s, v
    WHERE s.id = i.section_id AND s.slug = 'feed' AND s.layout = 'comic' AND regexp_replace(trim(i.title), '\\s+', ' ', 'g') = v.was AND EXISTS (SELECT 1 FROM first)`,
+  // 2027-01-01, the owner: "build all of them existing and new 6 ... keep a restore point if i want old exisiting back" (lib/growthCard.ts): every achievement as the thing
+  // it is, but one that answers. Only the look and the card's own words change: titles, stories, details, pictures, dates and order stay, and nothing here is made up (the bib's
+  // number and the LeetCode count are on the pictures). The cards as they were are kept first; sizes dragged for the old cards go, because they'd misplace the new pieces
+  `INSERT INTO secrets (key, value)
+   SELECT 'g6_cards_before', json_agg(row_to_json(i))::text FROM items i JOIN sections s ON s.id = i.section_id WHERE s.slug = 'growth' HAVING COUNT(*) > 0
+   ON CONFLICT (key) DO NOTHING`,
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g6-cards') ON CONFLICT DO NOTHING RETURNING key),
+   v (was, look, card) AS (VALUES
+     ('Hybrid 3D-CNN and Vision Transformer Framework for Multi-Class Retinal Disease Classification', 'journal', '{"more": {"steps": "Eye scans\\n3D-CNN\\nVision Transformer\\nWhich disease"}}'),
+     ('IEEE BECITHCON 2025', 'framed', '{}'),
+     ('2nd Runner-Up at NASA Space Apps Dhaka 2026', 'pressrun', '{"more": {"caps": "\\nThe whole team\\nThe plaque\\nThe award ceremony"}}'),
+     ('NASA Space Apps Dhaka 2026: Certificate of Achievement', 'polaris', '{}'),
+     ('Data Officer at T.K. Group', 'tapin', '{}'),
+     ('CSE Student at North South University', 'brainscan', '{"more": {"scores": "Python 70\\nJava/C 20\\nWhy won’t this model converge?! 10"}}'),
+     ('A Systematic Computational Analysis of Historical Text Sources Using Modern Digital Processing Tools', 'matcher', '{}'),
+     ('Inspiring Bangladesh Half Marathon 2026', 'racebib', '{"more": {"num": "7090", "label": "21.1 km", "caps": "\\nThe medal\\nA selfie with the medal"}}'),
+     ('LeetCode Century: 100 Problems Solved', 'hundred', '{"more": {"num": "391"}}'),
+     ('Research Assistant', 'oldbadge', '{}'))
+   UPDATE items i SET award = ((CASE WHEN i.award LIKE '{%' THEN i.award::jsonb ELSE '{}'::jsonb END) || jsonb_build_object('look', v.look))::text,
+     card = ((CASE WHEN i.card LIKE '{%' THEN i.card::jsonb - 'parts' ELSE '{}'::jsonb END) || v.card::jsonb)::text
+   FROM sections s, v
+   WHERE s.id = i.section_id AND s.slug = 'growth' AND s.layout = 'awards' AND regexp_replace(trim(i.title), '\\s+', ' ', 'g') = v.was AND EXISTS (SELECT 1 FROM first)`,
 ];
 
 type SeedItem = {

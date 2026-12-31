@@ -5,10 +5,11 @@ import { LAYOUTS, MOODS, REACTION_EMOJIS, RIBBON_SIZE, STUDY_STATUSES, TRIP_STAT
 import { BAR_BOXES, type BarBox } from "@/lib/cardBar";
 import { STUDY_LOOKS, STUDY_MEDIA, studyLookOf, type StudyLook, type StudyMedia } from "@/lib/studyItem";
 import { SCRAP_DAYS, SCRAP_LOOKS, SCRAP_MOTIFS, scrapLookOf, scrapMotifOf, type ScrapMotif } from "@/lib/scrapItem";
-import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
+import { AWARD_LOOKS, awardMax, awardLookOf, awardPageOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
 import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf, voteWordOf, type ComicAnyLook } from "@/lib/comicItem";
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
 import { FEED_LOOKS, isFeedLook } from "@/lib/feedCard";
+import { GROWTH_LOOKS } from "@/lib/growthCard";
 import { PROJECT_LOOKS, isProjectLook } from "@/lib/projectCard";
 import { DRAWN_HINTS, drawnFields, hasBack, isDrawnLook } from "@/lib/drawnCard";
 import { TEMPLATES, hasShelf, isFeedTemplate, isIdeaTemplate, isMadeTemplate, isTemplate, type MyTemplate } from "@/lib/cardTemplates";
@@ -97,6 +98,8 @@ const NAMES: Record<string, string> = {
 const LIFE_PARTS = { subtitle: "Line under the title", body: "Story (on the back)", tags: "Tags (on the back)", sub: "Looks like & subsection", date: "Date (on the back)", place: "Place (on the back)", mood: "Mood (on the back)", status: "Status (on the back)", links: "Buttons (on the back)", pic: "Pictures", scene: "Drawing without a picture", "pj-ask": "Main button", "pj-switch": "Button that turns it over" };
 /** what Feed's drawn cards call theirs (lib/feedCard.ts) */
 const FEED_PARTS = { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Caption", "pj-art": "The scene", pic: "Picture", "pj-fly": "Main button", poll: "Choices" };
+/** what G6's drawn cards call theirs (lib/growthCard.ts) */
+const GROWTH_PARTS = { ...LIFE_PARTS, sub: "Looks like & subsection", specs: "Details", company: "Details", face: "Card photo", pic: "Pictures" };
 const BY_LOOK: Record<string, Record<string, string>> = {
   ...Object.fromEntries(FEED_LOOKS.map(([k]) => [k, FEED_PARTS])),
   wrestle: { ...FEED_PARTS, "pj-say": "What the robot says", "pj-note": "What Mini Shourobh says" },
@@ -151,6 +154,16 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   tong: { ...LIFE_PARTS, "pj-art": "The tea stall", "pj-num": "Stall's sign" },
   gym: { ...LIFE_PARTS, "pj-art": "The gym", "pj-num": "Rep counter", days: "Plates (ticked days)" },
   ...Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, { ...LIFE_PARTS, "pj-art": "Drawing", "tp-obj": `The ${t.name.toLowerCase()}`, rows: t.rows.many, "tp-row": t.rows.many, "tp-label": t.label.label, ...(isMadeTemplate(k) || isIdeaTemplate(k) || isFeedTemplate(k) ? { links: "Buttons (the first is on the front)" } : {}), ...(k === "ballot" ? { poll: "Choices" } : {}), ...(isMadeTemplate(k) ? { face: "Dock icon" } : {}), ...(isIdeaTemplate(k) ? { line: "Line that stuck (on the back)" } : {}) }])),
+  journal: { ...GROWTH_PARTS, "pj-art": "The figure", company: "Authors", specs: "Published in", "pj-key": "The four steps", links: "Buttons (the first is on the front)" },
+  framed: { ...GROWTH_PARTS, "pj-art": "The wall", specs: "Name plate" },
+  pressrun: { ...GROWTH_PARTS, "pj-art": "The press", title: "Headline", "pj-num": "Name of the newspaper", status: "Stamp" },
+  polaris: { ...GROWTH_PARTS, "pj-art": "The sky", "pj-say": "What it says" },
+  tapin: { ...GROWTH_PARTS, "pj-art": "The door", specs: "Staff card", "pj-pad": "Card reader", "pj-say": "What the reader says", face: "Staff card photo" },
+  brainscan: { ...GROWTH_PARTS, "pj-art": "The card", specs: "Student card", "pj-res": "The brain's parts" },
+  matcher: { ...GROWTH_PARTS, "pj-art": "The desk", company: "Authors", specs: "Authors", "pj-say": "What it asks", links: "Buttons (the first is on the front)" },
+  racebib: { ...GROWTH_PARTS, "pj-art": "The race", title: "Race on the bib", "pj-num": "Number and distance", status: "Finisher tag" },
+  hundred: { ...GROWTH_PARTS, "pj-art": "The squares", "pj-res": "How many, by how hard", links: "Buttons (the first is on the front)" },
+  oldbadge: { ...GROWTH_PARTS, "pj-art": "The case", specs: "Old staff card", "pj-say": "Line under the card", face: "Staff card photo" },
   ticket: { sub: "Carrier", band: "Pass band", title: "Destination", status: "Stamp", art: "Vehicle" },
   camera: { sub: "Camera name", band: "Camera top", status: "Stamp", art: "Vehicle" },
   bucket: { band: "Note top", art: "Bucket", status: "Stamp" },
@@ -309,13 +322,13 @@ function PartSizeFields({ ed, k, where }: { ed: Ed; k: string; where: "card" | "
   );
 }
 
-/** The card's own photo: uploaded here, so it needn't be the hero photo. Empty uses the hero photo. */
+/** The card's own photo: uploaded here, so it needn't be the hero photo. Empty uses the hero photo, but never on an achievement. */
 function FaceField({ ed }: { ed: Ed }) {
   const it = ed.item!;
   return (
     <div className="fl stu-f">
       <span className="lab">{ed.kind === "windows" ? "This project's icon in the dock" : ed.kind === "awards" ? "This staff card's photo" : <>This card&apos;s photo</>}</span>
-      <span className="hint">{ed.kind === "windows" ? "The little picture for this project in the dock under the windows. Leave it empty and the dock uses the project's first picture." : ed.kind === "awards" ? "The photo on this staff card. A picture under Pictures takes its place; with neither, it uses your hero photo." : "Upload a photo just for this card. Leave it empty and the card uses your hero photo."}</span>
+      <span className="hint">{ed.kind === "windows" ? "The little picture for this project in the dock under the windows. Leave it empty and the dock uses the project's first picture." : ed.kind === "awards" ? "The photo on this staff card. A picture under Pictures takes its place; with neither, Mini Shourobh is drawn on it like an ID photo." : "Upload a photo just for this card. Leave it empty and the card uses your hero photo."}</span>
       <UploadField key={`${it.id}:${ed.rev}`} name="face" initial={it.card.face ?? ""} useBlob={ed.data.useBlob} fallback={<i className="ti ti-user" style={{ fontSize: 20 }} />}
         onChange={(face) => ed.setItem({ card: { ...it.card, face: face || undefined } }, `face-${it.id}`)} />
     </div>
@@ -345,7 +358,7 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
     case "sub": {
       const shelf = ed.kind === "study", comic = ed.kind === "comic", wall = ed.kind === "awards", book = ed.kind === "scrapbook", hasPic = it.media.some((m) => m.type !== "audio");
       const pollLooks = comicPollChoices(it.poll_options).filter(([key]) => comicPollOf(it.category, it.poll_options, key, hasPic) === key).map(([key, label]) => [key, label] as const);
-      const looks: readonly (readonly [string, string])[] = ed.kind === "windows" ? WIN_LOOKS : ed.kind === "tickets" ? TRIP_LOOKS : shelf ? STUDY_LOOKS : comic ? (it.type === "poll" ? pollLooks : COMIC_LOOKS) : wall ? AWARD_LOOKS : book ? SCRAP_LOOKS : NOTE_LOOKS;
+      const looks: readonly (readonly [string, string])[] = ed.kind === "windows" ? WIN_LOOKS : ed.kind === "tickets" ? TRIP_LOOKS : shelf ? STUDY_LOOKS : comic ? (it.type === "poll" ? pollLooks : COMIC_LOOKS) : wall ? [...AWARD_LOOKS, ...GROWTH_LOOKS] : book ? SCRAP_LOOKS : NOTE_LOOKS;
       const autoKey = ed.kind === "windows" ? winLookOf(it.category) : ed.kind === "tickets" ? tripLookOf(it.category) : shelf ? studyLookOf(it.category) : comic ? (it.type === "poll" ? comicPollOf(it.category, it.poll_options, "", hasPic) : comicLookOf(it.category)) : wall ? awardLookOf(it.category, it.mood, it.date_label, { look: "", still: it.award.still, end: it.award.end }) : book ? scrapLookOf(it.category) : noteLookOf(it.category);
       const auto = [...looks, ...COMIC_LOOKS, ...AWARD_LOOKS, ...SCRAP_LOOKS, ["buttons", "Big comic buttons"] as const].find(([key]) => key === autoKey)?.[1] ?? "";
       return <>
@@ -566,7 +579,7 @@ function ProjectFields({ ed }: { ed: Ed }) {
 
 /** What an achievement's card says beyond its title: a job's position, company and dates, a certificate's issuer and credential, who awarded a prize. */
 function AwardFields({ ed }: { ed: Ed }) {
-  const it = ed.item!, a = it.award, look = ed.card as AwardLook;
+  const it = ed.item!, a = it.award, look = awardPageOf(ed.card as AwardLook);
   const job = jobFromTitle(it.title);
   const set = (patch: Partial<AwardInfo>, tag?: string) => ed.setItem({ award: { ...a, ...patch } }, tag);
   const T = (k: "position" | "company" | "start" | "end" | "issuer" | "issued" | "expires" | "credential" | "by" | "authors" | "venue" | "doi" | "dept", label: string, ph: string, off = false) => (
@@ -747,7 +760,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
             {ed.kind === "scrapbook"
               ? <Sw label="Pages come alive" hint="A black marker travels the row and wakes the page it reaches: it lifts, the tape is pressed, the stamps and the patch land, the pin drops, the plates go on the bar, the time card is punched in, the pile fans out. A trunk, a shirt, a lift, a stage, a pitch, a tea stall or a gym brings out its next picture." on={draft.scrapfx} onChange={(scrapfx) => ed.setDraft((d) => ({ ...d, scrapfx }))} />
               : ed.kind === "awards"
-              ? <Sw label="The wall comes alive" hint="A spotlight travels the wall and wakes the card it reaches: a staff card scans, a certificate's seal shines, flashes go off on the red carpet." on={draft.awardfx} onChange={(awardfx) => ed.setDraft((d) => ({ ...d, awardfx }))} />
+              ? <Sw label="The wall comes alive" hint="A spotlight travels the wall and wakes the card it reaches: a staff card scans, a certificate's seal shines, flashes go off on the red carpet, the race is run again, the paper prints its next page." on={draft.awardfx} onChange={(awardfx) => ed.setDraft((d) => ({ ...d, awardfx }))} />
               : ed.kind === "comic"
               ? <Sw label="Panels come alive" hint="A brain flies along the strip and wakes the card it reaches: arms wrestle, pigeons fly, a strip is told, the cooker whistles, trains leave, votes drop into the box." on={draft.comicfx} onChange={(comicfx) => ed.setDraft((d) => ({ ...d, comicfx }))} />
               : ed.kind === "study"

@@ -88,7 +88,7 @@ function draw(a: Arm, el: Parts, x: number, y: number, w: number) {
 }
 
 /** plays his salute or wave once on one photo, whichever it's drawn for; the answer stops it */
-function playToon(toon: Element): (() => void) | null {
+export function playToon(toon: Element): (() => void) | null {
   const a = ARMS[toon.classList.contains("student") ? "student" : "office"], wait = a.delay;
   const ink = toon.querySelector<SVGPathElement>(".aw-a-ink"), sl = toon.querySelector<SVGPathElement>(".aw-a-sl"), hand = toon.querySelector<SVGGElement>(".aw-a-hand");
   if (!ink || !sl || !hand) return null;
@@ -117,7 +117,7 @@ export default function AwardToonFx() {
     const stop = (cell: Element) => { runs.get(cell)?.(); runs.delete(cell); };
     const play = (cell: Element) => {
       const toon = cell.querySelector(".aw-toon");
-      if (!toon || calm.matches || document.documentElement.classList.contains("lite") || !cell.closest(".fx-awardfx")) return;
+      if (!toon || toon.closest(".pj") /* a drawn card plays his arm itself (growthEngine.ts) */ || calm.matches || document.documentElement.classList.contains("lite") || !cell.closest(".fx-awardfx")) return;
       const stop = playToon(toon);
       if (stop) runs.set(cell, stop);
     };

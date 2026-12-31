@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
+import { AWARD_LOOKS, awardMax, awardLookOf, awardPageOf, jobFromTitle, type AwardInfo, type AwardLook, type AwardOldLook } from "@/lib/awardItem";
 
-const HINTS: Record<AwardLook, string> = {
+const HINTS: Record<AwardOldLook, string> = {
   trophy: "A star on the red carpet, for the very best ones. A picture goes with its story, under the star.",
   cert: "Add a picture under Photos and it fills the gold frame, whatever its shape. With no picture, a certificate with your name, Issued by and Issue date is drawn.",
   id: "The entry's picture goes on the card (without one, Mini Shourobh in a blazer and tie, drawn like an ID photo, who salutes), with your name under it. Its Status is the stamp. With no Status, it says Now.",
@@ -50,7 +50,7 @@ export default function AwardDetails({ initial, title, category, mood, date }: {
           <option value="">Automatic, from its subsection: {autoName}</option>
           {AWARD_LOOKS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
         </select>
-        <div className="hint">{HINTS[look]}</div>
+        <div className="hint">{HINTS[awardPageOf(look)]}</div>
       </div>
       {(look === "id" || look === "plate") && (
         <>
