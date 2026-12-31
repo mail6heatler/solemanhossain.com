@@ -3,30 +3,36 @@ import type { Look } from "@/lib/contentStyle";
 import { capsOf } from "@/lib/lifeCard";
 import { SCRAP_MOTIFS, scrapMotifOf, type ScrapMotif } from "@/lib/scrapItem";
 import { dressNew, type DressLayout } from "@/lib/cardDress";
-import { TEMPLATES, templateWord, type Row, type TemplateLook } from "@/lib/cardTemplates";
+import { ME_MOTIFS, meIcon, meMotifOf, type MeMotif } from "@/lib/meMotif";
+import { TEMPLATES, isMeTemplate, templateWord, type Row, type TemplateLook } from "@/lib/cardTemplates";
 import type { MoreKey } from "@/lib/projectCard";
 import { MotifIcon, Scene } from "./scrapArt";
 import { Back, Buttons, Shot, hasMore, picsOf } from "./CardSides";
 import { Box, CardLink, partFn, type PartAttrs, type PartFn } from "./cardParts";
 import { LIFE_STAGES } from "./tplLife";
+import { ME_STAGES } from "./tplMe";
+import { saidOn } from "./tplParts";
 
-/** What a template's drawing gets to work with (tplLife.tsx): the picture in its frame, the words of the list, and the small drawing on the thing. */
+const STAGES = { ...LIFE_STAGES, ...ME_STAGES };
+
+/** What a template's drawing gets to work with (tplLife.tsx, tplMe.tsx): the picture in its frame, the words of the list, and the small drawing on the thing. */
 export type Stage = {
   shot: React.ReactNode; rows: Row[]; /** how many pictures */ n: number; lay: DressLayout; p: PartFn; tab: { tabIndex?: number };
   /** what's written on the thing: the Card details box, else the entry's date or place */ label: string; date: string;
   /** the words of the list's first thing, which the engine changes with every press; null when there's nothing to say */ words: (className: string, none?: string) => React.ReactNode;
   /** the drawing the owner picked, small, on the thing itself */ badge: React.ReactNode;
+  /** no picture and no drawing chosen for its place: a thing of Me's then stands alone, bigger, with no empty frame beside it */ alone: boolean;
 };
 
 /** the story's first words, without their marks (#, **, links), for the layouts that show some of it on the front */
 const plain = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^[#>\-*+\s]+/gm, "").replace(/[*_`~]/g, "").replace(/\s+/g, " ").trim().slice(0, 420);
 
 /** The drawing where a picture would go: one of ours, an emoji, or the owner's own cut-out, whole, on the thing's own colour. */
-function Art({ art, motif }: { art: string; motif: ScrapMotif }) {
+function Art({ art, motif, me }: { art: string; motif: ScrapMotif; me: MeMotif | null }) {
   if (art.startsWith("e:")) return <span className="tpc-rays"><span className="tpc-emo">{art.slice(2)}</span></span>;
   // eslint-disable-next-line @next/next/no-img-element
   if (art.startsWith("u:")) return <span className="tpc-rays"><img className="tpc-cut" src={art.slice(2)} alt="" loading="lazy" decoding="async" /></span>;
-  return <Scene motif={motif} />;
+  return me ? <span className="tpc-rays"><i className={`tpc-emo ti ti-${meIcon(me)}`} aria-hidden /></span> : <Scene motif={motif} />;
 }
 
 /**
@@ -34,7 +40,8 @@ function Art({ art, motif }: { art: string; motif: ScrapMotif }) {
  * carrom board) comes from the section's own file of drawings; the picture, the words, the three buttons and the back are the same for all, and so are the
  * live editor's labels. It stands here finished with the first picture out; tplEngine.ts brings it to life. It shares the drawn cards' frame (`.pj`).
  */
-export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, bar }: {
+export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, bar, cls = "", style }: {
+  /** in a row without cells, what the size and look controls give the card itself */ cls?: string; style?: React.CSSProperties;
   it: Item; l: Look; look: TemplateLook; href: string; zoom?: React.ReactNode; edit?: boolean; turned?: boolean;
   foot?: (a: { bar: PartAttrs; talk: PartAttrs }) => React.ReactNode; bar?: (p: PartFn) => React.ReactNode;
 }) {
@@ -45,15 +52,17 @@ export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, b
   const date = l.hide("date") ? "" : it.date_label.trim(), place = l.hide("date") ? "" : it.location.trim();
   const sub = l.hide("subtitle") ? "" : it.subtitle.trim(), story = lay === "photo" ? "" : plain(it.body);
   const art = d?.art ?? "", own = art.startsWith("m:") ? (art.slice(2) as ScrapMotif) : "";
-  const motif = scrapMotifOf(it, SCRAP_MOTIFS.some(([k]) => k === own) ? own : it.scrap.motif);
+  const me = isMeTemplate(look), mine = art.slice(2) as MeMotif; // each section has its own small drawings
+  const motif = scrapMotifOf(it, SCRAP_MOTIFS.some(([k]) => k === own) ? own : it.scrap.motif), meMotif = me ? (art.startsWith("m:") && ME_MOTIFS.some(([k]) => k === mine) ? mine : meMotifOf(it)) : null;
+  const alone = me && !pics.length && !art;
 
   /** letters of the longest thing on the list, so its lettering is one size whichever is showing; a long one goes on two lines */
-  const longest = (list: string[]) => { const n = Math.max(1, ...list.map((t) => t.length)), word = Math.max(1, ...list.flatMap((t) => t.split(" ").map((x) => x.length))); return { n: n <= 15 ? n : Math.max(word, Math.ceil(n / 2) + 2), two: n > 15 }; };
+  const longest = (list: string[]) => { const n = Math.max(1, ...list.map((t) => t.length)), word = Math.max(1, ...list.flatMap((t) => t.split(" ").map((x) => x.length))); return { n: n <= 15 ? n : Math.max(word, Math.ceil(n / 2) + 2), two: n > 15, word }; };
   const words: Stage["words"] = (className, none = "") => {
-    const first = rows[0] ?? { t: none, s: "" }, size = longest(rows.length ? rows.map((r) => r.t) : [none]);
+    const list = rows.map((r) => saidOn(look, r.t, r.s)), first = list[0] ? { t: list[0][0], s: list[0][1] } : { t: none, s: "" }, size = longest(rows.length ? rows.map((r) => r.t) : [none]);
     if (!first.t && !first.s && !rows.length) return null;
     return (
-      <span className={`tpc-words ${className}${size.two ? " two" : ""}`} data-lf="row" data-rows={JSON.stringify(rows.map((r) => [r.t, r.s]))} {...p("tp-row", { "--rn": size.n } as React.CSSProperties)}>
+      <span className={`tpc-words ${className}${size.two ? " two" : ""}`} data-lf="row" data-rows={JSON.stringify(list)} {...p("tp-row", { "--rn": size.n, "--rw": size.word } as React.CSSProperties)}>
         <b data-lf="rt">{first.t}</b>{(first.s || rows.some((r) => r.s)) && <small data-lf="rs">{first.s}</small>}
       </span>
     );
@@ -61,17 +70,19 @@ export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, b
   const badge = (
     <span className={`tpc-badge${art.startsWith("u:") ? " cut" : ""}`} aria-hidden {...p("tp-badge")}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {art.startsWith("e:") ? art.slice(2) : art.startsWith("u:") ? <img src={art.slice(2)} alt="" loading="lazy" decoding="async" /> : <MotifIcon motif={motif} />}
+      {art.startsWith("e:") ? art.slice(2) : art.startsWith("u:") ? <img src={art.slice(2)} alt="" loading="lazy" decoding="async" /> : meMotif ? <i className={`ti ti-${meIcon(meMotif)}`} /> : <MotifIcon motif={motif} />}
     </span>
   );
-  const stage = LIFE_STAGES[look]({
-    shot: <Shot pics={pics} title={it.title} none={<Art art={art} motif={motif} />} p={p} />, rows, n: pics.length, lay, p, tab: edit ? { tabIndex: -1 } : {}, date, words, badge,
-    label: v("label") || (look === "tiffin" || look === "ricksha" ? place.split(",")[0].trim() : date),
+  const from = T.label.from;
+  const stage = STAGES[look]({
+    alone,
+    shot: <Shot pics={pics} title={it.title} none={<Art art={art} motif={motif} me={meMotif} />} p={p} />, rows, n: pics.length, lay, p, tab: edit ? { tabIndex: -1 } : {}, date, words, badge,
+    label: v("label") || (from === "place" ? place.split(",")[0].trim() : from === "sub" ? (it.category === it.title ? "" : it.category) : date),
   });
   const long = it.title.length > 30 ? " pj-t3" : it.title.length > 19 ? " pj-t2" : "";
 
   return (
-    <div className={`card pj lfc tpc tpc-${look} mat-${mat} ly-${lay}${pics.length ? "" : " no-pic"}${turned && more ? " lf-over" : ""}`} style={vars as React.CSSProperties}
+    <div className={`card pj lfc tpc tpc-${look} mat-${mat} ly-${lay}${pics.length ? "" : " no-pic"}${alone ? " tpc-alone" : ""}${turned && more ? " lf-over" : ""}${cls}`} style={{ ...style, ...vars } as React.CSSProperties}
       data-pace={d?.pace ? d.pace / 100 : undefined} data-still={d?.still ? "" : undefined} data-quiet={d?.quiet ? "" : undefined}>
       <Box bare={l.hide("bar")} foot={bar ? bar(p) : foot?.({ bar: p("reacts"), talk: p("comments") })} footClass={bar ? "stb-foot" : undefined} to={edit || bar ? undefined : href} label={it.title} fullAttrs={p("open")}
         full={bar ? undefined : edit ? <span className="full-view" role="button" {...p("open")}><span>Full view</span><i className="ti ti-arrow-right" aria-hidden /></span> : undefined}>

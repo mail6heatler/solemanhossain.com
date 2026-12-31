@@ -6,8 +6,8 @@ import { LIVE_THEMES, MOODS, SKIN_LABELS, hasStudio, type Skin } from "@/lib/set
 import { cardLookOf } from "@/lib/cardLook";
 import { hasBack, isDrawnLook } from "@/lib/drawnCard";
 import { MINE_MAX, TEMPLATES, hasShelf, isTemplate, type MyTemplate } from "@/lib/cardTemplates";
-import { switchDesign } from "@/lib/cardSwitch";
-import { SCRAP_LOOKS, type ScrapLook } from "@/lib/scrapItem";
+import { lookName, switchDesign, type ShelfLook } from "@/lib/cardSwitch";
+import { isMeLook } from "@/lib/meCard";
 import { isIdeaLook } from "@/lib/ideaCard";
 import { isDressed } from "@/lib/cardDress";
 import { LIMITS, SIZE_PRESETS, cleanStyle, isCustom, lookOf, mergeStyles } from "@/lib/contentStyle";
@@ -69,7 +69,7 @@ const overwrites = (cur: unknown, was: unknown): boolean => {
   const filled = (v: unknown) => (typeof v === "string" && v.trim() !== "") || (Array.isArray(v) && v.length > 0);
   return filled(cur) && !same(cur, was);
 };
-const partNameOfLook = (look: string) => `“${SCRAP_LOOKS.find(([k]) => k === look)?.[1] ?? look}”`;
+const partNameOfLook = (look: string) => `“${lookName(look)}”`;
 /** what opens beside the card itself, wherever it was asked for */
 const BESIDE = ["dress", "rows", "project"];
 const FV_WIDTH = 1040;
@@ -209,7 +209,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     ? <TripCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} trip={trip} href="#" route={false} edit bar={stickers(it)} />
     : win
     ? <WinCard it={it} l={lookFor(it)} href="#" home={draft.section.nav_label || draft.section.title} slug={draft.section.slug} edit bar={stickers(it)} />
-    : <NoteCard it={it} l={lookFor(it)} index={draft.items.indexOf(it)} factNo={factNo(it)} href="#" owner={owner} face={it.card.face ? <img src={it.card.face} alt="" loading="lazy" /> : faceIcon} edit bar={stickers(it)} />;
+    : <NoteCard it={it} l={lookFor(it)} index={draft.items.indexOf(it)} factNo={factNo(it)} href="#" owner={owner} face={it.card.face ? <img src={it.card.face} alt="" loading="lazy" /> : faceIcon} edit turned={turned && it.id === sel} bar={stickers(it)} />;
   const cardSize = (it: Item) => { const s = mergeStyles(settings.contentStyle, draft.section.style, it.style); const p = s.size && s.size !== "custom" ? SIZE_PRESETS[s.size] : null; return { w: p?.w ?? s.w ?? 340, h: p?.h ?? s.h ?? 440 }; }; // every section's cards start at G1's size (2026-11-28)
   // the Buttons panel (React, Comment, Share, Open, LIVE): one switch per card and one for the section, stored with the hide choices (contentStyle
   // hide `bar`); turning it back on where a level above hides it says "show" rather than forgetting, so the button always does what it says
@@ -295,10 +295,10 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     items.splice(Math.max(pins, items.findIndex((x) => x.id === sel) + 1), 0, it);
     return { ...d, items };
   });
-  const add = (type: "post" | "poll", category: string, look?: ScrapLook, mine?: MyTemplate) => {
+  const add = (type: "post" | "poll", category: string, look?: ShelfLook, mine?: MyTemplate) => {
     const id = nextId.current--;
     const it: Item = { ...data.blank, id, type, category, section_id: draft.section.id, title: type === "poll" ? "New poll" : win ? "New project" : trips ? "New trip" : "New card", poll_options: type === "poll" ? ["Option A", "Option B"] : [] };
-    insert(look ? { ...it, ...switchDesign(it, "", look, mine) } : it);
+    insert(look ? { ...it, ...switchDesign(kind, it, "", look, mine) } : it);
     setSel(id);
     setTurned(false);
     setAdding(null);
@@ -308,10 +308,10 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     say(`A new ${type === "poll" ? "poll" : "card"}${category ? ` in “${category}”` : ""}. Type its title${look && isTemplate(look) ? `, then add its photos and ${TEMPLATES[look].rows.many.toLowerCase()}` : ""}.`);
   };
   /** Another design for the open card: its words, photos and list stay (lib/cardSwitch.ts). */
-  const switchTo = (look: ScrapLook | "", mine?: MyTemplate) => {
+  const switchTo = (look: ShelfLook | "", mine?: MyTemplate) => {
     if (!item) return;
     setTyping(null);
-    setItem(switchDesign(item, card, look, mine));
+    setItem(switchDesign(kind, item, card, look, mine));
   };
   const keepMine = (t: MyTemplate) => {
     if (draft.section.templates.length >= MINE_MAX) { say(`A section keeps up to ${MINE_MAX} templates of your own. Remove one first (Change design, My templates).`, { bad: true }); return; }
@@ -323,7 +323,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     const el = document.querySelector<HTMLElement>(".stu-cardbox .stu-one .pj"), n = ++running.current;
     if (!el || !item) return;
     setTurned(false);
-    const { play: run } = await (isTemplate(card) ? import("@/components/site/tplEngine") : import("@/components/site/lifeEngine"));
+    const { play: run } = await (isTemplate(card) ? import("@/components/site/tplEngine") : isMeLook(card) ? import("@/components/site/meEngine") : import("@/components/site/lifeEngine"));
     const ok = () => running.current === n && el.isConnected;
     if (ok()) await run(el, ok);
     if (running.current === n) setCardRun((r) => r + 1);

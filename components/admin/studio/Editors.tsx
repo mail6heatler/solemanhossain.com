@@ -4,13 +4,14 @@ import type { Item } from "@/lib/data";
 import { LAYOUTS, MOODS, REACTION_EMOJIS, RIBBON_SIZE, STUDY_STATUSES, TRIP_STATUSES, hasStudio } from "@/lib/settings";
 import { BAR_BOXES, type BarBox } from "@/lib/cardBar";
 import { STUDY_LOOKS, STUDY_MEDIA, studyLookOf, type StudyLook, type StudyMedia } from "@/lib/studyItem";
-import { SCRAP_DAYS, SCRAP_LOOKS, SCRAP_MOTIFS, scrapLookOf, scrapMotifOf, type ScrapLook, type ScrapMotif } from "@/lib/scrapItem";
+import { SCRAP_DAYS, SCRAP_LOOKS, SCRAP_MOTIFS, scrapLookOf, scrapMotifOf, type ScrapMotif } from "@/lib/scrapItem";
 import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
 import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf, voteWordOf, type ComicAnyLook } from "@/lib/comicItem";
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
 import { PROJECT_LOOKS, isProjectLook } from "@/lib/projectCard";
 import { DRAWN_HINTS, drawnFields, hasBack, isDrawnLook } from "@/lib/drawnCard";
 import { TEMPLATES, hasShelf, isTemplate, type MyTemplate } from "@/lib/cardTemplates";
+import type { ShelfLook } from "@/lib/cardSwitch";
 import { MAX_TICKS, TRIP_VEHICLES, type TickLine } from "@/lib/tripPass";
 import { codeFor, tripContext } from "@/components/site/TripFrame";
 import { cleanStyle, isCustom, mergeStyles } from "@/lib/contentStyle";
@@ -184,7 +185,7 @@ export type Ed = {
   remove: (it: Item) => void; duplicate: (it: Item) => void; play: () => void; busy: boolean;
   open: (scope: "card" | "fv" | "sec", key: string) => void;
   /** the section's designs as pictures, dressing this card (DressFields.tsx), and one round of its movement in the preview */
-  openShelf: () => void; switchTo: (look: ScrapLook | "", mine?: MyTemplate) => void; keepMine: (t: MyTemplate) => void; playCard: () => void;
+  openShelf: () => void; switchTo: (look: ShelfLook | "", mine?: MyTemplate) => void; keepMine: (t: MyTemplate) => void; playCard: () => void;
   /** the full view's parts as drawn, and how to place or size one */
   blocks: FvBox[]; setBlock: (part: string, box: FvBox) => void;
   setPartSize: (key: string, size: PartSize | undefined, stroke?: number) => void;
@@ -335,7 +336,7 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
         <Pills options={cats} value={it.category} onPick={(c) => ed.setItem({ category: c })} />
         <div className="fl stu-f">
           <label className="lab" htmlFor="stu-look">Looks like</label>
-          <select id="stu-look" value={shelf ? it.study.look : comic ? it.comic.look : wall ? it.award.look : book ? it.scrap.look : it.card.look} onChange={(e) => (shelf ? ed.setItem({ study: { ...it.study, look: e.target.value as StudyLook | "" } }) : book ? ed.switchTo(e.target.value as ScrapLook | "") : wall ? ed.setItem({ award: { ...it.award, look: e.target.value as AwardLook | "" } }) : comic ? ed.setItem({ comic: { ...it.comic, look: e.target.value as ComicAnyLook | "" } }) : ed.setItem({ card: { ...it.card, look: e.target.value as Item["card"]["look"] } }))}>
+          <select id="stu-look" value={shelf ? it.study.look : comic ? it.comic.look : wall ? it.award.look : book ? it.scrap.look : it.card.look} onChange={(e) => (shelf ? ed.setItem({ study: { ...it.study, look: e.target.value as StudyLook | "" } }) : book || (hasShelf(ed.kind) && it.type !== "poll") ? ed.switchTo(e.target.value as ShelfLook | "") : wall ? ed.setItem({ award: { ...it.award, look: e.target.value as AwardLook | "" } }) : comic ? ed.setItem({ comic: { ...it.comic, look: e.target.value as ComicAnyLook | "" } }) : ed.setItem({ card: { ...it.card, look: e.target.value as Item["card"]["look"] } }))}>
             <option value="">Automatic, from its subsection: {auto}</option>
             {hasShelf(ed.kind)
               ? <><optgroup label="New templates">{looks.filter(([key]) => isTemplate(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</optgroup><optgroup label="♛ Heritage: your original designs">{looks.filter(([key]) => !isTemplate(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</optgroup></>
@@ -738,7 +739,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
               ? <Sw label="Trips come alive" hint="The vehicle travels the route and each frame wakes as it arrives: the camera records, the bucket's handle swings, the stamp lands." on={draft.tripfx} onChange={(tripfx) => ed.setDraft((d) => ({ ...d, tripfx }))} />
               : ed.kind === "windows"
               ? <Sw label="Windows come alive" hint="Windows pop open as they arrive, their apps start up and the dock swells and bounces." on={draft.windowfx} onChange={(windowfx) => ed.setDraft((d) => ({ ...d, windowfx }))} />
-              : <Sw label="Cards come alive" hint="Each card's own little show: the disc spins, the pen writes, the TV changes channel, the manual opens." on={draft.notefx} onChange={(notefx) => ed.setDraft((d) => ({ ...d, notefx }))} />}
+              : <Sw label="Cards come alive" hint="Each card's own little show: the disc spins, the pen writes, the TV changes channel, the parrot pulls out an envelope, the clock goes to the next hour." on={draft.notefx} onChange={(notefx) => ed.setDraft((d) => ({ ...d, notefx }))} />}
             <Sw label="Full views arrive piece by piece" hint="An opened card's parts unfold, rise or zoom in, and its detail cards straighten when pointed at." on={draft.fullfx} onChange={(fullfx) => ed.setDraft((d) => ({ ...d, fullfx }))} />
           </div>
           <span className="hint">Every other effect is on the <a href="/admin/appearance">Appearance</a> page.</span>

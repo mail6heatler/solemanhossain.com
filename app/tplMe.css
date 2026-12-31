@@ -1,0 +1,203 @@
+/* Me's template collection (lib/cardTemplates.ts, components/site/tplMe.tsx): a fortune-teller's parrot, a mixing desk, a wall clock, a team shirt, a vending
+   machine, a scoreboard. The card and the names of its colours are app/templates.css's; the room is the size container `st`. A card without a picture is
+   `.tpc-alone`: the thing stands by itself, bigger. The parrot's feathers, the clock's face and what's printed on glass are materials, the same whatever the
+   owner picks. At rest everything is finished; tplEngine.ts moves it by transform and opacity, and what loops does so only under .pj-on */
+.tpc-badge .ti { font-size: 16px; line-height: 1; }
+.tpc-emo.ti { color: var(--oi); font-size: 40cqh; filter: none; }
+
+/* the drawing itself fills the room it measures itself by (a container can't follow its own size) */
+:is(.tia, .mxd, .wck, .jsy, .vdm, .scb) { position: relative; height: 100%; min-width: 0; }
+
+/* 1. a fortune-teller's parrot */
+.tpc-parrot .tia { --bw: clamp(74px, 29cqw, 100px); display: flex; flex-direction: column; }
+.tia-top { flex: 1 1 0; display: grid; grid-template-columns: var(--bw) minmax(0, 1fr); gap: 9px; min-height: 0; }
+.tia-bird { position: relative; z-index: 2; align-self: end; display: block; width: 100%; max-height: 100%; aspect-ratio: 96 / 134; margin-bottom: calc(var(--bw) * -.3); pointer-events: none; }
+.tia-bird svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.tia-head { transform-origin: 50% 34%; }
+.tia-held { position: absolute; left: 84%; top: 21%; width: 34%; aspect-ratio: 3 / 2; border-radius: 2px; opacity: 0; }
+.tia-side { display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; min-width: 0; min-height: 0; padding-bottom: 9px; }
+.tia-slip { --room: calc(97cqw - var(--bw) - 30px); --big: 23px; position: relative; flex: none; align-items: center; padding: 7px 12px 8px; border-radius: 3px; background: linear-gradient(90deg, var(--t) 0 4px, #0000 4px calc(100% - 4px), var(--t) calc(100% - 4px)), #fffaf0; box-shadow: 0 3px 6px -1px #0007; color: #2a190d; text-align: center; }
+.tia-slip small { color: #6a4c34; }
+.tia-box { position: relative; flex: none; height: 78px; }
+.tia-envs { position: absolute; left: calc(var(--bw) * .92); right: 9px; top: 0; bottom: 40px; display: flex; align-items: flex-end; gap: 3px; }
+.tia-env, .tia-held { background: linear-gradient(to top right, #0000 47%, #0003 48% 52%, #0000 53%) 0 0 / 50% 70% no-repeat, linear-gradient(to top left, #0000 47%, #0003 48% 52%, #0000 53%) 100% 0 / 50% 70% no-repeat, var(--t); box-shadow: inset 0 0 0 1px #0003, 0 1px 2px #0005; }
+.tia-env { flex: 1 1 0; min-width: 0; height: 36px; border-radius: 3px 3px 0 0; } .tia-env.v1 { height: 32px; } .tia-env.v2 { height: 40px; }
+.tia-front { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 9px; height: 46px; padding: 0 12px 0 calc(var(--bw) * .62); border-radius: 6px; }
+.tia-front em { min-width: 0; font: var(--fw) calc(min(17px, 230px / var(--lw, 8)) * var(--fk))/1.08 var(--ff); overflow-wrap: break-word; }
+.tpc-alone .tia { --bw: clamp(96px, 47cqw, 162px); } .tpc-alone .tia-side { justify-content: flex-start; padding-bottom: 54px; }
+.tpc-alone .tia-slip { --big: 34px; margin-block: auto; padding: 20px 13px; rotate: 1.5deg; } .tpc-alone .tia-slip small { margin-top: 4px; font-size: 14px; -webkit-line-clamp: 3; }
+
+/* 2. a mixing desk */
+.tpc-mixer .mxd { display: flex; }
+.mxd-desk { flex: 1 1 0; display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 11px 11px 8px; border-radius: 13px; }
+.mxd-top { flex: 1 1 0; display: flex; gap: 9px; min-height: 0; } .mxd-top > .lf-shot { flex: 1.3 1 0; } .mxd-top > .mxd-lcd { flex: 1 1 0; justify-content: space-evenly; }
+.tpc-mixer .lf-pic { --b: 3px; --edge: #0b1210; }
+.mxd-lcd { flex: none; display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 7px 10px 8px; border-radius: 7px; background: #0b1210; box-shadow: inset 0 2px 5px #000, 0 1px 0 #ffffff40; color: color-mix(in srgb, var(--t) 50%, #fff); }
+.mxd-name { display: flex; align-items: center; gap: 7px; min-width: 0; font: 600 max(10.5px, min(12.5px, 150px / var(--lw, 8)))/1.15 "Space Grotesk", system-ui, sans-serif; } .mxd-name em { min-width: 0; font-style: normal; overflow-wrap: break-word; }
+.mxd-name .tpc-badge { width: 20px; height: 20px; box-shadow: none; } .mxd-name .tpc-badge .ti { font-size: 13px; } .mxd-name .tpc-badge.cut { width: 26px; height: 26px; }
+.mxd-say { --room: 100px; --big: 21px; } .mxd-say b { font-size: calc(clamp(10px, var(--room) * 1.35 / var(--rw, 8), var(--big)) * var(--fk)); } .mxd-say small { font-size: 15px; }
+.mxd-vu { position: relative; display: block; height: 8px; overflow: hidden; background: repeating-linear-gradient(90deg, #0b1210 0 3px, #0000 3px 11px), linear-gradient(90deg, var(--t) 62%, #ffc94d 62% 84%, #ff5a47 84%); }
+.mxd-vu b { position: absolute; inset: 0; background: #0b1210cc; transform: translateX(calc(var(--lv) * 1%)); transition: transform calc(.5s / var(--pace, 1)) cubic-bezier(.3,1.3,.5,1); }
+.mxd-rows { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: clamp(78px, 37cqh, 124px); }
+.tpc .mxd-ch { display: flex; flex-direction: column-reverse; gap: 4px; min-width: 0; color: var(--oi); font: 600 11.5px/1.1 "Space Grotesk", system-ui, sans-serif; }
+.mxd-ch.off { visibility: hidden; }
+.mxd-ch > span { display: block; max-width: 100%; min-height: 16px; padding: 1px 0; letter-spacing: -.02em; overflow: hidden; border-radius: 4px; text-align: center; text-overflow: ellipsis; white-space: nowrap; } .mxd-ch > span:empty { display: none; }
+.mxd-ch.on > span { background: var(--t); color: var(--ti); }
+.mxd-slot { position: relative; flex: 1 1 0; display: block; min-height: 0; container-type: size; background: repeating-linear-gradient(#0000 0 9px, color-mix(in srgb, var(--oi) 40%, transparent) 9px 10px) 50% 0 / 30px 100% no-repeat; }
+.mxd-slot::before, .mxd-slot::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 7px; margin-left: -3.5px; border-radius: 4px; background: #07090b; box-shadow: 0 0 0 2px var(--of); }
+.mxd-slot::after { background: var(--t); box-shadow: none; transform: scaleY(calc(var(--lv) / 100)); transform-origin: 50% 100%; transition: transform calc(.5s / var(--pace, 1)) cubic-bezier(.3,1.3,.5,1); }
+.mxd-slot > b { position: absolute; z-index: 1; left: 50%; top: 0; width: 28px; height: 17px; margin-left: -14px; border-radius: 4px; background: linear-gradient(#0000 43%, #15181e 43% 57%, #0000 57%), linear-gradient(#fbfcfd, #a9b2bc); box-shadow: 0 2px 3px #0009, inset 0 1px 0 #fff; transform: translateY(calc((100cqh - 17px) * (1 - var(--lv) / 100))); transition: transform calc(.5s / var(--pace, 1)) cubic-bezier(.3,1.5,.5,1); }
+.tpc-alone .mxd-top { flex: none; } .tpc-alone .mxd-rows { flex: 1 1 0; height: auto; min-height: 0; } .tpc-alone .mxd-say { --room: 225px; --big: 25px; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 10px; } .tpc-alone .mxd-say small { flex: none; max-width: 58%; margin: 0; text-align: right; }
+
+/* 3. a wall clock */
+.tpc-clock .wck { --dl: clamp(100px, 41cqh, 128px); display: grid; grid-template: "s s" minmax(0, 1fr) "d w" auto / var(--dl) minmax(0, 1fr); gap: 11px 13px; }
+.wck > .lf-shot { grid-area: s; }
+.wck-dial { grid-area: d; align-self: center; justify-self: center; width: var(--dl); height: var(--dl); padding: calc(var(--dl) * .075); border-radius: 50%; }
+.wck-face { position: relative; display: block; width: 100%; height: 100%; container-type: size; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fffdf6, #f3ebd9); box-shadow: inset 0 2px 5px #0007, 0 0 0 1.5px #0006; color: #1c1712; }
+.wck-ticks { position: absolute; inset: 3%; border-radius: 50%; background: radial-gradient(closest-side, #fbf6ea 0 87%, #0000 87.5%), repeating-conic-gradient(from -1.5deg, #1c1712 0 3deg, #0000 3deg 30deg); }
+.wck-n { position: absolute; width: 24cqh; font: var(--fw) calc(15cqh * var(--fk))/1 var(--ff); text-align: center; } .wck-n.n12 { left: 38cqh; top: 10cqh; } .wck-n.n3 { right: 5cqh; top: 42.5cqh; } .wck-n.n9 { left: 5cqh; top: 42.5cqh; }
+.wck-sky { position: absolute; left: 37cqh; top: 66cqh; width: 26cqh; height: 18cqh; overflow: hidden; border-radius: 13cqh 13cqh 3cqh 3cqh; box-shadow: 0 0 0 1.5px #1c1712; }
+.wck-sky > i { position: absolute; inset: 0 0 -100%; background: radial-gradient(circle at 50% 28%, #ffc72e 0 6cqh, #0000 6.4cqh), radial-gradient(circle at 50% 74%, #f7f2dc 0 5.2cqh, #0000 5.6cqh), linear-gradient(#8fd0f2 50%, #17233f 50%); transition: transform calc(.8s / var(--pace, 1)) cubic-bezier(.4,0,.2,1); }
+.wck-h, .wck-m, .wck-s { position: absolute; left: 50cqh; bottom: 50cqh; border-radius: 9px; background: #1c1712; transform-origin: 50% 100%; }
+.wck-h { width: 6cqh; height: 25cqh; margin-left: -3cqh; } .wck-m { width: 4cqh; height: 37cqh; margin-left: -2cqh; } .wck-s { width: 1.6cqh; height: 40cqh; margin-left: -.8cqh; background: var(--t); transform: rotate(204deg); }
+.wck-pin { position: absolute; left: 45.5cqh; top: 45.5cqh; width: 9cqh; height: 9cqh; border-radius: 50%; background: var(--t); box-shadow: inset 0 0 0 1.5px #0004; }
+.wck-by { grid-area: w; align-self: center; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.wck-top { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); } .wck-top .wck-name { min-width: 0; font: 700 13px/1.15 "Space Grotesk", system-ui, sans-serif; overflow-wrap: break-word; }
+.wck-say { --room: calc(97cqw - var(--dl) - 16px); --big: 28px; } .wck-say small { color: var(--muted); font-size: 13.5px; -webkit-line-clamp: 3; }
+.tpc-alone .wck { --dl: min(70cqw, 62cqh); grid-template: "d" minmax(0, 1fr) "w" auto / minmax(0, 1fr); gap: 8px; } .tpc-alone .wck-by { align-items: center; text-align: center; } .tpc-alone .wck-say { --room: 270px; --big: 30px; align-items: center; } .tpc-alone .wck-say small { -webkit-line-clamp: 2; }
+
+/* 4. a team shirt on a hanger, seen from behind */
+.tpc-jersey .jsy { display: grid; grid-template: "r r" auto "h s" minmax(0, 1fr) "w w" auto / minmax(0, 53%) minmax(0, 1fr); gap: 0 11px; }
+.jsy-rail { grid-area: r; position: relative; z-index: 1; display: flex; justify-content: center; min-height: 13px; margin-inline: -13px; background: linear-gradient(#f0f3f6, #9aa4ae 45%, #5d666f) 0 5px / 100% 7px no-repeat; }
+.jsy-sign { max-width: 88%; padding: 4px 13px 3px; border-radius: 5px; background: var(--fg); box-shadow: 0 2px 4px #0007; color: var(--card); font: var(--fw) calc(min(16.5px, 330px / var(--lw, 8)) * var(--fk))/1.12 var(--ff); text-align: center; overflow-wrap: break-word; }
+.jsy-hang { grid-area: h; align-self: start; justify-self: center; position: relative; width: min(100%, (100cqh - 78px) * .84); margin-top: -9px; transform-origin: 50% 2%; }
+.jsy-hook { display: block; width: 74%; height: auto; margin: 0 auto; }
+.jsy-shirt { position: relative; aspect-ratio: 100 / 102; margin-top: -10%; container-type: inline-size; }
+.jsy-cut, .jsy-shade { position: absolute; inset: 0; clip-path: polygon(37% 4%, 23% 8%, 14% 14%, 1% 33%, 17% 45%, 24% 37%, 24.5% 70%, 23% 98%, 36% 99.5%, 50% 100%, 64% 99.5%, 77% 98%, 75.5% 70%, 76% 37%, 83% 45%, 99% 33%, 86% 14%, 77% 8%, 63% 4%, 58% 7.5%, 50% 9%, 42% 7.5%); }
+.jsy-shade { background: #0006; transform: translate(3px, 5px); }
+.jsy-cut::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0000 22%, #0000002e 27%, #ffffff2e 40%, #0000 54%, #00000026 74%, #0000 80%); }
+.jsy-cuff { position: absolute; top: 36.5%; width: 25%; height: 5.5%; background: var(--t); } .jsy-cuff.a { left: -2.5%; rotate: 37deg; } .jsy-cuff.b { right: -2.5%; rotate: -37deg; }
+.jsy-side { position: absolute; top: 38%; bottom: 0; width: 4%; background: var(--t); } .jsy-side.a { left: 24%; } .jsy-side.b { right: 24%; }
+.jsy-neck { position: absolute; left: 34%; top: -8.5%; width: 32%; height: 20%; border: 4cqw solid var(--t); border-radius: 50%; }
+.jsy-back { position: absolute; left: 29%; right: 29%; top: 20%; z-index: 1; color: var(--ts); font: var(--fw) calc(min(11cqw, 58cqw / var(--bn, 6)) * var(--fk) * 1.15)/1.1 var(--ff); text-align: center; text-transform: uppercase; white-space: nowrap; }
+.jsy-back { left: 20%; right: 20%; }
+.jsy-no { position: absolute; left: 20%; right: 20%; top: 36%; z-index: 1; color: var(--ts); font: var(--fw) calc(46cqw * var(--fk) * min(1, var(--fk)))/1 var(--ff); text-align: center; white-space: nowrap; } .jsy-no.s { font-size: calc(33cqw * var(--fk) * min(1, var(--fk))); top: 42%; }
+.jsy-mark { position: absolute; left: 50%; top: 58%; z-index: 1; translate: -50% -50%; scale: 1.7; } .jsy-mark.off { display: none; }
+.jsy > .lf-shot { grid-area: s; margin-top: 9px; }
+.jsy-say { --room: 290px; --big: 25px; grid-area: w; align-items: center; padding: 5px 0 3px; text-align: center; } .jsy-say small { color: var(--muted); }
+.tpc-alone .jsy { grid-template: "r" auto "h" minmax(0, 1fr) "w" auto / minmax(0, 1fr); } .tpc-alone .jsy-say { --big: 30px; } .tpc-alone .jsy-say small { font-size: 14px; }
+
+/* 5. a vending machine */
+.tpc-vending .vdm { display: flex; flex-direction: column; }
+.vdm-box { position: relative; z-index: 1; flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 8px 10px 10px; border-radius: 12px 12px 5px 5px; }
+.vdm-sign { flex: none; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 28px; } .vdm-sign em { min-width: 0; color: var(--ts); font: var(--fw) calc(min(18px, 330px / var(--lw, 8)) * var(--fk))/1.08 var(--ff); overflow-wrap: break-word; }
+.vdm-mid { flex: 1 1 0; display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 9px; min-height: 0; }
+.vdm-win { position: relative; display: flex; min-width: 0; min-height: 0; overflow: hidden; padding: 6px; border-radius: 7px; background: repeating-linear-gradient(90deg, #ffffff0f 0 2px, #0000 2px 12px), linear-gradient(#0d1218, #29323d); box-shadow: inset 0 0 0 2px #0009, inset 0 6px 12px #000a; }
+.tpc-vending .lf-pic { --b: 3px; }
+.vdm-pad { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.vdm-lcd { flex: none; padding: 4px 2px 3px; border-radius: 5px; background: #0b1210; box-shadow: inset 0 1px 4px #000; color: #ffd98a; font: 700 17px/1.1 "JetBrains Mono", ui-monospace, monospace; text-align: center; }
+.vdm-keys { flex: 1 1 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 40px); align-content: center; gap: 6px; min-height: 0; }
+.tpc .vdm-key { display: grid; place-items: center; min-width: 0; border-radius: 6px; background: linear-gradient(#fff, #ccd3da); box-shadow: 0 2px 0 #0007; color: #171a1e; font: 700 13px/1 "JetBrains Mono", ui-monospace, monospace; transition: transform .1s; } .tpc button.vdm-key:active { transform: translateY(2px); }
+.tpc .vdm-key.on { background: var(--t); color: var(--ti); } .vdm-key.off { visibility: hidden; }
+.vdm-coin { flex: none; align-self: center; width: 38px; height: 17px; border-radius: 4px; background: linear-gradient(#0a0c0e, #0a0c0e) 50% 50% / 22px 3px no-repeat, linear-gradient(#e2e7ec, #9da7b0); box-shadow: 0 1px 2px #0007; }
+.vdm-tray { position: relative; flex: none; display: grid; place-items: center; min-height: 44px; padding: 6px 10px; border-radius: 7px; background: #0a0c0f; box-shadow: inset 0 3px 7px #000; perspective: 300px; }
+.vdm-flap { position: absolute; inset: 3px; border-radius: 5px; background: linear-gradient(#ffffff1f, #ffffff0a 40%, #0000), #1c2229; transform-origin: 50% 0; }
+.vdm-tag { --room: 250px; --big: 21px; position: relative; align-items: center; color: #fff; text-align: center; } .vdm-tag small { color: #ccd4dc; }
+.vdm-feet { flex: none; height: 7px; margin-inline: 22px; background: linear-gradient(90deg, var(--od) 0 24px, #0000 24px calc(100% - 24px), var(--od) calc(100% - 24px)); }
+.vdm-shelf { flex: 1 1 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 5px 7px; min-width: 0; }
+.vdm-spot { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; } .vdm-spot.off { visibility: hidden; } .vdm-spot small { width: 100%; margin-top: 2px; border-radius: 2px; background: #8b96a1; color: #0e1318; font: 700 12.5px/1.25 "JetBrains Mono", ui-monospace, monospace; text-align: center; }
+.vdm-pack { flex: 0 1 62px; display: grid; place-items: center; width: 78%; min-height: 0; border-radius: 3px; background: repeating-linear-gradient(90deg, #0003 0 1.5px, #0000 1.5px 4px) 0 0 / 100% 5px no-repeat, repeating-linear-gradient(90deg, #0003 0 1.5px, #0000 1.5px 4px) 0 100% / 100% 5px no-repeat, linear-gradient(100deg, #ffffff66, #0000 30% 72%, #0003), var(--pk); color: var(--pi); }
+.vdm-pack b { font: 800 18px/1 "Space Grotesk", system-ui, sans-serif; } .vdm-pack.k0 { --pk: var(--t); --pi: var(--ti); } .vdm-pack.k1 { --pk: #f3ecdc; --pi: #22180f; } .vdm-pack.k2 { --pk: #2f7f6b; --pi: #fff; }
+
+/* 6. a cricket ground's scoreboard */
+.tpc-score .scb { display: flex; flex-direction: column; }
+.scb-board { position: relative; z-index: 1; flex: 1 1 0; display: flex; flex-direction: column; gap: 9px; min-height: 0; padding: 9px 12px 11px; border-radius: 8px; }
+.scb-top { flex: none; display: flex; align-items: center; justify-content: center; gap: 9px; } .scb-top em { min-width: 0; font: var(--fw) calc(17px * var(--fk))/1.1 var(--ff); overflow-wrap: break-word; }
+.tpc-score .lf-pic { --b: 3px; --edge: var(--t); }
+.scb-plates { --ph: clamp(48px, 20cqh, 66px); flex: none; display: flex; justify-content: center; gap: 5px; height: var(--ph); perspective: 500px; }
+.scb-plate, .scb-plank { position: relative; display: grid; place-items: center; min-width: 0; border-radius: 5px; background: radial-gradient(circle at 22% 7px, #0009 0 2px, #0000 2.5px), radial-gradient(circle at 78% 7px, #0009 0 2px, #0000 2.5px), linear-gradient(#0000 49.3%, #0000002e 49.3% 50.7%, #ffffff26 50.7%), var(--t); box-shadow: 0 3px 5px #0008; color: var(--ti); font: var(--fw) calc(var(--ph) * .68 * var(--fk))/1 var(--ff); }
+.scb-plate { flex: 0 1 calc(var(--ph) * .72); } .scb-plate.off, .scb-plank.off { display: none; } .scb-plate.dot { flex: 0 0 14px; align-items: end; background: none; box-shadow: none; color: var(--ts); }
+.scb-plank { flex: 0 1 auto; padding: 3px 14px; background: linear-gradient(#ffffff26, #0000 45%), var(--t); font-size: calc(20px * var(--fk)); line-height: 1.1; text-align: center; overflow-wrap: break-word; }
+.scb-say { flex: none; align-items: center; text-align: center; } .scb-say b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .scb-say small { margin: 0; font-size: 15px; }
+.scb-legs { flex: none; display: flex; justify-content: space-between; height: 19px; margin-inline: -13px; padding-inline: 44px; border-bottom: 4px solid color-mix(in srgb, var(--fg) 34%, transparent); } .scb-legs i { width: 12px; background: linear-gradient(90deg, #0003, #0000 40%, #0005), var(--of); }
+.tpc-alone .scb-board { justify-content: space-evenly; } .tpc-alone .scb-plates { --ph: min(41cqh, 25cqw, 116px); gap: 6px; } .tpc-alone .scb-plank { font-size: calc(30px * var(--fk)); } .tpc-alone .scb-say small { font-size: 18px; }
+
+/* what moves by itself, only while the card is on screen */
+.pj-on .tia-head { animation: tia-nod calc(4.6s / var(--pace, 1)) ease-in-out infinite; }
+@keyframes tia-nod { 0%, 34%, 100% { transform: none; } 40% { transform: rotate(-7deg); } 46%, 62% { transform: rotate(4deg) translateY(-1%); } 70% { transform: rotate(-3deg); } }
+.pj-on .mxd-vu b { animation: mxd-vu calc(1.3s / var(--pace, 1)) steps(1) infinite; }
+@keyframes mxd-vu { 0% { transform: translateX(calc(var(--lv) * 1%)); } 18% { transform: translateX(calc(var(--lv) * .78%)); } 36% { transform: translateX(calc(var(--lv) * .93%)); } 52% { transform: translateX(calc(var(--lv) * .66%)); } 70% { transform: translateX(calc(var(--lv) * .88%)); } 86% { transform: translateX(calc(var(--lv) * .74%)); } }
+.pj-on .wck-s { animation: wck-tick 60s steps(60) infinite; }
+@keyframes wck-tick { from { transform: rotate(204deg); } to { transform: rotate(564deg); } }
+.pj-on .jsy-hang { animation: jsy-sway calc(5s / var(--pace, 1)) ease-in-out infinite; }
+@keyframes jsy-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+html:is(.scrolling, .lite) .tpc :is(.tia-head, .mxd-vu b, .wck-s, .jsy-hang) { animation-play-state: paused; }
+.tpc[data-still] :is(.mxd-vu b, .mxd-slot::after, .mxd-slot > b, .wck-sky > i) { transition: none; }
+.tpc[data-still] .mxd-slot::after { transition: none; }
+
+/* the drawing's own room is low: extras step aside, and what's written stays */
+@container st (max-height: 255px) {
+  .tpc-parrot .tia { --bw: clamp(66px, 25cqw, 84px); } .tia-side { gap: 7px; padding-bottom: 6px; } .tia-slip { --big: 18px; padding-block: 5px; } .tia-box { height: 56px; } .tia-envs { bottom: 28px; } .tia-env { height: 28px; } .tia-env.v1 { height: 25px; } .tia-env.v2 { height: 31px; } .tia-front { height: 33px; } .tia-front em { font-size: calc(min(14.5px, 230px / var(--lw, 8)) * var(--fk)); } .tia-front .tpc-badge { width: 22px; height: 22px; } .tia-front .tpc-badge .ti { font-size: 14px; }
+  .tpc-alone .tia { --bw: clamp(84px, 32cqw, 104px); } .tpc-alone .tia-side { padding-bottom: 30px; } .tpc-alone .tia-slip { --big: 26px; padding-block: 10px; } .tpc-alone .tia-slip small { font-size: 13px; }
+  .mxd-desk { gap: 7px; padding: 8px 9px 6px; } .mxd-say { --big: 18px; } .mxd-rows { height: 72px; }
+  .tpc-alone .mxd-lcd { flex: 1 1 0; } .tpc-alone .mxd-say { --big: 21px; }
+  .tpc-clock .wck { --dl: min(38cqw, 100cqh - 56px, 124px); grid-template: "d s" minmax(0, 1fr) "w w" auto / var(--dl) minmax(0, 1fr); gap: 7px 12px; } .wck-by { flex-direction: row; align-items: center; justify-content: space-between; gap: 11px; } .wck-say { --room: 205px; --big: 21px; flex: 1 1 0; } .wck-say small { -webkit-line-clamp: 2; } .wck-top { flex: none; max-width: 42%; }
+  .tpc-alone .wck { --dl: min(50cqw, 96cqh, 190px); grid-template: "d w" minmax(0, 1fr) / var(--dl) minmax(0, 1fr); } .tpc-alone .wck-by { flex-direction: column; justify-content: center; gap: 8px; } .tpc-alone .wck-top { max-width: 100%; } .tpc-alone .wck-say { --room: calc(97cqw - var(--dl) - 16px); --big: 27px; flex: none; } .tpc-alone .wck-say small { -webkit-line-clamp: 4; }
+  .jsy-sign { padding: 2px 11px; font-size: calc(15px * var(--fk)); } .tpc-jersey .jsy { grid-template: "r r" auto "h s" minmax(0, 1fr) "h w" auto / minmax(0, 50%) minmax(0, 1fr); } .jsy-hang, .tpc-alone .jsy-hang { width: min(100%, (100cqh - 24px) * .84); } .jsy > .lf-shot { margin-top: 7px; } .jsy-say { --room: 45cqw; --big: 18px; padding: 5px 0 0; } .tpc-alone .jsy { grid-template: "r r" auto "h w" minmax(0, 1fr) / minmax(0, 60%) minmax(0, 1fr); } .tpc-alone .jsy-say { --room: 37cqw; --big: 22px; align-items: flex-start; align-self: center; text-align: left; } .tpc-alone .jsy-say small { -webkit-line-clamp: 4; }
+  .jsy-say b { font-size: calc(clamp(12px, var(--room) * 1.5 / var(--rw, 10), var(--big)) * var(--fk)); }
+  .vdm-box { gap: 6px; padding: 5px 8px 7px; } .vdm-sign { min-height: 22px; } .vdm-sign em { font-size: calc(15px * var(--fk)); } .vdm-sign .tpc-badge { width: 20px; height: 20px; } .vdm-sign .tpc-badge .ti { font-size: 13px; } .vdm-mid { grid-template-columns: minmax(0, 1fr) 68px; } .vdm-pad { gap: 4px; } .vdm-coin { display: none; } .vdm-lcd { font-size: 14px; } .vdm-keys { gap: 4px; } .vdm-tray { min-height: 34px; padding: 3px 8px; } .vdm-tag { --big: 17px; } .vdm-feet { height: 5px; } .vdm-pack b { font-size: 15px; } .vdm-shelf { gap: 3px 6px; }
+  .scb-board { gap: 6px; padding: 6px 10px 7px; } .scb-top em { font-size: calc(14.5px * var(--fk)); } .scb-top .tpc-badge { width: 21px; height: 21px; } .scb-top .tpc-badge .ti { font-size: 13px; } .scb-plates { --ph: 42px; } .scb-say small { font-size: 13.5px; } .scb-legs { height: 11px; border-bottom-width: 3px; }
+  .tpc-alone .scb-plates { --ph: min(42cqh, 25cqw, 92px); } .tpc-alone .scb-say small { font-size: 16px; -webkit-line-clamp: 2; }
+}
+/* half and half, big words: the picture beside what's written on the thing, or it would be the size of a stamp */
+@container st (max-height: 230px) {
+  .tpc:is(.ly-half, .ly-words) .scb-board { display: grid; grid-template: "s ." 1fr "s t" auto "s p" auto "s w" auto "s ." 1fr / minmax(0, 1fr) minmax(0, 1.05fr); gap: 5px 11px; align-items: center; } .tpc:is(.ly-half, .ly-words) .scb-board > .lf-shot { grid-area: s; align-self: stretch; } .tpc:is(.ly-half, .ly-words) .scb-plates { --ph: 38px; gap: 3px; grid-area: p; } .tpc:is(.ly-half, .ly-words) .scb-top { grid-area: t; } .tpc:is(.ly-half, .ly-words) .scb-say { grid-area: w; }
+  .tpc-alone:is(.ly-half, .ly-words) .scb-board { grid-template: "t" auto "p" 1fr "w" auto / minmax(0, 1fr); justify-content: stretch; } .tpc-alone:is(.ly-half, .ly-words) .scb-plates { --ph: min(40cqh, 25cqw, 84px); gap: 5px; }
+}
+/* big words over a drawing that's lower still */
+@container st (max-height: 190px) {
+  .tia-box { height: 36px; } .tia-envs { display: none; } .tia-front { height: 30px; } .tia-slip, .tpc-alone .tia-slip { padding-block: 4px; } .tpc-alone .tia-side { padding-bottom: 14px; }
+  .vdm-sign { min-height: 17px; gap: 6px; } .vdm-sign em { font-size: calc(13px * var(--fk)); } .vdm-sign .tpc-badge { width: 16px; height: 16px; box-shadow: none; } .vdm-sign .tpc-badge .ti { font-size: 11px; } .vdm-lcd { display: none; } .vdm-tray { min-height: 26px; } .vdm-tag { --room: 150px; --big: 15px; flex-direction: row; align-items: baseline; gap: 8px; } .vdm-shelf { grid-template: minmax(0, 1fr) / repeat(6, minmax(0, 1fr)); gap: 4px; } .vdm-pack { width: 100%; } .vdm-pack b { font-size: 12.5px; }
+}
+/* very low: a small drawing beside big words */
+@container st (max-height: 150px) {
+  .tia-box { height: 34px; } .tia-front { height: 28px; } .tia-slip { padding-block: 3px; }
+  .mxd-rows { height: 44px; } .mxd-ch > span { display: none; } .mxd-name { display: none; } .mxd-lcd { padding-block: 4px; } .mxd-desk { padding-block: 6px; }
+  .tpc-clock .wck { --dl: min(32cqw, 96cqh); grid-template: "d s w" minmax(0, 1fr) / var(--dl) minmax(0, 1fr) minmax(0, .9fr); } .wck-say { --room: 84px; } .wck-top { display: none; }
+  .tpc-alone .wck { --dl: min(42cqw, 96cqh); grid-template: "d w" minmax(0, 1fr) / var(--dl) minmax(0, 1fr); }
+  .jsy-rail { background-position: 0 2px; min-height: 9px; } .jsy-sign { font-size: calc(13px * var(--fk)); }
+  .vdm-box { padding-block: 4px 5px; gap: 4px; } .vdm-sign { display: none; } .vdm-tray { min-height: 25px; } .vdm-feet { display: none; }
+  .scb-legs { display: none; }
+}
+@container pj (max-width: 300px) {
+  .tpc-parrot .tia { gap: 0; } .tia-top { gap: 6px; } .tia-slip { padding-inline: 9px; }
+  .vdm-mid { grid-template-columns: minmax(0, 1fr) 62px; gap: 7px; } .vdm-tag { --room: 205px; }
+  .mxd-say { --room: 180px; } .wck-say { --room: calc(97cqw - var(--dl) - 14px); }
+  .scb-plates { gap: 3px; }
+}
+
+/* --- Me's older designs (Heritage), only where the owner changed something on one (lib/cardDress.ts): its background, writing, buttons, lettering, movement --- */
+.site .card.mec.dr-bg, .site .card.mec.dr-bg .pj-in { background: var(--card); }
+.site .card.mec.dr-tx :is(h3.pj-t, .me-k) { color: var(--fg); }
+/* what's printed on its own white or paper keeps its own ink */
+.site .card.mec.dr-tx :is(.me-bub, .me-tape b) { color: #1c1405; }
+/* a new background with the buttons left alone: two designs' buttons are nearly black and may vanish on it, so they take the writing's colour */
+.site .card.mec:is(.me-novel, .me-perfume).dr-bg:not(.dr-bt) { --mint: color-mix(in srgb, var(--fg) 88%, var(--card)); --on: var(--card); --on-mint: var(--card); --dp: color-mix(in srgb, var(--fg) 55%, var(--card)); }
+.site .card.mec:is(.me-novel, .me-perfume).dr-bg:not(.dr-bt) :is(.pj-b, .me-spr) { background: var(--mint); color: var(--on); }
+/* the others keep their button's colour, so what's written on it keeps an ink that reads on that, not the old background's */
+.site .card.mec:is(.me-lantern, .me-discman, .me-telly, .me-couplet).dr-bg:not(.dr-bt) { --on-mint: #14110d; }
+.site .card.mec:is(.me-toybox, .me-magnet).dr-bg:not(.dr-bt) { --on-mint: #fff; }
+.site .card.mec.dr-bt :is(.pj-b, .me-try, .me-spr, .me-next) { background: var(--mint); color: var(--on); }
+.site .card.mec.dr-ff h3.pj-t { font-family: var(--ff); font-weight: var(--fw); font-size: calc(24px * var(--fk)); } .site .card.mec.dr-ff h3.pj-t.pj-t2 { font-size: calc(20px * var(--fk)); } .site .card.mec.dr-ff h3.pj-t.pj-t3 { font-size: calc(17px * var(--fk)); }
+.site .note.dr-bg:not(.note-fact, .note-manual) { background: var(--card); }
+.site .note.dr-tx { color: var(--fg); }
+.site .note-manual.dr-tx .mn-steps > p::before, .site .note-manual.dr-tx .mn-steps > :is(ul, ol) > li::before { color: var(--card); }
+/* a story's words lie on its photo, so they stay white whatever is chosen; without a photo the colour is kept dark enough for them */
+.site .note-story.dr-tx .scroll-wrap { --fg: #fff; --text-2: #ffffffeb; --muted: #ffffffc7; --muted-2: #ffffffb3; --line: #ffffff3d; color: #fff; }
+.site .note-fact.dr-tx .fc-rar { color: var(--card); }
+.site .note-story.dr-bg .sy-bg { background: color-mix(in srgb, var(--card) 45%, #100a1c); }
+.site .note-manual.dr-bg { background: repeating-linear-gradient(#0000 0 27px, #0000000d 27px 28px), var(--card); }
+.site .note.dr-tx h3, .site .note.dr-tx:hover h3 { color: var(--fg); } .site .note-sign.dr-tx .sg-board { background: var(--card); }
+.site .note.dr-ff h3, .site .note.dr-ff:hover h3 { font-family: var(--ff); font-weight: var(--fw); font-size: calc(20px * var(--fs, 1) * var(--fk)); }
+.site .note-sign.dr-ff .sg-board h3, .site .note-sign.dr-ff:hover .sg-board h3 { font-family: var(--ff); font-weight: var(--fw); font-size: calc(30px * var(--fs, 1) * var(--fk)); } .site .note-story.dr-ff h3, .site .note-story.dr-ff:hover h3 { font-size: calc(26px * var(--fs, 1) * var(--fk)); }
+.site .note.dr-still :is(.scroll-wrap *, .mn-warn, .sy-bg *), .site .note.dr-still :is(.sy-segs i, .pic-box, .fc-art)::after { animation: none !important; transition: none !important; }

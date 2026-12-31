@@ -1,4 +1,4 @@
-import { HOLD_MS, one, over, pointAt, startShows, wait, type Ctl, type Kit } from "./cardShows";
+import { HOLD_MS, one, over, playHere, pointAt, startShows, wait, type Ctl, type Kit } from "./cardShows";
 
 /**
  * What G1's drawn cards do (MeCard.tsx draws them finished; ProjectFx.tsx downloads this): a toy that talks, a lantern to carry, a magnet to turn, a disc to
@@ -220,3 +220,5 @@ const cards: Record<string, (k: Kit) => Ctl> = {
 };
 
 export const start = (row: HTMLElement, motion: boolean) => startShows(row, motion, cards, "me-");
+/** the live editor's Play */
+export const play = (el: HTMLElement, ok: () => boolean) => playHere(el, cards, "me-", ok);

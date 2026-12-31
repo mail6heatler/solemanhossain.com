@@ -1,6 +1,6 @@
 import { playHere, startShows, wait, type Ctl, type Kit } from "./cardShows";
 import { album, all, lf, move, paceOf, read, steps, type Album } from "./cardAlbum";
-import { PIECES, TIERS, initials } from "./tplParts";
+import { KEYS, PIECES, SHOP_TIME, SLIDERS, TIERS, backOf, codeOf, initials, platesOf } from "./tplParts";
 
 /**
  * What the template cards do (TplCard.tsx draws them finished; ProjectFx.tsx downloads this). Each press goes one step on: the next picture and the next thing
@@ -8,14 +8,15 @@ import { PIECES, TIERS, initials } from "./tplParts";
  * they keep still changes at once. When one plays by itself is cardShows.ts.
  */
 type Deck = {
-  a: Album; /** things on the list */ rows: [string, string][]; /** steps before it starts over */ n: number; at: () => number; next: () => number;
+  a: Album; /** things on the list, with what the drawing needs from each (tplParts.ts, saidOn) */ rows: [string, string, string?][]; /** steps before it starts over */ n: number; at: () => number; next: () => number;
   /** Goes to step `i`: `out` takes the old picture away, `come` brings the new one; the words change in between. */
   to: (i: number, out: () => Promise<unknown>, come: () => Promise<unknown>, pause?: number) => Promise<void>;
   /** a pause at the card's own speed */ rest: (ms: number) => Promise<void>;
 };
 function deck(k: Kit, write?: (i: number) => void): Deck {
-  const a = album(k), row = lf(k.el, "row"), t = lf(k.el, "rt"), s = lf(k.el, "rs"), rows = read<[string, string][]>(row?.dataset.rows, []);
-  const n = Math.max(a.n, rows.length, 1), pace = paceOf(k.el), rest = (ms: number) => wait(ms / pace);
+  const a = album(k), row = lf(k.el, "row"), t = lf(k.el, "rt"), s = lf(k.el, "rs"), rows = read<Deck["rows"]>(row?.dataset.rows, []);
+  // six photos and five lines go round together only after thirty: stopping at the longer of the two showed one line twice in a row
+  const both = (x: number, y: number): number => (y ? both(y, x % y) : x), n = rows.length ? (Math.max(a.n, 1) * rows.length) / both(Math.max(a.n, 1), rows.length) : Math.max(a.n, 1), pace = paceOf(k.el), rest = (ms: number) => wait(ms / pace);
   let at = 0, turn = 0;
   const say = (i: number) => {
     if (rows.length) { const r = rows[i % rows.length]; if (t) t.textContent = r[0]; if (s) s.textContent = r[1]; }
@@ -169,6 +170,164 @@ const cards: Record<string, (k: Kit) => Ctl> = {
         () => move(d.a.frame, [{ opacity: 1 }, { opacity: 0 }], 240, { stay: true }).then(() => d.rest(330)),
         () => move(d.a.frame, [{ opacity: 0 }, { opacity: 0.8, offset: 0.2 }, { opacity: 0.25, offset: 0.35 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }], 520, { easing: "linear" }), 420);
     }, { off: () => st?.classList.remove("race", "out"), rest: () => { turn++; st?.classList.remove("race", "out"); } });
+  },
+
+  // ---- Me's (tplMe.tsx) ----
+
+  /** the parrot dips to an envelope, pulls it out, and the slip in it is the next words */
+  parrot(k) {
+    const d = deck(k), bird = lf(k.el, "bird"), held = lf(k.el, "held"), slip = lf(k.el, "row"), envs = all(k.el, "env");
+    let env = 0;
+    return steps(k, d.a, async () => {
+      const i = d.next();
+      if (k.lively() && bird && envs.length) {
+        env = (env + 3) % envs.length; // hops about, never the one beside the last
+        const [x] = between(bird, envs[env]), reach = Math.min(34, Math.max(12, x * 0.16));
+        void move(bird, [{ transform: "none" }, { transform: `translateX(${reach}px) rotate(24deg)`, offset: 0.3 }, { transform: `translateX(${reach}px) rotate(30deg)`, offset: 0.4 }, { transform: "translateX(2px) rotate(-7deg)", offset: 0.62 }, { transform: "none" }], 1250, { easing: "ease-in-out" });
+        void move(envs[env], [{ transform: "none", opacity: 1 }, { transform: "none", opacity: 1, offset: 0.33 }, { transform: "translateY(-15px)", opacity: 1, offset: 0.44 }, { transform: "translateY(-20px)", opacity: 0, offset: 0.48 }, { transform: "translateY(12px)", opacity: 0, offset: 0.86 }, { transform: "none", opacity: 1 }], 1700, { easing: "linear" });
+        void move(held, [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1, offset: 0.46 }, { opacity: 1, offset: 0.76 }, { opacity: 0 }], 1250, { easing: "linear" });
+        void move(slip, [{ transform: "none", opacity: 1 }, { transform: "translateY(4px) scale(.96)", opacity: 0, offset: 0.2 }, { transform: "scaleX(.2)", opacity: 0, offset: 0.62 }, { transform: "scaleX(1.04)", opacity: 1, offset: 0.84 }, { transform: "none", opacity: 1 }], 1400, { easing: "linear" });
+        await d.rest(420);
+      }
+      await d.to(i,
+        () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "translateY(-6%) scale(.94)", opacity: 0 }], 220, { easing: "ease-in", stay: true }),
+        () => move(d.a.frame, [{ transform: "translateY(34%) scaleY(.5)", opacity: 0 }, { transform: "translateY(-2%) scaleY(1.02)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 480), 210);
+    });
+  },
+
+  /** the next slider drops to nothing, jumps, and settles at its level */
+  mixer(k) {
+    const slots = all(k.el, "slot"), vu = lf(k.el, "vu"), level = (el: HTMLElement | null, v: string | number) => el?.style.setProperty("--lv", String(v));
+    const own = slots.map((s) => s.style.getPropertyValue("--lv").trim() || "50"); // an empty list keeps the levels it's drawn with
+    const of = (i: number) => (d.rows.length ? d.rows[i % d.rows.length][2] ?? "50" : own[i % own.length]);
+    let page = 0;
+    const d: Deck = deck(k, (i) => {
+      const now = d.rows.length ? Math.floor((i % d.rows.length) / SLIDERS) : 0;
+      if (now !== page) { page = now; slots.forEach((s, j) => { const r = d.rows[page * SLIDERS + j]; if (r) level(s, r[2] ?? 50); }); }
+      keys.mark(i);
+      level(vu, of(i));
+    }), keys = places(k, d, SLIDERS, (t, i) => t || String(i + 1));
+    const go = async (i: number) => {
+      const slot = slots[(d.rows.length ? i % d.rows.length : i) % slots.length], to = of(i);
+      const done = d.to(i,
+        () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "scaleY(.03)", opacity: 0.6 }], 210, { easing: "ease-in", stay: true }),
+        () => move(d.a.frame, [{ transform: "scaleY(.03)", opacity: 0.6 }, { transform: "scaleY(1.02)", opacity: 1, offset: 0.75 }, { transform: "none", opacity: 1 }], 330), 200);
+      if (k.lively()) { level(slot, 4); level(vu, 4); await d.rest(330); }
+      level(slots[(d.rows.length ? i % d.rows.length : i) % slots.length] ?? slot, to); level(vu, to);
+      await done;
+    };
+    keys.onPick((i) => void go(i));
+    return steps(k, d.a, () => go(d.next()));
+  },
+
+  /** the hands go round to the next hour, always forwards, and the window shows whether it's day or night */
+  clock(k) {
+    const hh = lf(k.el, "hh"), hm = lf(k.el, "hm"), sky = lf(k.el, "sky"), dial = lf(k.el, "dial");
+    let now = Number(dial?.dataset.at) || SHOP_TIME, h = now / 2, m = now * 6, moon = now >= 360 && now < 1080 ? 0 : 1, hands: Animation[] = [];
+    const turn = (to: number) => {
+      const on = (to - now + 1440) % 1440 || (d.n > 1 ? 0 : 60), round = on > 90 ? 720 : 360, ms = 1150 / paceOf(k.el);
+      now = to;
+      const [h0, m0] = [h, m], far = (((to * 6 - m) % 360) + 360) % 360;
+      h += (((to / 2 - h) % 360) + 360) % 360;
+      m += far + (on ? round : 0);
+      if (hh) hh.style.transform = `rotate(${h}deg)`;
+      if (hm) hm.style.transform = `rotate(${m}deg)`;
+      hands.forEach((a) => a.cancel());
+      hands = [];
+      if (k.lively()) for (const [el, a, b] of [[hh, h0, h], [hm, m0, m]] as const) if (el) hands.push(el.animate([{ transform: `rotate(${a}deg)` }, { transform: `rotate(${b + 5}deg)`, offset: 0.86 }, { transform: `rotate(${b}deg)` }], { duration: ms, easing: "cubic-bezier(.45,0,.3,1)" }));
+      const night = to >= 360 && to < 1080 ? 0 : 1;
+      if (sky && night !== moon % 2) { moon++; sky.style.transform = `rotate(${moon * 180}deg)`; }
+    };
+    const d: Deck = deck(k);
+    return steps(k, d.a, async () => {
+      const i = d.next(), r = d.rows.length ? d.rows[i % d.rows.length][2] : "";
+      turn(r ? Number(r) : (now + 60) % 1440); // nothing written, or no time in it: an hour goes by
+      await d.to(i,
+        () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "scale(.95)", opacity: 0 }], 330, { delay: 90, easing: "ease-in", stay: true }),
+        () => move(d.a.frame, [{ transform: "scale(1.05)", opacity: 0 }, { transform: "none", opacity: 1 }], 460), 420);
+    }, { off: () => hands.forEach((a) => a.cancel()) });
+  },
+
+  /** the shirt spins round on its hanger, and comes back as the next player's */
+  jersey(k) {
+    const d = deck(k), shirt = lf(k.el, "shirt"), hang = lf(k.el, "hang"), back = lf(k.el, "back"), no = lf(k.el, "shirtno"), mark = lf(k.el, "mark");
+    const wear = (i: number) => {
+      if (!d.rows.length) return;
+      const [t, , n = ""] = d.rows[i % d.rows.length];
+      if (back) { const name = backOf(t); back.textContent = name; back.style.setProperty("--bn", String(Math.max(4, [...name].length))); }
+      if (no) { no.textContent = n; no.classList.toggle("s", n.length > 2); }
+      mark?.classList.toggle("off", !!n);
+    };
+    let turn = 0;
+    return steps(k, d.a, async () => {
+      const i = d.next(), me = ++turn;
+      if (!k.lively()) wear(i);
+      else {
+        void move(hang, [{ transform: "none" }, { transform: "rotate(-3deg)", offset: 0.2 }, { transform: "rotate(4deg)", offset: 0.5 }, { transform: "rotate(-2deg)", offset: 0.75 }, { transform: "none" }], 1300, { easing: "ease-in-out" });
+        void move(shirt, [{ transform: "perspective(700px) rotateY(0deg)" }, { transform: "perspective(700px) rotateY(90deg)" }], 230, { easing: "ease-in", stay: true }).then(() => {
+          if (me !== turn) return;
+          wear(i); // edge-on, so nobody sees the change
+          void move(shirt, [{ transform: "perspective(700px) rotateY(-90deg)" }, { transform: "perspective(700px) rotateY(16deg)", offset: 0.6 }, { transform: "perspective(700px) rotateY(-7deg)", offset: 0.8 }, { transform: "none" }], 760, { easing: "ease-out" });
+        });
+      }
+      await d.to(i,
+        () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "translateX(18%)", opacity: 0 }], 250, { easing: "ease-in", stay: true }),
+        () => move(d.a.frame, [{ transform: "translateX(-14%)", opacity: 0 }, { transform: "translateX(1.5%)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 430), 240);
+    });
+  },
+
+  /** the button's favourite drops into the tray, and the next one comes down into the window */
+  vending(k) {
+    const code = lf(k.el, "code"), flap = lf(k.el, "flap"), tag = lf(k.el, "row"), packs = all(k.el, "pack");
+    let page = 0;
+    const d: Deck = deck(k, (i) => {
+      const r = d.rows.length ? i % d.rows.length : i % KEYS, now = Math.floor(r / KEYS);
+      if (code) code.textContent = codeOf(r);
+      if (d.rows.length > KEYS && now !== page) { page = now; packs.forEach((el, j) => { const x = d.rows[page * KEYS + j], b = el.firstElementChild, c = el.nextElementSibling; el.parentElement?.classList.toggle("off", !x); if (x && b) b.textContent = initials(x[0]); if (c) c.textContent = codeOf(page * KEYS + j); }); }
+      keys.mark(i);
+    }), keys = places(k, d, KEYS, (_, i) => codeOf(i));
+    const go = async (i: number) => {
+      if (k.lively()) {
+        const pack = packs[(d.rows.length ? i % d.rows.length : i) % KEYS];
+        if (pack) void move(pack, [{ transform: "none", opacity: 1 }, { transform: "translateY(-4px) scale(1.12)", opacity: 1, offset: 0.18 }, { transform: "translateY(130px) rotate(38deg)", opacity: 1, offset: 0.46, easing: "ease-in" }, { transform: "translateY(130px)", opacity: 0, offset: 0.48 }, { transform: "scale(.4)", opacity: 0, offset: 0.7 }, { transform: "none", opacity: 1 }], 1500, { easing: "ease-in" });
+        void move(flap, [{ transform: "none" }, { transform: "none", offset: 0.36 }, { transform: "rotateX(34deg)", offset: 0.48 }, { transform: "rotateX(-12deg)", offset: 0.64 }, { transform: "rotateX(6deg)", offset: 0.8 }, { transform: "none" }], 1250, { easing: "ease-out" });
+        void move(tag, [{ transform: "none", opacity: 1 }, { transform: "none", opacity: 0, offset: 0.25 }, { transform: "translateY(-16px)", opacity: 0, offset: 0.48 }, { transform: "translateY(3px)", opacity: 1, offset: 0.68 }, { transform: "none", opacity: 1 }], 1250, { easing: "linear" });
+      }
+      await d.to(i,
+        () => move(d.a.frame, [{ transform: "none" }, { transform: "translateY(-3%) rotate(1deg)", offset: 0.3 }, { transform: "translateY(125%) rotate(9deg)" }], 460, { easing: "ease-in", stay: true }),
+        () => move(d.a.frame, [{ transform: "translateY(-125%)" }, { transform: "none", offset: 0.55, easing: "ease-out" }, { transform: "translateY(-6%)", offset: 0.72, easing: "ease-in" }, { transform: "none" }], 620, { easing: "ease-in" }), 330);
+    };
+    keys.onPick((i) => void go(i));
+    return steps(k, d.a, () => go(d.next()));
+  },
+
+  /** the number plates flip over one after the other */
+  score(k) {
+    const d = deck(k), plates = all(k.el, "plate"), plank = lf(k.el, "plank"), say = lf(k.el, "row");
+    let count = 0, turn = 0;
+    const write = (t: string) => {
+      const on = platesOf(t);
+      plates.forEach((el, j) => { const c = on?.[j]; el.textContent = c ?? ""; el.classList.toggle("off", c === undefined); el.classList.toggle("dot", !!c && /[.,]/.test(c)); });
+      if (plank) { plank.textContent = on ? "" : t; plank.classList.toggle("off", !!on); }
+    };
+    return steps(k, d.a, async () => {
+      const i = d.next(), me = ++turn, t = d.rows.length ? d.rows[i % d.rows.length][0] : String(++count).padStart(3, "0"); // nothing to count yet: it counts the presses
+      if (!k.lively()) write(t);
+      else {
+        const wave = (from: number, to: number, ms: number, easing: string, stay: boolean) => [...plates, plank].filter((el): el is HTMLElement => !!el && !el.classList.contains("off")).map((el, j) => move(el, [{ transform: `rotateX(${from}deg)` }, { transform: `rotateX(${to}deg)` }], ms, { delay: j * 60, easing, stay }));
+        const shut = Promise.all(wave(0, 90, 190, "ease-in", true));
+        void move(say, [{ opacity: 1 }, { opacity: 0, offset: 0.25 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], 1050);
+        void shut.then(() => {
+          if (me !== turn) return;
+          [...plates, plank].forEach((el) => void move(el, [{ transform: "none" }, { transform: "none" }], 1));
+          write(t);
+          wave(-90, 0, 330, "cubic-bezier(.2,1.5,.4,1)", false);
+        });
+      }
+      await d.to(i,
+        () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "perspective(700px) rotateX(-80deg)", opacity: 0.4 }], 260, { easing: "ease-in", stay: true }),
+        () => move(d.a.frame, [{ transform: "perspective(700px) rotateX(70deg)", opacity: 0.4 }, { transform: "perspective(700px) rotateX(-8deg)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 440), 300);
+    });
   },
 };
 

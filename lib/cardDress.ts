@@ -141,7 +141,8 @@ export function dressOld(d?: Dress): { vars?: Vars; cls: string; still: boolean 
   if (bg || text) vars["--muted"] = text ? mixed(text, bg ?? (contrast(text, "#ffffff") > 4.5 ? "#ffffff" : "#000000"), 0.22) : mixed(inkOn(bg!), bg!, 0.22);
   if (bg && !text) { vars["--fg"] = inkOn(bg); vars["--line"] = `${inkOn(bg)}2b`; } // a new background never leaves the old writing unreadable
   if (bg || text) { vars["--text-2"] = vars["--muted"]; vars["--muted-2"] = vars["--muted"]; vars["--bg-2"] = vars["--bg"] ?? "transparent"; if (!bg) delete vars["--bg-2"]; }
+  if (bg && !btn) vars["--mint-deep"] = `color-mix(in srgb, var(--mint) 45%, ${text ?? inkOn(bg)})`; // small icons in the design's own button colour stay readable on the new background
   if (btn) { vars["--mint"] = btn; vars["--on"] = inkOn(btn); vars["--on-mint"] = inkOn(btn); vars["--dp"] = mixed(btn, "#000000", 0.45); vars["--mint-deep"] = bg ? readable(btn, bg) : btn; vars["--label"] = btn; vars["--patch"] = btn; }
   if (f) { vars["--ff"] = f[2]; vars["--fw"] = f[3]; vars["--fk"] = f[4]; }
-  return { vars: Object.keys(vars).length ? vars : undefined, cls: `${bg ? " dr-bg" : ""}${f ? " dr-ff" : ""}${d?.still ? " dr-still" : ""}`, still: !!d?.still };
+  return { vars: Object.keys(vars).length ? vars : undefined, cls: `${bg ? " dr-bg" : ""}${bg || text ? " dr-tx" : ""}${btn ? " dr-bt" : ""}${f ? " dr-ff" : ""}${d?.still ? " dr-still" : ""}`, still: !!d?.still };
 }

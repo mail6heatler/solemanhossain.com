@@ -3,6 +3,7 @@ import { MOODS } from "@/lib/settings";
 import type { Look } from "@/lib/contentStyle";
 import { linesOf, wordsOf, type MoreKey } from "@/lib/projectCard";
 import { meOf, placeIn, versesOf, type MeLook } from "@/lib/meCard";
+import { dressOld } from "@/lib/cardDress";
 import { Box, CardLink, Meta, partFn, type PartAttrs, type PartFn } from "./cardParts";
 
 /**
@@ -175,8 +176,9 @@ export default function MeCard({ it, l, look, href, owner, edit, foot, bar }: {
     </>;
   }
 
+  const dr = dressOld(it.card.dress?.[look]); // the colours, lettering and movement the owner changed on it
   return (
-    <div className={`card pj mec me-${look}${pics.length ? "" : " no-pic"}${l.className}`} style={l.style}>
+    <div className={`card pj mec me-${look}${pics.length ? "" : " no-pic"}${l.className}${dr.cls}`} style={dr.vars ? { ...l.style, ...dr.vars } as React.CSSProperties : l.style} data-still={dr.still ? "" : undefined}>
       <Box bare={l.hide("bar")} foot={bar ? bar(p) : foot?.({ bar: p("reacts"), talk: p("comments") })} footClass={bar ? "stb-foot" : undefined} to={edit || bar ? undefined : href} label={it.title} fullAttrs={p("open")}
         full={bar ? undefined : edit ? <span className="full-view" role="button" {...p("open")}><span>Full view</span><i className="ti ti-arrow-right" aria-hidden /></span> : undefined}>
         {!edit && <CardLink to={href} label={it.title} />}

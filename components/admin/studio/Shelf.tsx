@@ -1,9 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Item } from "@/lib/data";
-import { SCRAP_LOOKS, type ScrapLook } from "@/lib/scrapItem";
 import { SHELVES, TEMPLATES, isTemplate, type MyTemplate } from "@/lib/cardTemplates";
-import { bestFirst, switchDesign } from "@/lib/cardSwitch";
+import { bestFirst, lookName, switchDesign, type ShelfLook } from "@/lib/cardSwitch";
 import { cardLookOf } from "@/lib/cardLook";
 import { cleanStyle } from "@/lib/contentStyle";
 
@@ -11,7 +10,6 @@ import { cleanStyle } from "@/lib/contentStyle";
 export const Heritage = ({ word = true }: { word?: boolean }) => <em className="dre-crown" title="Heritage: one of your site's original designs"><i className="ti ti-crown" aria-hidden />{word && "Heritage"}</em>;
 
 type Filter = "all" | "new" | "old" | "mine";
-const nameOf = (look: string) => SCRAP_LOOKS.find(([k]) => k === look)?.[1] ?? look;
 
 /**
  * The section's designs as live little cards: behind Add card (`item` is null) and Change design. A new card shows each design with examples and the section's
@@ -19,7 +17,7 @@ const nameOf = (look: string) => SCRAP_LOOKS.find(([k]) => k === look)?.[1] ?? l
  */
 export default function Shelf({ kind, item, items, blank, cats, mine, draw, onPick, onPoll, onMine, onClose }: {
   kind: string; item: Item | null; items: Item[]; blank: Item; cats: string[]; mine: MyTemplate[]; /** a card as visitors get it, small */ draw: (it: Item) => React.ReactNode;
-  onPick: (look: ScrapLook, cat: string, mine?: MyTemplate) => void; onPoll: (cat: string) => void; onMine: (list: MyTemplate[]) => void; onClose: () => void;
+  onPick: (look: ShelfLook, cat: string, mine?: MyTemplate) => void; onPoll: (cat: string) => void; onMine: (list: MyTemplate[]) => void; onClose: () => void;
 }) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (!box.current?.open) box.current?.showModal(); }, []);
@@ -30,25 +28,25 @@ export default function Shelf({ kind, item, items, blank, cats, mine, draw, onPi
   const order = useMemo(() => bestFirst(kind, item ?? { ...blank, category: cat }), [kind, item, blank, cat]);
   const used = useMemo(() => { const m: Record<string, Item[]> = {}; for (const i of items) if (i.type !== "poll") (m[cardLookOf(kind, i)] ??= []).push(i); return m; }, [items, kind]);
 
-  /** photos to show an empty design with: from the section's card that suits it best */
-  const lend = (look: string) => { const about = shelf[look].about, with_ = items.filter((i) => i.media.some((m) => m.type === "image")); const best = with_.find((i) => about.includes(cardLookOf(kind, i))) ?? with_[Object.keys(shelf).indexOf(look) % Math.max(1, with_.length)]; return (best?.media ?? []).filter((m) => m.type === "image").slice(0, 3); };
+  /** photos to show an empty design with: from the section's card that suits it best. Me's designs that are at home without one are drawn without, but for a few that show where one goes */
+  const lend = (look: string) => { if (kind === "notes" && !shelf[look].pics[0] && !shelf[look].lend) return []; const about = shelf[look].about, with_ = items.filter((i) => i.media.some((m) => m.type === "image")); const best = with_.find((i) => about.includes(cardLookOf(kind, i))) ?? with_[Object.keys(shelf).indexOf(look) % Math.max(1, with_.length)]; return (best?.media ?? []).filter((m) => m.type === "image").slice(0, 3); };
   const bare = (it: Item): Item => ({ ...it, style: cleanStyle({ hide: { ...it.style.hide, bar: true } }) }); // small, so without the buttons panel, and one size
   const sample = (look: string, my?: MyTemplate): Item => {
-    if (item) { const x = { ...item, ...switchDesign(item, now, look as ScrapLook, my) }; return bare({ ...x, type: "post", card: { ...x.card, rows: x.card.rows?.length ? x.card.rows : isTemplate(look) ? [...TEMPLATES[look].rows.eg] : undefined } }); }
+    if (item) { const x = { ...item, ...switchDesign(kind, item, now, look as ShelfLook, my) }; return bare({ ...x, type: "post", card: { ...x.card, rows: x.card.rows?.length ? x.card.rows : isTemplate(look) ? [...TEMPLATES[look].rows.eg] : undefined } }); }
     if (!my && !isTemplate(look) && used[look]?.[0]) return bare(used[look][0]);
-    const it: Item = { ...blank, category: cat, title: my?.name ?? nameOf(look), subtitle: shelf[look].good, date_label: "2026", location: "Dhaka", media: lend(look), card: { ...blank.card, rows: isTemplate(look) ? [...TEMPLATES[look].rows.eg] : undefined }, scrap: { ...blank.scrap, days: shelf[look].days ? [0, 1, 2, 3, 5] : [] } };
-    return bare({ ...it, ...switchDesign(it, "", look as ScrapLook, my) });
+    const it: Item = { ...blank, category: cat, title: my?.name ?? lookName(look), subtitle: shelf[look].good, date_label: "2026", location: "Dhaka", media: lend(look), card: { ...blank.card, rows: isTemplate(look) ? [...TEMPLATES[look].rows.eg] : undefined }, scrap: { ...blank.scrap, days: shelf[look].days ? [0, 1, 2, 3, 5] : [] } };
+    return bare({ ...it, ...switchDesign(kind, it, "", look as ShelfLook, my) });
   };
 
   const looks = order.filter((k) => (filter === "new" ? isTemplate(k) : filter === "old" ? !isTemplate(k) : filter !== "mine"));
   const count = { all: order.length + mine.length, new: order.filter(isTemplate).length, old: order.filter((k) => !isTemplate(k)).length, mine: mine.length };
-  const choose = (look: string, my?: MyTemplate) => { onPick(look as ScrapLook, cat, my); onClose(); };
+  const choose = (look: string, my?: MyTemplate) => { onPick(look as ShelfLook, cat, my); onClose(); };
   const cell = (look: string, my?: MyTemplate) => (
     <div key={my?.id ?? look} className={`shf-cell${!my && look === now ? " on" : ""}`}>
-      <button type="button" className="shf-pick" onClick={() => choose(look, my)} aria-label={`${item ? "Change to" : "New card"}: ${my?.name ?? nameOf(look)}`}>
+      <button type="button" className="shf-pick" onClick={() => choose(look, my)} aria-label={`${item ? "Change to" : "New card"}: ${my?.name ?? lookName(look)}`}>
         <span className="shf-card" inert>{draw(sample(look, my))}</span>
-        <span className="shf-name"><b>{my?.name ?? nameOf(look)}</b>{my ? <em className="shf-mine"><i className="ti ti-bookmark" aria-hidden />Mine</em> : isTemplate(look) ? <em className="shf-new">New</em> : <Heritage />}</span>
-        <small>{my ? `Made from ${nameOf(look)}` : `Good for: ${shelf[look].good}`}</small>
+        <span className="shf-name"><b>{my?.name ?? lookName(look)}</b>{my ? <em className="shf-mine"><i className="ti ti-bookmark" aria-hidden />Mine</em> : isTemplate(look) ? <em className="shf-new">New</em> : <Heritage />}</span>
+        <small>{my ? `Made from ${lookName(look)}` : `Good for: ${shelf[look].good}`}</small>
         {!my && (look === now ? <small className="shf-use">What this card is now</small> : used[look]?.length ? <small className="shf-use">On your site: {used[look].slice(0, 2).map((i) => i.title || "Untitled").join(", ")}{used[look].length > 2 ? ` and ${used[look].length - 2} more` : ""}</small> : null)}
       </button>
       {my && (naming === my.id

@@ -397,6 +397,7 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
             owner={owner} face={it.card.face ? <img src={it.card.face} alt="" loading="lazy" /> : face} vt={vt(it.id)} zoom={zoom(it)} confetti={fx.confetti} />
         ))}
         {items.some((it) => isMeLook(noteLookOf(it.category, it.card.look))) && <ProjectFx motion={fx.notefx} of="me" />}
+        {items.some((it) => isTemplate(noteLookOf(it.category, it.card.look))) && <ProjectFx motion={fx.notefx} of="templates" />}
       </>
     ));
   }
