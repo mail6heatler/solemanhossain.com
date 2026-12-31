@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Box } from "./Box";
-import { DRAWN_HINTS } from "@/lib/meCard";
+import { DRAWN_HINTS } from "@/lib/drawnCard";
 import { NOTE_LOOKS, WIN_LOOKS, noteLookOf, winLookOf, type CardInfo } from "@/lib/cardLook";
 
 const NOTE_HINTS: Record<string, string> = {

@@ -14,7 +14,7 @@ import { Split } from "@/components/site/Split";
 import EntryFull from "@/components/site/EntryFull";
 import { hasStudio } from "@/lib/settings";
 import { noteLookOf } from "@/lib/cardLook";
-import { pageLookOf } from "@/lib/meCard";
+import { pageLookOf } from "@/lib/drawnCard";
 import { itemCard, previewTags } from "@/lib/preview";
 
 type P = { params: Promise<{ slug: string; id: string }> };

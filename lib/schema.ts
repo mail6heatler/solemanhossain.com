@@ -781,6 +781,35 @@ When there''s a new version, APEX offers it the next time you open it.',
      card = ((CASE WHEN i.card LIKE '{%' THEN i.card::jsonb - 'parts' ELSE '{}'::jsonb END) || v.card::jsonb)::text
    FROM sections s, v
    WHERE s.id = i.section_id AND s.slug = 'me' AND s.layout = 'notes' AND i.type = 'post' AND i.title = v.was AND EXISTS (SELECT 1 FROM first)`,
+  // 2026-12-31, the owner: the same for Influences, "with its own theme and idea": every influence an experiment to touch (lib/ideaCard.ts). The cards as they were
+  // are kept first
+  `INSERT INTO secrets (key, value)
+   SELECT 'g4_cards_before', json_agg(row_to_json(i))::text FROM items i JOIN sections s ON s.id = i.section_id WHERE s.slug = 'influences' HAVING COUNT(*) > 0
+   ON CONFLICT (key) DO NOTHING`,
+  // a short line only where there was none, "Nicola" to "Nikola", and the podcast's name from the line that stuck to the small label, so that line waits for the
+  // owner's own words. The stories, pictures, order and subsections stay; sizes dragged for the old cards go, because they'd misplace the new pieces
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g4-cards') ON CONFLICT DO NOTHING RETURNING key),
+   v (was, title, subtitle, look, card) AS (VALUES
+     ('Hot Takes of the Day', '', 'They say GPT-6 Astra can read a shredded page back from one scan.', 'shred', '{"more": {"secret": "Shredding me won''t help. I can still be read."}}'),
+     ('A Worthy Podcast', '', 'Neil deGrasse Tyson, from deep space all the way back to us.', 'studio', '{"more": {"kick": "The Joe Rogan Experience #1904", "says": "The first galaxies, seen by the James Webb telescope\\nWhat animals feel\\nWhy your memory lies to you\\nLooking at Earth from orbit\\nAI, genes and how tough people are"}}'),
+     ('The Secret Lives of Leonardo da Vinci', '', 'A painter, an inventor, and a man who wrote his notes backwards.', 'mirrorink', '{"more": {"secret": "If you can read this, you found the mirror. Keep the secret."}}'),
+     ('AI “Drinks” More Water Than You', '', 'Every question you ask needs cooling water somewhere.', 'tank', '{"more": {"says": "Write my essay.\\nWhat should I cook?\\nDraw me a cat in space.\\nIs it going to rain?\\nFix my code.\\nTell me a joke.", "a1": "That''s the tank empty. Worth it?"}}'),
+     ('There Will Never Be Another Programmer Like Linus Torvalds', '', 'He gave the world Linux, then Git, for free.', 'retro', '{"more": {"name": "linus.txt", "says": "1991: writes the Linux kernel at university\\nShares it with everyone\\n2005: builds Git\\nNow: phones, servers, supercomputers"}}'),
+     ('Palantir, the next giant', '', '', 'orb', '{"more": {"say": "Touch me. I see things."}}'),
+     ('Nicola Tesla, the man you are', 'Nikola Tesla, the man you are', 'He wanted to send power through the air, to everyone.', 'coil', '{"more": {}}'),
+     ('The Battle for Your Time', '', '', 'dots', '{"more": {"num": "5", "label": "on your phone"}}'),
+     ('AI Companies Are Buying—And Destroying—Antique Books', '', 'Old books are bought, scanned once, and gone.', 'muncher', '{"more": {"says": "Got any old books?\\nTasty. What was it about?\\nThat was the last copy? Oops.\\nMore, please.\\nI remember all of it. You can''t read it now."}}'))
+   UPDATE items i SET title = CASE WHEN v.title = '' THEN i.title ELSE v.title END, subtitle = CASE WHEN trim(i.subtitle) = '' THEN v.subtitle ELSE i.subtitle END,
+     study = ((CASE WHEN i.study LIKE '{%' THEN i.study::jsonb ELSE '{}'::jsonb END) || jsonb_build_object('look', v.look)
+       || CASE WHEN v.look = 'studio' AND i.study LIKE '%The Joe Rogan Experience #1904%' THEN '{"line": ""}'::jsonb ELSE '{}'::jsonb END)::text,
+     card = ((CASE WHEN i.card LIKE '{%' THEN i.card::jsonb - 'parts' ELSE '{}'::jsonb END) || v.card::jsonb)::text
+   FROM sections s, v
+   WHERE s.id = i.section_id AND s.slug = 'influences' AND s.layout = 'study' AND i.type = 'post' AND regexp_replace(trim(i.title), '\\s+', ' ', 'g') = v.was AND EXISTS (SELECT 1 FROM first)`,
+  // the talk's picture was a screenshot with the video player's buttons along the bottom: the same picture without them
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g4-ted-picture') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE items i SET media = replace(i.media, 'https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/screenshot-2026-12-17-232939-WcjZujPFsWGWsY4epwetSQui9BJRNK.jpg', '/influences/battle-for-your-time.jpg'),
+     image_url = replace(i.image_url, 'https://mufbkwlnn0ekodet.public.blob.vercel-storage.com/media/screenshot-2026-12-17-232939-WcjZujPFsWGWsY4epwetSQui9BJRNK.jpg', '/influences/battle-for-your-time.jpg')
+   FROM sections s WHERE s.id = i.section_id AND s.slug = 'influences' AND EXISTS (SELECT 1 FROM first)`,
 ];
 
 type SeedItem = {

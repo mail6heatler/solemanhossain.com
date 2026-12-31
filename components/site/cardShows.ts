@@ -1,5 +1,5 @@
 /**
- * The shows of the drawn cards, G2's projects (projectsEngine.ts) and G1's (meEngine.ts): each card has its own short show, played as it comes on screen and
+ * The shows of the drawn cards, G2's projects (projectsEngine.ts), G1's (meEngine.ts) and G4's (ideasEngine.ts): each has its own short show, played as it comes on screen and
  * again later when it comes back, at most two cards at a time and never while the page scrolls. Using a card ends its show, and a moving row waits meanwhile
  * ("row-hold", SideRow). Only transform, opacity and classes change, and nothing runs for a card that's off the screen.
  */
@@ -44,10 +44,14 @@ export function pointAt(k: Kit, box: HTMLElement, move: (x: number, y: number) =
   });
 }
 
-/** Brings a row's drawn cards to life; `cards` has what each kind of card does, by the class that names it (`<prefix><key>`). */
+/**
+ * Brings a row's drawn cards to life; `cards` has what each kind of card does, by the class that names it (`<prefix><key>`). On a shelf with a travelling lamp a
+ * card plays when the lamp reaches it (TicketRider gives its cell `here`), so what's lit is what's moving.
+ */
 export function startShows(row: HTMLElement, motion: boolean, cards: Record<string, (k: Kit) => Ctl>, prefix: string) {
   const root = document.documentElement, side = row.closest(".side"), stops: (() => void)[] = [];
   const lively = () => motion && !root.classList.contains("lite");
+  const lamp = !!row.querySelector(".sty-lamp"), lit = (el: HTMLElement) => !lamp || !!el.closest(".tkt-cell")?.classList.contains("here");
   type Card = { el: HTMLElement; ctl: Ctl; on: boolean; busy: boolean; turn: number; last: number };
   const all: Card[] = [], queue: Card[] = [];
   let running = 0, timer = 0, ended = false;
@@ -58,7 +62,7 @@ export function startShows(row: HTMLElement, motion: boolean, cards: Record<stri
     if (queue.length && (root.classList.contains("scrolling") || document.hidden)) { timer = window.setTimeout(pump, 250); return; }
     while (running < AT_ONCE && queue.length) {
       const c = queue.shift()!;
-      if (!c.on || c.busy || !c.ctl.show) continue;
+      if (!c.on || c.busy || !c.ctl.show || performance.now() - c.last < AGAIN_MS) continue; // the last: someone used it while its show was waiting its turn
       const me = ++c.turn;
       c.busy = true; running++;
       c.ctl.show(() => c.turn === me && !ended).catch(() => {}).finally(() => { c.busy = false; c.last = performance.now(); running--; pump(); });
@@ -77,6 +81,7 @@ export function startShows(row: HTMLElement, motion: boolean, cards: Record<stri
     all.push(c);
   }
 
+  const due = (c: Card) => { if (lit(c.el) && !c.busy && !queue.includes(c) && performance.now() - c.last > AGAIN_MS) queue.push(c); };
   const io = new IntersectionObserver((es) => {
     for (const e of es) {
       const c = all.find((x) => x.el === e.target);
@@ -85,11 +90,16 @@ export function startShows(row: HTMLElement, motion: boolean, cards: Record<stri
       c.el.classList.toggle("pj-on", c.on && lively());
       c.ctl.play?.(c.on);
       if (!c.on) { c.turn++; c.ctl.rest?.(); } // it stands finished again by the time it's back
-      else if (performance.now() - c.last > AGAIN_MS) queue.push(c);
+      else due(c);
     }
     timer = window.setTimeout(pump, 350);
   }, { threshold: 0.55 });
   all.forEach((c) => io.observe(c.el));
+  const reached = lamp ? new MutationObserver((ms) => {
+    for (const m of ms) { const c = all.find((x) => x.on && x.el.parentElement === m.target); if (c) due(c); }
+    if (queue.length) { clearTimeout(timer); timer = window.setTimeout(pump, 250); }
+  }) : null;
+  all.forEach((c) => c.el.parentElement && reached?.observe(c.el.parentElement, { attributes: true, attributeFilter: ["class"] }));
 
   const calm = () => { queue.length = 0; all.forEach((c) => { c.turn++; c.ctl.rest?.(); c.el.classList.remove("pj-on"); c.ctl.play?.(false); }); };
   const seen = () => all.forEach((c) => c.ctl.play?.(c.on && !document.hidden));
@@ -99,6 +109,7 @@ export function startShows(row: HTMLElement, motion: boolean, cards: Record<stri
     ended = true;
     clearTimeout(timer);
     io.disconnect();
+    reached?.disconnect();
     window.removeEventListener("lc-lite", calm);
     document.removeEventListener("visibilitychange", seen);
     stops.forEach((f) => f());

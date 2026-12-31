@@ -78,7 +78,9 @@ export const PROJECT_FIELDS: Record<ProjectLook, ProjectField[]> = {
 
 export const MORE_KEYS = ["num", "label", "key", "points", "notice", "result", "sure", "scores", "best", "note", "q1", "a1", "q2", "a2", "q3", "a3", "press", "address", "name", "head", "hello", "stamp", "question", "source", "steps",
   // G1's drawn cards (lib/meCard.ts)
-  "kick", "says", "say", "good", "bad", "eye", "inside", "by", "now", "verses", "shelf"] as const;
+  "kick", "says", "say", "good", "bad", "eye", "inside", "by", "now", "verses", "shelf",
+  // G4's drawn cards (lib/ideaCard.ts)
+  "secret", "try"] as const;
 export type MoreKey = (typeof MORE_KEYS)[number];
 export type ProjectMore = Partial<Record<MoreKey, string>>;
 const LONG: Partial<Record<MoreKey, number>> = { verses: 1400, says: 480, shelf: 300 };

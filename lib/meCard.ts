@@ -5,7 +5,7 @@
  * What a card says beyond its title, line, pictures and buttons is its Card details, kept with the project cards' in `items.card.more` (lib/projectCard.ts).
  * Drawn by components/site/MeCard.tsx, styled in app/me.css, moved by components/site/meEngine.ts.
  */
-import { PROJECT_FIELDS, PROJECT_HINTS, isProjectLook, linesOf, type MoreKey, type ProjectField, type ProjectLook, type ProjectMore } from "./projectCard";
+import { linesOf, type MoreKey, type ProjectField, type ProjectMore } from "./projectCard";
 
 export const ME_LOOKS = [
   ["toybox", "Toy in its box"],
@@ -97,8 +97,7 @@ export function placeIn(text: string): [number, number] | null {
 }
 
 /** The older card an entry's own page is drawn as: the page keeps the look it had before the card in the row became a drawing. */
-const PAGE_OF: Record<MeLook, "manual" | "sign" | "story" | "fact"> = { toybox: "manual", lantern: "story", magnet: "sign", discman: "story", novel: "story", telly: "story", couplet: "fact", perfume: "fact" };
-export const pageLookOf = <T extends string>(look: T) => (isMeLook(look) ? PAGE_OF[look] : look);
+export const ME_PAGE: Record<MeLook, "manual" | "sign" | "story" | "fact"> = { toybox: "manual", lantern: "story", magnet: "sign", discman: "story", novel: "story", telly: "story", couplet: "fact", perfume: "fact" };
 
 export function meFacts(look: string, more: ProjectMore | undefined): [string, string][] {
   if (!isMeLook(look)) return [];
@@ -108,8 +107,3 @@ export function meFacts(look: string, more: ProjectMore | undefined): [string, s
   if (look === "perfume" && v("shelf")) out.push(["On the shelf", linesOf(v("shelf"), 10).join(" · ")]);
   return out;
 }
-
-/** Both sections' drawn cards, for the dashboard: does this look have Card details, and which boxes. */
-export const isDrawnLook = (look: string): look is ProjectLook | MeLook => isProjectLook(look) || isMeLook(look);
-export const drawnFields = (look: ProjectLook | MeLook): ProjectField[] => (isMeLook(look) ? ME_FIELDS[look] : PROJECT_FIELDS[look]);
-export const DRAWN_HINTS: Record<string, string> = { ...PROJECT_HINTS, ...ME_HINTS };

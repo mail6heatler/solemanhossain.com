@@ -11,8 +11,8 @@
 .card.pj { height: var(--row-h); border: 0; color: var(--fg); font-family: "Space Grotesk", system-ui, sans-serif; --body: "Space Grotesk", system-ui, sans-serif; --text-2: var(--fg); --muted-2: var(--muted); --on-mint: var(--card); }
 .pj > .scroll-wrap { container: pj / size; }
 .pj-in { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; gap: 10px; min-height: 100cqh; padding: 15px; overflow: hidden; }
-.pj button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.pj button, .pj-b { position: relative; z-index: 2; }
+.pj-in button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pj-in button, .pj-b { position: relative; z-index: 2; }
 .pj :is(button, a, canvas):focus-visible { outline: 3px solid var(--mint-deep); outline-offset: 2px; }
 .card.pj h3.pj-t { margin: 0; color: inherit; font: 800 23px/1.08 Syne, system-ui, sans-serif; letter-spacing: 0; overflow-wrap: break-word; }
 .card.pj h3.pj-t.pj-t2 { font-size: 19px; }

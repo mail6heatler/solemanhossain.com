@@ -8,8 +8,8 @@ import { SCRAP_DAYS, SCRAP_LOOKS, SCRAP_MOTIFS, scrapLookOf, scrapMotifOf, type 
 import { AWARD_LOOKS, awardMax, awardLookOf, jobFromTitle, type AwardInfo, type AwardLook } from "@/lib/awardItem";
 import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf, voteWordOf, type ComicAnyLook } from "@/lib/comicItem";
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
-import { PROJECT_LOOKS } from "@/lib/projectCard";
-import { DRAWN_HINTS, drawnFields, isDrawnLook, isMeLook } from "@/lib/meCard";
+import { PROJECT_LOOKS, isProjectLook } from "@/lib/projectCard";
+import { DRAWN_HINTS, drawnFields, isDrawnLook } from "@/lib/drawnCard";
 import { MAX_TICKS, TRIP_VEHICLES, type TickLine } from "@/lib/tripPass";
 import { codeFor, tripContext } from "@/components/site/TripFrame";
 import { cleanStyle, isCustom, mergeStyles } from "@/lib/contentStyle";
@@ -85,7 +85,7 @@ const NAMES: Record<string, string> = {
   route: "Route", passinfo: "Pass details", times: "Times", stub: "Stub & barcode", ticks: "Tick lines", passname: "Name on the pass", pass: "Pass details", vehicle: "Vehicle",
   project: "Card details", "pj-art": "Drawing", "pj-num": "Counter", "pj-switch": "Switch", "pj-key": "Colour-coded words", "pj-phone": "Phone", "pj-points": "Short points", "pj-res": "Result", "pj-scores": "Scores",
   "pj-say": "What it says", "pj-ask": "Questions", "pj-pad": "Arrow pad", "pj-fly": "Big button", "pj-bar": "Address bar", "pj-pick": "Theme dots", "pj-chat": "Chat", "pj-note": "Small note",
-  "me-spec": "Facts on the pack", "me-eye": "What the eye says", "me-now": "Where you are",
+  "me-spec": "Facts on the pack", "me-eye": "What the eye says", "me-now": "Where you are", "id-try": "Label on the shelf",
   url: "Address bar", codeview: "Code view", sheet: "Spreadsheet", term: "Terminal", board: "Sticky notes", screen: "Screen", brand: "Name plate", controls: "Buttons",
 };
 const BY_LOOK: Record<string, Record<string, string>> = {
@@ -111,6 +111,15 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   telly: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", title: "Show", pic: "Channels", "pj-art": "The TV" },
   couplet: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Picture on the page", "pj-art": "The page", "pj-say": "Couplets" },
   perfume: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", "pj-art": "The bottle", "pj-say": "Words in the air", "pj-fly": "Spray button" },
+  shred: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Picture on the page", "pj-art": "The page", "pj-ask": "Shred button" },
+  studio: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Cover", "pj-art": "The studio", "pj-say": "What they talk about" },
+  mirrorink: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Taped picture", "pj-art": "Paper and mirror" },
+  tank: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Picture", "pj-art": "The tank", "pj-say": "Question", "pj-fly": "Ask button" },
+  retro: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Picture window", "pj-art": "The computer" },
+  orb: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Picture", "pj-art": "The stone" },
+  coil: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Framed picture", "pj-art": "The coil", "pj-fly": "Switch" },
+  dots: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Picture", "pj-art": "The year", "pj-say": "What it comes to", "pj-ask": "Slider" },
+  muncher: { subtitle: "Line under the title", body: "Story (on its own page)", tags: "Tags (on its own page)", sub: "Small label", pic: "Picture", "pj-art": "The machine", "pj-fly": "Feed button", "pj-num": "Books eaten" },
   ticket: { sub: "Carrier", band: "Pass band", title: "Destination", status: "Stamp", art: "Vehicle" },
   camera: { sub: "Camera name", band: "Camera top", status: "Stamp", art: "Vehicle" },
   bucket: { band: "Note top", art: "Bucket", status: "Stamp" },
@@ -170,7 +179,7 @@ export type Ed = {
 const DESIGN = ["face", "sticker", "specs", "stats", "bars", "art", "band", "code", "open", "codeview", "sheet", "screen", "brand", "controls", "stub", "spine", "panel", "shot", "record", "chips", "reader", "seal", "owner", "pj-switch", "pj-pad", "pj-pick"];
 /** Boxes whose words are edited somewhere else: the comment box with the reaction bar's switches, the full view's other pictures with the pictures. */
 const ALIAS: Record<string, string> = { tabs: "reacts", "t-react": "reacts", "t-talk": "reacts", "t-share": "reacts", "t-open": "reacts", strip: "reacts", comments: "reacts", gallery: "pic", url: "links", board: "body", term: "status", route: "pass", passinfo: "pass", times: "pass", passname: "pass", bubble: "title", company: "award", span: "award", sign: "award", specs: "award", streak: "days", map: "place", scene: "motif", badge: "motif", "pj-phone": "pic",
-  "pj-num": "project", "pj-key": "project", "pj-points": "project", "pj-res": "project", "pj-scores": "project", "pj-say": "project", "pj-ask": "project", "pj-fly": "project", "pj-bar": "project", "pj-chat": "project", "pj-note": "project", "me-spec": "date", "me-eye": "project", "me-now": "project" };
+  "pj-num": "project", "pj-key": "project", "pj-points": "project", "pj-res": "project", "pj-scores": "project", "pj-say": "project", "pj-ask": "project", "pj-fly": "project", "pj-bar": "project", "pj-chat": "project", "pj-note": "project", "me-spec": "date", "me-eye": "project", "me-now": "project", "id-try": "project" };
 
 /** Show and Hide for each box of the card buttons panel (React, Comment, Share, Open, LIVE). `above` names a level that hides it anyway. */
 function BoxToggles({ shown, above, onFlip }: { shown: (k: BarBox) => boolean; above: (k: BarBox) => string; onFlip: (k: BarBox, on: boolean) => void }) {
@@ -502,13 +511,13 @@ function PassFields({ ed }: { ed: Ed }) {
 /** What a drawn card says beyond its title, line, pictures and buttons (lib/projectCard.ts, lib/meCard.ts): one box per piece of its drawing. */
 function ProjectFields({ ed }: { ed: Ed }) {
   const it = ed.item!, more = it.card.more ?? {};
-  if (!isDrawnLook(ed.card)) return <p className="hint" style={{ margin: 0 }}>This card has no details of its own. Choose a drawn look, like {ed.kind === "notes" ? "CD player or Old TV" : "Spacecraft panel or App on a phone"}, under Looks like and its boxes appear here.</p>;
+  if (!isDrawnLook(ed.card)) return <p className="hint" style={{ margin: 0 }}>This card has no details of its own. Choose a drawn look, like {ed.kind === "notes" ? "CD player or Old TV" : ed.kind === "study" ? "Podcast studio or Lightning coil" : "Spacecraft panel or App on a phone"}, under Looks like and its boxes appear here.</p>;
   return <>
     {drawnFields(ed.card).map((f) => (
       <Txt key={f.k} label={f.label} value={more[f.k] ?? ""} placeholder={f.ph} max={f.max} area={f.area} hint={f.hint}
         onChange={(v) => ed.setItem({ card: { ...it.card, more: { ...more, [f.k]: v } } }, `pj-${f.k}`)} />
     ))}
-    <span className="hint">{isMeLook(ed.card) ? "An empty box uses the design's own word, or leaves that piece off the card. The story and the tags show on the card's own page." : "An empty box leaves that piece off the card. The story and the tags show on the project's own page."}</span>
+    <span className="hint">{!isProjectLook(ed.card) ? "An empty box uses the design's own word, or leaves that piece off the card. The story and the tags show on the card's own page." : "An empty box leaves that piece off the card. The story and the tags show on the project's own page."}</span>
   </>;
 }
 
@@ -699,7 +708,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
               : ed.kind === "comic"
               ? <Sw label="Panels come alive" hint="A brain flies along the strip and wakes the panel it reaches: shouts shake, records spin, words fly onto their scraps." on={draft.comicfx} onChange={(comicfx) => ed.setDraft((d) => ({ ...d, comicfx }))} />
               : ed.kind === "study"
-              ? <Sw label="The shelf comes alive" hint="The lamp travels the shelf and wakes what it reaches: a book lifts and its ribbon swings, a phone runs its little show, a player's bars dance." on={draft.studyfx} onChange={(studyfx) => ed.setDraft((d) => ({ ...d, studyfx }))} />
+              ? <Sw label="The shelf comes alive" hint="The lamp travels the shelf and wakes what it reaches: the experiments play their little shows, a book lifts, a phone wakes, a player's bars dance." on={draft.studyfx} onChange={(studyfx) => ed.setDraft((d) => ({ ...d, studyfx }))} />
               : ed.kind === "tickets"
               ? <Sw label="Trips come alive" hint="The vehicle travels the route and each frame wakes as it arrives: the camera records, the bucket's handle swings, the stamp lands." on={draft.tripfx} onChange={(tripfx) => ed.setDraft((d) => ({ ...d, tripfx }))} />
               : ed.kind === "windows"

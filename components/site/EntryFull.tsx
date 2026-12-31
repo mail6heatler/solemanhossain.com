@@ -13,7 +13,7 @@ import BackLink from "./BackLink";
 import { FvShots } from "./FvShots";
 import { partFn, type PartAttrs, type PartFn } from "./cardParts";
 import { isProjectLook, projectFacts } from "@/lib/projectCard";
-import { meFacts, pageLookOf } from "@/lib/meCard";
+import { drawnFacts, pageLookOf } from "@/lib/drawnCard";
 
 /** Which parts of a full view have something in them. The dashboard asks too, to say what isn't on the page yet. */
 export function fvPresent(it: Item, reactions: boolean, layout = "notes"): Record<FvPart, boolean> {
@@ -21,7 +21,7 @@ export function fvPresent(it: Item, reactions: boolean, layout = "notes"): Recor
   return {
     pic: seen.length > 0,
     title: true,
-    facts: !!(it.date_label || it.location || it.status || MOODS[it.mood]) || pageLookOf(cardLookOf(layout, it)) === "fact" || meFacts(cardLookOf(layout, it), it.card.more).length > 0 || cardLookOf(layout, it) === "ticket" || projectFacts(cardLookOf(layout, it), it.card.more).length > 0,
+    facts: !!(it.date_label || it.location || it.status || MOODS[it.mood]) || pageLookOf(cardLookOf(layout, it)) === "fact" || drawnFacts(cardLookOf(layout, it), it.card.more).length > 0 || cardLookOf(layout, it) === "ticket" || projectFacts(cardLookOf(layout, it), it.card.more).length > 0,
     quote: !!it.fv.quote,
     story: !!it.body.trim() || (it.type === "poll" && it.poll_options.length > 0) || (cardLookOf(layout, it) === "bucket" && it.pass.ticks.length > 0) || (layout === "study" && !!it.study.line),
     gallery: seen.length > 1 || it.media.some((m) => m.type === "audio"),
@@ -59,7 +59,7 @@ function winBand(look: string, it: Item, slug: string) {
  */
 export default function EntryFull({ item, section, settings, factNo, index, edit, foot }: { item: Item; section: Section; settings: SiteSettings; factNo: number; /** a trip's place in its row, for its pass's number */ index?: number; edit?: boolean; foot?: (a: { bar: PartAttrs; talk: PartAttrs }) => React.ReactNode }) {
   const p: PartFn = partFn(edit, item.fv.parts);
-  const drawn = cardLookOf(section.layout, item), card = pageLookOf(drawn); // a drawn G1 card's page keeps its older look
+  const drawn = cardLookOf(section.layout, item), card = pageLookOf(drawn); // a drawn card's page keeps its older look
   const trip = section.layout === "tickets" ? passView(item, { ...tripContext(settings, section), index: index ?? 0 }) : null;
   const mood = MOODS[item.mood];
   const seen = item.media.filter((m) => m.type !== "audio");
@@ -72,7 +72,7 @@ export default function EntryFull({ item, section, settings, factNo, index, edit
   if (card === "manual" && owner) facts.push(["Model", owner, ""]);
   if (section.layout === "awards") for (const [k, val] of awardFacts(item)) if (val) facts.push([k, val, "specs"]);
   if (section.layout === "windows") for (const [k, val] of projectFacts(card, item.card.more)) facts.push([k, val, ""]);
-  for (const [k, val] of meFacts(drawn, item.card.more)) facts.push([k, val, ""]);
+  for (const [k, val] of drawnFacts(drawn, item.card.more)) facts.push([k, val, ""]);
   for (const k of ["date", "place", "mood", "status"] as const) {
     const v = k === "date" ? item.date_label : k === "place" ? item.location : k === "mood" ? (mood ? `${mood.emoji} ${mood.label}` : "") : item.status || (card === "fact" ? "Rare" : "");
     if (v) facts.push([name(k), v, k]);

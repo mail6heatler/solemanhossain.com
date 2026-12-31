@@ -1,7 +1,10 @@
 import type { Item } from "@/lib/data";
 import type { Look } from "@/lib/contentStyle";
+import { studyLookOf } from "@/lib/studyItem";
+import { ideaOf, isIdeaLook } from "@/lib/ideaCard";
 import Markdown from "./Markdown";
 import PollCard from "./PollCard";
+import IdeaCard from "./IdeaCard";
 import TvPlay from "./TvPlay";
 import { Cover, MediaBadges } from "./Media";
 import { StudyFrame, studyView, type StudyBody } from "./StudyFrame";
@@ -21,6 +24,18 @@ export default function StudyCard({ it, l, index, count, code, fallback, href, r
   /** the sticker buttons (StickerBar.tsx), which bring their own Open button; given the card's part function, so each button and the strip can be sized */ bar?: (p: PartFn) => React.ReactNode;
 }) {
   const p: PartFn = partFn(edit, it.card.parts);
+  /** its place on the shelf: the lamp's rail above it, the plank it stands on, and an experiment's label on the plank's edge */
+  const cell = (what: React.ReactNode, label = "") => (
+    <div className={`tkt-cell sty-cell${index === 0 ? " first" : ""}${index === count - 1 ? " last" : ""}${l.className}`} style={l.style}>
+      {rail && !edit && <div className="sty-rail" aria-hidden />}
+      {what}
+      <div className="sty-plank" aria-hidden />
+      {label && <span className="id-try" {...p("id-try")}><b>Try it</b>{label}</span>}
+    </div>
+  );
+  const look = studyLookOf(it.category, it.study.look);
+  // an influence as an experiment to touch; a poll needs its options, which a drawing has no room for
+  if (isIdeaLook(look) && it.type !== "poll") return cell(<IdeaCard it={it} l={l} look={look} href={href} edit={edit} foot={foot} bar={bar} />, ideaOf(look, it.card.more, "try"));
   const v = studyView(it, { code, fallback, index, hideSubtitle: l.hide("subtitle") });
   const first = !l.hide("pic") ? it.media.find((m) => m.type !== "audio") : undefined;
   const sound = it.media.find((m) => m.type === "audio");
@@ -54,14 +69,10 @@ export default function StudyCard({ it, l, index, count, code, fallback, href, r
       </div>
     </Box>
   );
-  return (
-    <div className={`tkt-cell sty-cell${index === 0 ? " first" : ""}${index === count - 1 ? " last" : ""}${l.className}`} style={l.style}>
-      {rail && !edit && <div className="sty-rail" aria-hidden />}
-      <div className={`trip tkt st-${v.look}${it.body.trim() || v.line ? " with-text" : ""}`} style={l.style}>
-        <StudyFrame view={v} link={edit ? undefined : <a className="tkt-link" href={href} tabIndex={-1} aria-hidden />} picture={picture} first={first} zoom={first ? zoom : null} canPlay={!!sound || movie}
-          play={<TvPlay audio={movie ? undefined : sound?.url} video={movie} href={edit ? undefined : out?.url} title={it.title} />} body={body} p={p} />
-      </div>
-      <div className="sty-plank" aria-hidden />
+  return cell(
+    <div className={`trip tkt st-${v.look}${it.body.trim() || v.line ? " with-text" : ""}`} style={l.style}>
+      <StudyFrame view={v} link={edit ? undefined : <a className="tkt-link" href={href} tabIndex={-1} aria-hidden />} picture={picture} first={first} zoom={first ? zoom : null} canPlay={!!sound || movie}
+        play={<TvPlay audio={movie ? undefined : sound?.url} video={movie} href={edit ? undefined : out?.url} title={it.title} />} body={body} p={p} />
     </div>
   );
 }

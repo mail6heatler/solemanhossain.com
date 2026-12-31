@@ -1,0 +1,16 @@
+/**
+ * What the drawn cards of Me (lib/meCard.ts), Made (lib/projectCard.ts) and Influences (lib/ideaCard.ts) have in common, for the dashboard and an entry's own
+ * page: does this look have Card details, which boxes, which hint, and which older look its page keeps. A new family of drawn cards is added here once.
+ */
+import { IDEA_FIELDS, IDEA_HINTS, IDEA_PAGE, ideaFacts, isIdeaLook, type IdeaLook } from "./ideaCard";
+import { ME_FIELDS, ME_HINTS, ME_PAGE, isMeLook, meFacts, type MeLook } from "./meCard";
+import { PROJECT_FIELDS, PROJECT_HINTS, isProjectLook, type ProjectField, type ProjectLook, type ProjectMore } from "./projectCard";
+
+export type DrawnLook = ProjectLook | MeLook | IdeaLook;
+export const isDrawnLook = (look: string): look is DrawnLook => isProjectLook(look) || isMeLook(look) || isIdeaLook(look);
+export const drawnFields = (look: DrawnLook): ProjectField[] => (isMeLook(look) ? ME_FIELDS[look] : isIdeaLook(look) ? IDEA_FIELDS[look] : PROJECT_FIELDS[look]);
+export const DRAWN_HINTS: Record<string, string> = { ...PROJECT_HINTS, ...ME_HINTS, ...IDEA_HINTS };
+/** The older card an entry's own page is drawn as. A project's page has its own rule (EntryFull). */
+export const pageLookOf = <T extends string>(look: T) => (isMeLook(look) ? ME_PAGE[look] : isIdeaLook(look) ? IDEA_PAGE[look] : look);
+/** What the entry's own page says of its Card details. */
+export const drawnFacts = (look: string, more: ProjectMore | undefined): [string, string][] => [...meFacts(look, more), ...ideaFacts(look, more)];

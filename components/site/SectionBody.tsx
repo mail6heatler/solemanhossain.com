@@ -26,6 +26,8 @@ import WinCard from "./WinCard";
 import ProjectFx from "./ProjectFx";
 import { isProjectLook } from "@/lib/projectCard";
 import { isMeLook } from "@/lib/meCard";
+import { isIdeaLook } from "@/lib/ideaCard";
+import { studyLookOf } from "@/lib/studyItem";
 import { noteLookOf, winLookOf } from "@/lib/cardLook";
 import TripCard from "./TripCard";
 import StudyCard from "./StudyCard";
@@ -441,7 +443,8 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
       <StudyCard key={it.id} it={it} l={lookFor(it)} index={i} count={items.length} code={section.code} fallback={section.nav_label || section.title} href={href(section, it)} rail={!grid}
         vt={vt(it.id)} zoom={zoom(it)} confetti={fx.confetti} bar={(p) => <StickerBar id={it.id} href={href(section, it)} label={it.title} talk={it.talk} parts={stickerParts(p)} reactions={fx.reactions} />} />
     ));
-    return row("grid3 tkt-row sty-row", <>{cells}{!grid && items.length <= 2 && <ShelfDecor />}{!grid && fx.studyfx && <TicketRider className="sty-lamp" count={items.length}><ShelfLamp /></TicketRider>}</>);
+    return row("grid3 tkt-row sty-row", <>{cells}{!grid && items.length <= 2 && <ShelfDecor />}{!grid && fx.studyfx && <TicketRider className="sty-lamp" count={items.length}><ShelfLamp /></TicketRider>}
+      {items.some((it) => isIdeaLook(studyLookOf(it.category, it.study.look))) && <ProjectFx motion={fx.studyfx} of="ideas" />}</>);
   }
 
   // projects as app windows on a desktop, with a dock of icons below

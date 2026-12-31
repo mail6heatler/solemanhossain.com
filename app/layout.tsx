@@ -19,6 +19,7 @@ import "./cursors.css";
 import "./scrollhint.css";
 import "./projects.css";
 import "./me.css";
+import "./ideas.css";
 import { getSettings } from "@/lib/data";
 import { homeCard, previewTags, siteOrigin } from "@/lib/preview";
 import IconFallback from "@/components/IconFallback";

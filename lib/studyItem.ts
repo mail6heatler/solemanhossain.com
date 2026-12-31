@@ -2,12 +2,15 @@
  * What the owner enters in the dashboard for one entry of a Study shelf section (items.study). Its Subsection picks the object it looks
  * like unless they choose one, and its words pick what a player's screen shows unless they press a Type button.
  */
+import { IDEA_LOOKS } from "./ideaCard";
+
 export const STUDY_LOOKS = [
   ["book", "Book"],
   ["player", "TV player"],
   ["portrait", "Framed portrait"],
   ["phone", "Phone"],
   ["note", "Note"],
+  ...IDEA_LOOKS, // an influence as an experiment to touch (lib/ideaCard.ts), only ever chosen by hand
 ] as const;
 export type StudyLook = (typeof STUDY_LOOKS)[number][0];
 
