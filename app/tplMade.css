@@ -227,6 +227,9 @@ html:is(.scrolling, .lite) .tpc :is(.blt-lamps i, .dls-needle, .crn-load .lf-pic
 .site .pj-arcade.dr-bg .pj-pad::before, .site .pj-arcade.dr-bg .pj-pad::after { background: var(--fg); }
 .site .pj-leafy.dr-bg .pj-in { background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--fg) 11%, transparent) 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, color-mix(in srgb, var(--fg) 11%, transparent) 0 1px, transparent 1px 22px); }
 .site .pj-lookup.dr-tx .pj-hd svg { fill: var(--fg); } .site .pj-lookup .pj-chat { color: #231a02; }
+/* on a dark background: APEX's black phone gets a thin edge, the mirror's address bar a lighter fill */
+.site .pj-mobile.dr-bg .pj-phone { box-shadow: 0 0 0 5px #0b1514, 0 0 0 6.5px color-mix(in srgb, var(--fg) 34%, transparent), 0 18px 30px rgba(3,40,36,.35); }
+.site .pj-mirror.dr-bg .pj-tab span { background: color-mix(in srgb, var(--fg) 12%, transparent); }
 /* with the buttons left alone, the nearly black ones may vanish on it, so they take the writing's colour */
 .site .card.pj.win:is(.pj-arcade, .pj-lookup, .pj-scanner).dr-bg:not(.dr-bt) .pj-b, .site .pj-mobile.dr-bg:not(.dr-bt) .pj-b.go { background: var(--fg); color: var(--card); }
 /* the main button is the only one, or the first of two */
