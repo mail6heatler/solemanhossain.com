@@ -11,8 +11,8 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 ## Decisions for the owner
 
-- **Growth is live, both steps (2027-01-01), waiting for keep or undo:** its ten cards rebuilt, and six templates on a shelf. They asked to be able to have the old ten back and still keep the new six; the section below says how.
-- **Card templates: Life, Me, Made, Influences and Feed are kept (Feed's 14 cards and its six templates on 2027-01-01).** Growth's are live, waiting for their word; Adventures gets its own collection when they work on it; Connect gets none. Designs now: Me 19 (was 13), Made 19 (was 13), Influences 20 (was 14), Feed 34 (was 14, 11 of them for polls), Life 17 (was 11), Growth 24 (was 8). The owner's rules are under "Card templates" in `CLAUDE.md`.
+- **Every section's cards and templates are done and kept** (Growth's ten cards and its six templates on 2027-01-01). Nothing is waiting for a keep or undo. Adventures is the only one left without them: its collection starts when the owner says. Still to ask for: a line and dates for Research Assistant.
+- **Card templates: Life, Me, Made, Influences, Feed and Growth are kept.** Adventures gets its own collection when they work on it; Connect gets none. Designs now: Me 19 (was 13), Made 19 (was 13), Influences 20 (was 14), Feed 34 (was 14, 11 of them for polls), Life 17 (was 11), Growth 24 (was 8). The owner's rules are under "Card templates" in `CLAUDE.md`.
 - On 2026-12-26 the owner said to keep everything changed until then, so nothing from before that day is waiting for a keep or undo.
 - **Not tasks any more (2026-12-30):** the Terms box decision (at the last check no ordinary visitor had agreed since 2026-12-27, so the visitor log stays nearly empty) and the finished CV. The owner had both removed from the task board completely; don't put them back or bring them up again unless they do.
 - **Not needed (2026-12-26):** the one-screen full view (the preview with four looks for an opened card). The owner removed it from the task board; don't bring it up again.
@@ -24,7 +24,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
 
-## Growth: its ten cards rebuilt, and six templates (2027-01-01, live, waiting for keep or undo)
+## Growth: its ten cards rebuilt, and six templates (2027-01-01, live, both kept 2027-01-01)
 
 - **The ask:** first a plan for only six new designs ("i think the existing are good. or it can be better?"), then "you know what build all of them existing and new 6. let me see if there any better way for this section. keep a restore point if i want old exisiting back and new 5 for those relativly go". How they work: "Growth cards" and "Card templates" in `CLAUDE.md`.
 - **Step 1, the ten cards** (commit `f9352f1`): each stays the thing it was and answers when pressed: 76 the published paper copies its citation, 77 the IEEE certificate in a frame with a seal press, 78 and 81's front pages and photos, 84 the NASA certificate under the stars, 9 the T.K. Group card on a reader, 79 the NSU student card with a brain scan, 80 the capstone's pages to match, the half marathon's number and run, 82 LeetCode's hundred squares and a Submit, 13 the retired Research Assistant card. It also mended what was wrong before: a story in two narrow columns, names cut with "…", a stamp cut at its edge.
