@@ -1,0 +1,156 @@
+/* Growth's template collection (lib/cardTemplates.ts, components/site/tplGrowth.tsx): a rack of medals, a strongman game, a flight jacket, a report card, a door
+   frame with height marks, a mountain with camps. The card and the names of its colours are app/templates.css's; the room is the size container `st`. They hang
+   on the achievement wall by the drawn cards' nail and wire (app/growth.css). Gold, silver, bronze, bulbs, pencil and snow are materials, the same whatever the
+   owner picks. A card without a picture is `.tpc-alone`: the thing stands by itself, bigger. At rest everything is finished; tplEngine.ts moves it by transform
+   and opacity */
+.tpg .tpc-st { pointer-events: none; } .tpg .tpc-st button { pointer-events: auto; }
+.tpg em { font-style: normal; }
+.tpg .tpc-link { max-width: 148px; }
+@container pj (max-height: 418px) { .tpg .tpc-link { max-width: 138px; padding: 0 8px 0 10px; font-size: 13px; } }
+@container pj (max-width: 300px) { .tpg .tpc-link { max-width: min(128px, 48cqw); padding: 0 7px 0 9px; font-size: 13px; } }
+.tpg .tpc-badge { width: 22px; height: 22px; font-size: 13.5px; }
+/* what's written on the thing itself: its longest word decides (--lw), --er is the room it has */
+.tpg :is(.mdr-top, .stk-name, .jkt-tape, .rpt-head, .hgt-top, .smt-top) { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.tpg :is(.mdr-top, .stk-name, .jkt-tape, .rpt-head, .hgt-top, .smt-top) em { min-width: 0; font: var(--fw) min(calc(var(--es, 14px) * var(--fk)), calc(var(--er, 60cqw) / (var(--lw, 8) * var(--fl, .6))))/1.08 var(--ff); overflow-wrap: break-word; }
+
+/* 1. a wooden rack, a medal on every hook */
+.mdr { height: 100%; display: flex; flex-direction: column; }
+.mdr-board { position: relative; z-index: 2; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 24px 10px; border-radius: 6px; }
+.mdr-nail { position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 50%; background: linear-gradient(45deg, #0000 44%, #3a2a12 45% 55%, #0000 56%), radial-gradient(circle at 35% 30%, #fff3c4, #c99a34 60%, #7d5a17); box-shadow: 0 1px 1px #0007; } .mdr-nail.a { left: 8px; } .mdr-nail.b { right: 8px; }
+.mdr-top { --er: 62cqw; --es: 13px; } .mdr-top em { opacity: .9; }
+.mdr-say { --room: 62cqw; --big: 25px; align-items: center; text-align: center; } .mdr-say b { text-shadow: 0 -1px 0 #0006, 0 1px 0 #fff3; }
+.mdr-low { position: relative; flex: 1 1 0; display: flex; gap: 8px; min-height: 0; padding-top: 3px; } .mdr-low::before { content: ""; position: absolute; z-index: 1; left: 9px; right: 9px; top: 0; height: 6px; border-radius: 4px; background: linear-gradient(#f6dc8c, #b98a2a 55%, #7d5a17); box-shadow: 0 2px 2px #0004; }
+.mdr-pic { flex: 1 1 0; display: flex; min-width: 0; padding: 12px 2px 4px; } .tpc-medalrack .lf-pic { --edge: #fbf5e4; --b: 5px; }
+.mdr-hang { position: relative; flex: 1 1 0; display: flex; justify-content: center; align-items: flex-start; gap: 2cqw; min-width: 0; min-height: 0; } .mdr.has > .mdr-low > .mdr-hang { flex: none; width: 37cqw; }
+.tpc .mdr-m { --d: min(12.600cqw, 20cqh); --r: 18cqh; flex: none; display: flex; flex-direction: column; align-items: center; width: var(--d); transform-origin: 50% 0; } .mdr-m[hidden] { display: none; }
+.tpc .mdr-m:nth-of-type(even) { --r: 27cqh; }
+.tpc .mdr-m.on { --d: min(38cqw, 42cqh); --r: 25cqh; z-index: 1; }
+.mdr-rib { flex: none; width: calc(var(--d) * .66); height: var(--r); margin-bottom: calc(var(--d) * -.05); filter: none; }
+.mdr-disc { --m1: #ffe894; --m2: #e7b32e; --m3: #96680f; --mi: #5b3c05; position: relative; flex: none; display: grid; place-items: center; width: var(--d); height: var(--d); border-radius: 50%; background: radial-gradient(circle, #0000 61%, var(--m3) 62% 64%, #0000 65%), repeating-conic-gradient(#ffffff2e 0 5deg, #0000 5deg 15deg), radial-gradient(circle at 34% 27%, var(--m1), var(--m2) 52%, var(--m3)); box-shadow: 0 0 0 1.5px var(--m3), inset 0 0 0 calc(var(--d) * .045) var(--m2), 0 5px 8px -1px #0006; color: var(--mi); }
+.mdr-disc::before { content: ""; position: absolute; left: 50%; top: calc(var(--d) * -.09); width: calc(var(--d) * .17); height: calc(var(--d) * .17); margin-left: calc(var(--d) * -.085); border: calc(var(--d) * .035) solid var(--m3); border-radius: 50%; }
+.k1 > .mdr-disc { --m1: #fff; --m2: #b7c1ca; --m3: #66717b; --mi: #2b343c; } .k2 > .mdr-disc { --m1: #f4bf92; --m2: #bf7942; --m3: #733c17; --mi: #41200a; }
+.k3 > .mdr-disc { --mi: var(--ti); background: radial-gradient(circle, var(--t) 57%, #96680f 58% 61%, #0000 62%), radial-gradient(circle at 34% 27%, var(--m1), var(--m2) 52%, var(--m3)); }
+.mdr-disc b { font: 800 calc(var(--d) * .31)/1 Fraunces, Georgia, serif; text-shadow: 0 1px 0 #ffffff80; } .k3 b { text-shadow: none; font-size: calc(var(--d) * .4); }
+/* beside a picture: the medal, and two of the others behind it */
+.mdr.has .mdr-m:not(.on) { position: absolute; top: 0; --d: 11cqw; --r: 12cqh; } .mdr.has .mdr-m:nth-of-type(odd):not(.on) { left: 0; } .mdr.has .mdr-m:nth-of-type(even):not(.on) { right: 0; } .mdr.has .mdr-m:nth-of-type(n + 4):not(.on) { display: none; }
+.mdr.has .mdr-m.on { --d: min(30cqw, 38cqh); --r: 20cqh; }
+@container st (max-height: 236px) { .mdr-board { gap: 1px; padding: 5px 22px 6px; } .mdr-say { --big: 20px; } .mdr-top { --es: 12px; } .tpg .mdr-top .tpc-badge { width: 18px; height: 18px; } .tpc .mdr-m { --d: 12cqw; --r: 13cqh; } .tpc .mdr-m:nth-of-type(even) { --r: 20cqh; } .tpc .mdr-m.on { --d: min(33cqw, 44cqh); --r: 13cqh; } .mdr.has .mdr-m.on { --d: min(28cqw, 38cqh); --r: 12cqh; } }
+
+/* 2. the strongman game of a fair */
+.stk { height: 100%; display: grid; grid-template: minmax(0, 1fr) clamp(38px, 15cqh, 46px) / minmax(0, 1fr) clamp(66px, 27cqw, 88px); gap: 0 11px; padding-bottom: 5px; border-bottom: 4px solid #0000; border-image: linear-gradient(90deg, #0000, var(--fg) 14% 86%, #0000) 1; }
+.stk-side { display: flex; flex-direction: column; gap: 9px; min-width: 0; min-height: 0; }
+.stk-pic { flex: 1 1 0; display: flex; min-height: 0; } .tpc-striker .lf-pic { --edge: var(--t); --b: 4px; }
+.stk-board { position: relative; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 0; padding: 12px 11px; border-radius: 10px; text-align: center; } .stk-board::after { content: ""; position: absolute; inset: 5px; border: 1.8px solid var(--ts); border-radius: 6px; opacity: .75; }
+.stk-name { --er: 44cqw; --es: 13px; }
+.stk-num { font: var(--fw) min(calc(88px * var(--fk)), calc(52cqw / (var(--nn) * var(--fl))), 34cqh)/1 var(--ff); color: var(--ts); text-shadow: 0 3px 0 var(--od); font-variant-numeric: tabular-nums; }
+.stk-say { --room: 48cqw; --big: 21px; align-items: center; }
+.stk.has .stk-board { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; justify-items: start; text-align: left; } .stk.has .stk-num { grid-row: 1 / 3; font-size: min(calc(40px * var(--fk)), calc(21cqw / (var(--nn) * var(--fl)))); } .stk.has .stk-name { grid-column: 2; --er: 27cqw; --es: 12px; } .stk.has .stk-say { grid-column: 2; align-items: flex-start; --room: 28cqw; --big: 18px; } .stk.has .stk-num[data-lf]:empty { display: none; }
+.stk.has .stk-name .tpc-badge { display: none; }
+.stk-tower { position: relative; grid-column: 2; grid-row: 1 / 3; margin-bottom: -5px; min-height: 0; border-radius: 15px 15px 3px 3px; }
+.stk-bell { position: absolute; z-index: 1; left: 50%; top: -3px; width: 58px; margin-left: -29px; transform-origin: 50% 8%; }
+.stk-bell svg { display: block; width: 100%; height: auto; }
+.stk-track { position: absolute; inset: 44px 6px 12px; }
+.stk-slot { position: absolute; left: 50%; top: -8px; bottom: -4px; width: 12px; margin-left: -6px; border-radius: 6px; background: #120c08; box-shadow: inset 0 0 0 1.5px #0008, 0 0 0 2.5px var(--ts); }
+.stk-puck { position: absolute; left: 50%; bottom: calc(var(--at) * 100%); width: 38px; height: 15px; margin: 0 0 -9px -19px; border-radius: 5px; background: linear-gradient(#ffffffb0, #0000 45%, #0004), #d9dfe4; box-shadow: 0 0 0 1.6px #24160f, 0 2px 4px #0007; }
+.stk-b { position: absolute; left: 1px; right: 1px; bottom: calc((var(--j) + .5) / 9 * 100%); height: 0; } .stk-b::before, .stk-b::after { content: ""; position: absolute; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffbe0, #ffd84d 60%, #d99a12); box-shadow: 0 0 0 1.4px #24160f, 0 0 7px 1px #ffd84d; transition: opacity .12s calc(var(--j) * 45ms); } .stk-b::after { right: 0; } .stk-b:not(.lit)::before, .stk-b:not(.lit)::after { opacity: .28; } .stk.off .stk-b::before, .stk.off .stk-b::after { opacity: .2; transition-delay: 0s; }
+.stk-ground { position: relative; grid-column: 1; grid-row: 2; }
+.stk-pad { position: absolute; z-index: 2; right: -14px; bottom: -5px; width: 48px; height: 10px; border-radius: 5px 5px 0 0; background: linear-gradient(#ffffff59, #0000 50%), var(--t); box-shadow: 0 0 0 1.6px #24160f; transform-origin: 50% 100%; }
+.stk-ham { position: absolute; z-index: 3; right: -9px; bottom: 5px; width: auto; height: min(38px, calc(100% - 8px)); transform-origin: 3% 50%; }
+
+/* 3. a flight jacket and its patches */
+.jkt { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 42px 30px 26px; }
+.jkt-body { position: absolute; inset: 3px 0 0; overflow: hidden; border-radius: 42px 42px 13px 13px; }
+.jkt-arm { position: absolute; top: 34px; bottom: 16px; width: 22px; border: solid #0006; border-width: 0; } .jkt-arm.a { left: 0; border-right-width: 2px; border-radius: 0 26px 0 0; box-shadow: 2.5px 0 0 #ffffff24; } .jkt-arm.b { right: 0; border-left-width: 2px; border-radius: 26px 0 0; box-shadow: -2.5px 0 0 #ffffff24; }
+.jkt-zip { position: absolute; left: 50%; top: 30px; bottom: 16px; width: 8px; margin-left: -4px; background: repeating-linear-gradient(#d9c27a 0 2px, #0000 2px 5px), #1d1a13; }
+.jkt-hem { position: absolute; left: 0; right: 0; bottom: 0; height: 17px; background: repeating-linear-gradient(90deg, #0000004d 0 2px, #0000 2px 6px), var(--od); }
+.jkt-collar { position: absolute; left: 13%; top: -1px; width: 74%; height: 42px; }
+.jkt-tape { --er: 50cqw; --es: 13px; position: relative; flex: none; max-width: 100%; padding: 3px 10px 3px 5px; border-radius: 3px; outline: 1.5px dashed color-mix(in srgb, var(--ti) 60%, #0000); outline-offset: -3.500px; background: var(--t); box-shadow: 0 1.500px 2px #0007; color: var(--ti); } .tpg .jkt-tape .tpc-badge { background: none; box-shadow: none; }
+.jkt-in { position: relative; flex: 1 1 0; display: flex; flex-direction: column; gap: 9px; width: 100%; min-height: 0; }
+.jkt-pic { flex: 1 1 0; display: flex; min-width: 0; min-height: 0; } .tpc-jacket .lf-pic { --b: 5px; --edge: #f3e8cc; outline: 1.6px dashed #7a5a2a; outline-offset: 1.800px; }
+.jkt-spot { position: relative; flex: 1 1 0; display: grid; place-items: center; min-width: 0; min-height: 0; } .has > .jkt-in > .jkt-spot { flex: none; }
+.c0 { --pc: var(--t); --pi: var(--ti); } .c1 { --pc: #f3e6c4; --pi: #2a2118; } .c2 { --pc: #1f3f66; --pi: #f6efdc; } .c3 { --pc: #8f1d17; --pi: #fbeee0; } .c4 { --pc: #2f6b4a; --pi: #f5f5e2; } .c5 { --pc: #23211d; --pi: #f3dfae; }
+.jkt-big { position: relative; max-width: 100%; padding: 13px 18px 14px; border-radius: 19px; background: repeating-linear-gradient(45deg, #ffffff12 0 1.500px, #0000 1.500px 4px), var(--pc); box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--pc) 62%, #000), 0 4px 7px -1px #0009; color: var(--pi); }
+.jkt-say { --room: 56cqw; --big: 37px; align-items: center; text-align: center; } .has > .jkt-in .jkt-say { --big: 21px; } .has > .jkt-in .jkt-big { padding: 9px 15px 10px; border-radius: 15px; }
+.jkt-st { position: absolute; border: 0 dashed #fff6dc; opacity: .95; } .s0, .s2 { left: 12px; right: 12px; } .s1, .s3 { top: 12px; bottom: 12px; } .jkt-st.s0 { top: 1px; border-top-width: 2px; } .jkt-st.s2 { bottom: 1px; border-bottom-width: 2px; } .jkt-st.s1 { right: 1px; border-right-width: 2px; } .jkt-st.s3 { left: 1px; border-left-width: 2px; }
+.jkt-needle { position: absolute; z-index: 2; left: 50%; top: 50%; width: 40px; height: 40px; margin-top: -40px; opacity: 0; }
+.jkt-row { position: relative; flex: none; display: flex; justify-content: center; gap: 6px; }
+.tpc .jkt-p { display: grid; place-items: center; width: clamp(28px, 10.600cqw, 34px); height: clamp(28px, 10.600cqw, 34px); border-radius: 50%; background: var(--pc); box-shadow: inset 0 0 0 2.500px color-mix(in srgb, var(--pc) 60%, #000), 0 2px 3px #0008; color: var(--pi); font: 700 13px/1 "Space Grotesk", system-ui, sans-serif; }
+.jkt-p.h1 { border-radius: 5px 5px 50% 50%; } .jkt-p.h2 { border-radius: 9px; } .jkt-p.h3 { border-radius: 50% 50% 6px 6px; } .jkt-p.h4 { border-radius: 50% 6px; } .jkt-p.h5 { border-radius: 6px 50%; } .tpc .jkt-p.on { outline: 2.500px solid #fff6dc; outline-offset: 1.500px; } .jkt-p.off { visibility: hidden; }
+@container st (max-height: 236px) {
+  .jkt { gap: 5px; padding: 31px 28px 19px; } .jkt-collar { height: 32px; } .jkt-hem { height: 13px; } .jkt-tape { --es: 11.500px; padding-block: 1px; } .tpg .jkt-tape .tpc-badge { width: 18px; height: 18px; }
+  .jkt-big { padding: 8px 15px 9px; border-radius: 14px; } .jkt-say { --big: 22px; } .tpc .jkt-p { width: 24px; height: 24px; font-size: 11.500px; }
+  .has > .jkt-in { flex-direction: row; align-items: center; } .has > .jkt-in > .jkt-pic { align-self: stretch; } .has > .jkt-in > .jkt-spot { flex: 1.150 1 0; } .has > .jkt-in .jkt-say { --room: 32cqw; --big: 18px; } .has > .jkt-in .jkt-say small { white-space: normal; -webkit-line-clamp: 2; font-size: 11.500px; } .has > .jkt-in .jkt-big { padding: 8px 10px 9px; } .has > .jkt-row { display: none; }
+}
+
+.tpc-jacket.mat-paper .jkt-body { --tex: repeating-linear-gradient(52deg, #0000001c 0 1.500px, #0000 1.500px 4px), linear-gradient(90deg, #0004, #0000 16% 84%, #0004); }
+
+/* 4. a school report card and its red pen */
+.rpt { position: relative; height: 100%; padding: 2px 3px 6px; }
+.rpt-under { position: absolute; inset: 3px 4px 5px; border-radius: 4px; rotate: 1.300deg; }
+.rpt-paper { position: relative; height: 100%; display: flex; flex-direction: column; padding: 9px 14px 5px; border-radius: 4px; }
+.rpt-head { --er: 66cqw; --es: 21px; flex: none; justify-content: center; padding-bottom: 6px; border-bottom: 4px double var(--ts); text-align: center; }
+.rpt-main { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
+.rpt-pic { flex: 1 1 0; display: flex; min-width: 0; min-height: 0; padding: 9px 0 5px; } .tpc-marks .lf-pic { --b: 4px; --edge: #fff; } .tpc-marks .lf-pic::before { content: ""; position: absolute; z-index: 1; left: 16px; top: -13px; width: 11px; height: 27px; border: 2.500px solid #87929b; border-radius: 7px; }
+.rpt-list { flex: 1 1 0; display: grid; grid-auto-rows: minmax(0, 1fr); min-width: 0; min-height: 0; } .rpt.has .rpt-list { flex: 1.080 1 0; }
+.rpt-l { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); align-items: center; gap: 12px; min-height: 0; padding: 0 14px 0 5px; border-bottom: 1.500px solid color-mix(in srgb, var(--oi) 20%, #0000); } .rpt-l.on { background: linear-gradient(90deg, #0000, #ffd94a80 4% 96%, #0000); } .rpt-l.off { visibility: hidden; }
+.rpt-l > b { min-width: 0; font: 600 min(15.500px, calc(38cqw / (var(--sw) * .58)))/1.120 "Space Grotesk", system-ui, sans-serif; overflow-wrap: break-word; }
+.rpt-mk { position: relative; display: block; max-width: 47cqw; color: var(--ts); text-align: right; } .rpt-w { display: block; overflow: hidden; } .rpt-w > span { display: block; padding: 0 2px; font: 700 21px/1 Caveat, "Segoe Print", cursive; }
+.rpt-mk.s .rpt-w > span { font-size: min(31px, 14cqh); } .rpt-mk.l .rpt-w > span { font-size: 17.500px; line-height: .95; }
+.rpt-ring { position: absolute; left: -11px; right: -11px; top: -2px; width: calc(100% + 22px); height: calc(100% + 5px); } .rpt-mk:not(.s) > .rpt-ring { display: none; }
+.rpt-foot { flex: none; display: flex; align-items: flex-end; height: 25px; padding-bottom: 6px; } .rpt-foot i { width: 44%; border-bottom: 1.500px dotted color-mix(in srgb, var(--oi) 50%, #0000); }
+.rpt-pen { position: absolute; z-index: 3; right: -2px; bottom: -11px; width: 74px; height: 35px; }
+@container st (max-height: 236px) {
+  .rpt-paper { padding: 6px 12px 3px; } .rpt-head { --es: 17px; padding-bottom: 3px; } .rpt-foot { height: 17px; padding-bottom: 5px; } .rpt-pen { width: 62px; height: 30px; }
+  .rpt.has .rpt-main { flex-direction: row; gap: 10px; } .rpt.has .rpt-list { flex: 1.500 1 0; } .rpt.has .rpt-l { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0; } .rpt.has .rpt-mk { justify-self: start; max-width: 50cqw; margin-left: 12px; text-align: left; } .rpt.has .rpt-l > b { font-size: 12.500px; } .rpt.has .rpt-mk .rpt-w > span { font-size: 16px; }
+}
+
+/* 5. a door frame, a line for every year */
+.hgt { height: 100%; display: flex; gap: 13px; }
+.hgt-door { position: relative; flex: none; width: max(46cqw, 136px); }
+.hgt-panel { position: absolute; inset: 14px 0 0 36px; background: linear-gradient(#0000 0 6%, #0000001f 6% 6.600%, #0000 6.600% 47%, #ffffff47 47% 47.600%, #0000 47.600%), linear-gradient(90deg, #0002, #0000 12% 88%, #0002), color-mix(in srgb, var(--of) 30%, #f1ead8); box-shadow: inset 5px 5px 0 #0002; }
+.hgt-post { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 38px; border-radius: 3px 0 0; } .hgt-lintel { position: absolute; z-index: 1; left: 0; right: -4px; top: 0; height: 15px; border-radius: 3px; }
+.hgt-m { position: absolute; left: 4px; right: 4px; height: 2px; margin-bottom: 2px; border-radius: 2px; background: color-mix(in srgb, var(--oi) 78%, var(--of)); transform-origin: 0 50%; } .hgt-m small { position: absolute; left: 0; bottom: 1px; color: var(--oi); font: 700 14.500px/1 Caveat, "Segoe Print", cursive; white-space: nowrap; }
+.hgt-m.on { right: -30px; height: 3px; background: var(--ts); }
+.hgt-him { position: absolute; z-index: 2; left: 38px; right: 0; bottom: 4px; display: flex; justify-content: center; transform-origin: 50% 100%; } .hgt-him svg { flex: none; display: block; width: auto; height: 100%; }
+.hgt-book { position: absolute; z-index: 3; left: calc(19px + 50% - 30px); width: 60px; height: 12px; margin-bottom: 2px; border-radius: 3px 1px 1px 3px; background: linear-gradient(var(--t) 0 3px, #fffaf0 3px 9px, var(--t) 9px); box-shadow: 0 0 0 1.500px #24160f; }
+.hgt-floor { position: absolute; z-index: 1; left: -13px; right: -8px; bottom: 0; height: 6px; background: linear-gradient(90deg, #0000, color-mix(in srgb, var(--fg) 60%, #0000) 12% 88%, #0000); }
+.hgt-side { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; gap: 9px; min-width: 0; min-height: 0; }
+.hgt-pic { flex: 1 1 0; display: flex; min-height: 0; } .tpc-height .lf-pic { --edge: #fbf6e8; rotate: 1deg; }
+.hgt-note { flex: none; } .hgt-top { --er: 34cqw; --es: 13.500px; padding-bottom: 5px; color: var(--muted); } .hgt-say { --room: 40cqw; --big: 32px; } .has > .hgt-side .hgt-say { --big: 23px; } .hgt-say small { font-size: 13.500px; -webkit-line-clamp: 3; }
+@container st (max-height: 236px) { .hgt-m small { font-size: 12.500px; } .hgt-door { width: max(40cqw, 122px); } .hgt-say { --room: 45cqw; --big: 25px; } .has > .hgt-side .hgt-say { --big: 18px; } .hgt-top { --es: 12px; padding-bottom: 2px; } .has > .hgt-side { gap: 5px; } .has > .hgt-side .hgt-say small { -webkit-line-clamp: 2; line-height: 1.150; } }
+
+/* 6. a mountain, a camp for every step */
+.tpc-summit .lf-stage { margin: -13px -13px 0; } .tpc-summit .tpc-st { overflow: hidden; border-radius: 13px 13px 0 0; }
+.smt { height: 100%; display: flex; flex-direction: column; background: linear-gradient(#0000 60%, var(--of) 60%), linear-gradient(#ffffff80, #ffffff1f 70%); }
+.smt-view { --hm: clamp(46px, 24cqh, 72px); position: relative; flex: 1 1 0; min-height: 0; margin: calc(var(--hm) - 8px) 0 -13px; }
+.smt-rock, .smt-hill { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.smt-cloud { position: absolute; top: calc(var(--hm) * -.62); left: 7%; width: 66px; height: 17px; border-radius: 20px; background: #fff; opacity: .8; } .smt-cloud::before { content: ""; position: absolute; left: 17px; top: -11px; width: 29px; height: 25px; border-radius: 50%; background: #fff; } .smt-cloud.b { left: auto; right: 5%; top: calc(var(--hm) * -.2); scale: .72; } .has > .smt-view { margin-bottom: 0; } .has > .smt-view > .smt-cloud.a { display: none; }
+.smt-c { position: absolute; width: 0; height: 0; } .smt-c > i { position: absolute; left: -4.500px; top: -4.500px; width: 9px; height: 9px; border-radius: 50%; background: #fff6dc; box-shadow: 0 0 0 1.800px #24160f; } .smt.many .smt-c > i { left: -3px; top: -3px; width: 6px; height: 6px; }
+.smt-flag { position: absolute; left: -25px; bottom: -3px; width: 25px; height: 32px; transform-origin: 14% 100%; } .smt-c.end > .smt-flag { left: -30px; width: 30px; height: 39px; } .smt-c:not(.on) > .smt-flag { opacity: 0; } .smt.many .smt-c:not(.end) > .smt-flag { left: -15px; width: 15px; height: 19px; }
+.smt-him { position: absolute; z-index: 2; height: var(--hm); translate: -50% -100%; margin-top: 3px; transform-origin: 50% 100%; } .smt-him svg { display: block; width: auto; height: 100%; }
+.smt-pic { position: absolute; z-index: 3; left: 11px; top: calc(12px - var(--hm)); bottom: 19%; width: 49cqw; display: flex; } .tpc-summit .lf-pic { --edge: #fffdf5; rotate: -1.300deg; } .tpc-summit .lf-shot { place-items: center start; padding-left: 6px; }
+.smt-sign { position: relative; z-index: 4; flex: none; align-self: center; max-width: calc(100% - 26px); min-width: 62%; display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 8px; padding: 7px 17px 9px; border-radius: 5px; text-align: center; }
+.smt-sign::before { content: ""; position: absolute; z-index: -1; } .smt-top { --er: 62cqw; --es: 12.500px; } .smt-top em { opacity: .92; } .smt-say { --room: 66cqw; --big: 24px; align-items: center; }
+@container st (max-height: 236px) { .smt-view { --hm: clamp(40px, 26cqh, 52px); margin-bottom: -9px; } .smt-sign { gap: 0; padding: 4px 14px 5px; margin-bottom: 5px; } .smt-say { --big: 19px; } .smt-top { --es: 11.500px; } .tpg .smt-top .tpc-badge { width: 17px; height: 17px; } .smt-say small { margin-top: 0; }
+  .tpg .tpc-words small { -webkit-line-clamp: 2; font-size: 12px; line-height: 1.180; } .smt-pic { bottom: 13%; top: calc(8px - var(--hm)); } }
+
+/* ------ the ten rebuilt cards, once their own colours are changed: each thing keeps the ink that's printed on it ------ */
+.site .card.pj.gwc.dr-bg { background: var(--card); }
+.site .card.pj.gw-journal.dr-tx .gw-steps { color: #17202b; border-color: #17202b30; } .site .card.pj.gw-journal.dr-tx .gw-steps li + li::before { border-color: #17202b; }
+/* white stars need a night to stand in */
+.site .card.pj.gw-polaris.dr-bg .gw-heaven { border-radius: 10px; background: #0a1430; } .site .card.pj.gw-polaris:is(.dr-bg, .dr-tx) .gw-tell { color: var(--fg); }
+.site .card.pj.gw-matcher:is(.dr-bg, .dr-tx) .gw-ask { color: var(--fg); }
+.site .card.pj.gw-racebib.dr-tx .gw-km { color: #14202b; }
+.site .card.pj.gwc.dr-bt .pj-b { background: var(--mint); color: var(--on); }
+/* ------ the eight older ones: paper, carpet and press are materials, so a chosen background is the material itself ------ */
+.site .trip.tkt.aw.dr-bg { --parch: var(--card); --sheet: var(--card); --idw: var(--card); --news: var(--card); --inv-bg: var(--card); }
+.site .trip.tkt.aw.on-trophy.dr-bg { --parch: #fff8e6; --carpet: var(--card); --carpet-lite: color-mix(in srgb, var(--card) 78%, #fff); }
+.site .trip.tkt.aw.dr-tx { --on-parch: var(--fg); --inv-fg: var(--fg); --inv-muted: var(--muted); --inv-line: var(--line); } .site .trip.tkt.aw.on-trophy.dr-tx { --parch: var(--fg); }
+.site .trip.tkt.aw.dr-bg:is(.on-cert, .on-medal, .on-paper, .on-student) { --gold-deep: color-mix(in srgb, #a97c0f 52%, var(--on-parch)); --press: color-mix(in srgb, #c8201f 62%, var(--on-parch)); }
+.site .trip.tkt.aw.on-student.dr-bg { --idb: color-mix(in srgb, #1f4e96 46%, var(--on-parch)); } .site .trip.tkt.aw.on-student.dr-bg .aid-band { background: linear-gradient(#1f4e96, #183d75); } .site .trip.tkt.aw.on-student.dr-bt { --idb: var(--mint-deep); } .site .trip.tkt.aw.on-student.dr-bt .aid-band { background: var(--mint); color: var(--on); }
+html[data-skin] .site .trip.tkt.aw.dr-ff { --display: var(--ff); --ch: var(--fl); font-synthesis: none; } .site .trip.tkt.aw.dr-ff .aw-art:is(.ace, .anw, .apr) { --serif: var(--ff); }
+.site .trip.tkt.aw.dr-still, .site .trip.tkt.aw.dr-still *, .site .trip.tkt.aw.dr-still *::before, .site .trip.tkt.aw.dr-still *::after { animation: none !important; }
+/* gold letters need the writing's colour in them once the card under them has changed; the string hangs on the wall, not on the card */
+.site .trip.tkt.aw.dr-bg:is(.on-trophy, .on-crack) :is(.ast .aw-lab, .akg-words .aw-lab, .akg-chip) { color: color-mix(in srgb, var(--gold) 46%, var(--fg)); } .site .trip.tkt.aw.dr-tx .aw-wire { stroke: #b39a76; }
+.site .trip.tkt.aw.dr-bg:is(.on-cert, .on-medal, .on-paper, .on-student) .scroll-wrap { --mint-deep: color-mix(in srgb, #2f9e6b 50%, var(--on-parch)); }
+.site .trip.tkt.aw.dr-ff h3 { padding-inline: .1em; }

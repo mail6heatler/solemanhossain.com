@@ -25,6 +25,17 @@ export const HeroBust = ({ m, u, shocked }: { m: MascotSettings; u: string; shoc
   <svg className="mz-svg" viewBox="67 24 106 146" aria-hidden focusable={false}><path className="zo" fill="var(--mz-shirt)" d={SHIRT} />{NECK}<g dangerouslySetInnerHTML={{ __html: headOf(m, u, shocked) }} /></svg>
 );
 
+/** him standing, head to shoes, for a door frame and a mountain (tplGrowth.tsx) */
+export const HeroStand = ({ m, u }: { m: MascotSettings; u: string }) => (
+  <svg className="mz-svg" viewBox="62 22 116 292" aria-hidden focusable={false}>
+    <path className="zo" fill="#33486e" d="M87 232H120L118 298H92Z" /><path className="zo" fill="#33486e" d="M120 232H153L148 298H122Z" />
+    <path className="zo" fill="#f4efe4" d="M92 295H118V309Q118 312.500 114 312.500H81Q77 312 78.500 306Q81 298 92 295Z" /><path className="zo" fill="#f4efe4" d="M148 295H122V309Q122 312.500 126 312.500H159Q163 312 161.500 306Q159 298 148 295Z" />
+    <path className="zo" fill="var(--mz-shirt)" d={SHIRT} />
+    {[1, -1].map((s) => <g key={s} transform={s < 0 ? "matrix(-1 0 0 1 240 0)" : undefined}><path d="M88 166Q73 190 76 216" fill="none" stroke="var(--mz-ink)" strokeWidth="16" strokeLinecap="round" /><path d="M88 166Q73 190 76 216" fill="none" stroke="var(--mz-skin)" strokeWidth="11.500" strokeLinecap="round" /><path d="M89 164Q80 177 77 192" fill="none" stroke="var(--mz-ink)" strokeWidth="22" strokeLinecap="round" /><path d="M89 164Q80 177 77 192" fill="none" stroke="var(--mz-shirt)" strokeWidth="17.500" strokeLinecap="round" /></g>)}
+    {NECK}<g dangerouslySetInnerHTML={{ __html: headOf(m, u) }} />
+  </svg>
+);
+
 /** in a cape with a dhol: the hero of a film cut to a song */
 export const DholHero = ({ m, u }: { m: MascotSettings; u: string }) => (
   <span className="fd-dhol">

@@ -206,6 +206,6 @@ export default function GrowthCard({ it, l, look, href, owner, zoom, edit, turne
 }
 
 /** What it hangs by, drawn on the wall above the card: a nail and a wire, or the two ends of a staff card's cord, which go on inside the card. */
-export const GrowthHang = ({ look }: { look: GrowthLook }) => look === "tapin"
+export const GrowthHang = ({ look }: { look?: GrowthLook }) => look === "tapin"
   ? <svg className="gw-cord out" viewBox="0 0 42 70" aria-hidden data-gw="cord"><path d="M12 0L21 64 30 0" /></svg>
   : <><i className="gw-nail" aria-hidden /><svg className="gw-wire" viewBox="0 0 130 31" aria-hidden><path d="M2 31 65 2l63 29" /></svg></>;

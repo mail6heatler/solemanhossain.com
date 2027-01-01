@@ -6,8 +6,11 @@ import { Cover, MediaBadges } from "./Media";
 import { AwardFrame, awardView, type AwardBody } from "./AwardFrame";
 import AwardToon from "./AwardToon";
 import GrowthCard, { GrowthHang } from "./GrowthCard";
+import TplCard from "./TplCard";
 import { awardLookOf } from "@/lib/awardItem";
 import { isGrowthLook } from "@/lib/growthCard";
+import { isGrowthTemplate } from "@/lib/cardTemplates";
+import { dressOld } from "@/lib/cardDress";
 import type { MascotSettings } from "@/lib/mascot";
 import { Box, CardLink, LinkButtons, Meta, partFn, type PartAttrs, type PartFn } from "./cardParts";
 
@@ -29,6 +32,8 @@ export default function AwardCard({ it, l, index, count, code, fallback, owner, 
   /** its place on the wall, under the rail and over the floor */
   const cell = (card: React.ReactNode) => <div className={`tkt-cell aw-cell${index === 0 ? " first" : ""}${index === count - 1 ? " last" : ""}${l.className}`} style={l.style}>{card}</div>;
   if (isGrowthLook(look) && it.type !== "poll") return cell(<><GrowthHang look={look} /><GrowthCard it={it} l={l} look={look} href={href} owner={owner} zoom={zoom} edit={edit} turned={turned} foot={foot} bar={bar} /></>);
+  if (isGrowthTemplate(look) && it.type !== "poll") return cell(<><GrowthHang /><TplCard it={it} l={l} look={look} href={href} zoom={zoom} mascot={owner.mascot} edit={edit} turned={turned} foot={foot} bar={bar} /></>);
+  const dr = dressOld(it.card.dress?.[look]); // what the owner changed in Colours & style, nothing until they do
   const p: PartFn = partFn(edit, it.card.parts);
   const first = !l.hide("pic") ? it.media.find((m) => m.type !== "audio") : undefined;
   const v = awardView(it, { fallback, index, code, hideSubtitle: l.hide("subtitle"), hideDate: l.hide("date"), hasPic: !!first, owner: owner.fullName, nickname: owner.nickname, avatar: it.card.face, initials: owner.initials }); // never the website's photo (the owner, 2026-12-22): the card's own, else its initials
@@ -58,7 +63,7 @@ export default function AwardCard({ it, l, index, count, code, fallback, owner, 
   );
   return (
     <div className={`tkt-cell aw-cell${index === 0 ? " first" : ""}${index === count - 1 ? " last" : ""}${l.className}`} style={l.style}>
-      <div className={`trip tkt aw on-${v.look}`} style={l.style}>
+      <div className={`trip tkt aw on-${v.look}${dr.cls}`} style={dr.vars ? ({ ...l.style, ...dr.vars } as React.CSSProperties) : l.style}>
         <AwardFrame view={v} link={edit ? undefined : <a className="tkt-link" href={href} tabIndex={-1} aria-hidden />} picture={picture} body={body} p={p} toon={toon}
           back={first && (first.type === "image" || (first.type === "pdf" && first.thumb)) ? <Cover m={first} className="arf-fill" /> : undefined} />
       </div>

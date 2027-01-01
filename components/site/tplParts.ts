@@ -1,4 +1,4 @@
-/** What the templates' drawings (tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx, tplFeed.tsx) and their movement (tplEngine.ts) agree on, apart from both so neither downloads the other. */
+/** What the templates' drawings (tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx, tplFeed.tsx, tplGrowth.tsx) and their movement (tplEngine.ts) agree on, apart from both so neither downloads the other. */
 
 /** how many of a list's things a tiffin carrier and a carrom board show at once; the engine writes the next ones on the same tiers and pieces */
 export const TIERS = 5, PIECES = 8;
@@ -88,11 +88,39 @@ export function trainOf(t: string, s: string): [string, string, string, string] 
   return [m ? m[1].replace(".", ":").replace(/\s+/g, "") : "", m ? m[2].trim() : t.trim(), s.trim(), lamp];
 }
 
+/** how many medals a rack has hooks for, patches a jacket has room for, lines a report card */
+export const MEDALS = 5, PATCHES = 6, SUBJECTS = 5;
+/** what a medal is made of, from how it went (0 gold, 1 silver, 2 bronze, 3 for taking part), and what's written on it */
+export function medalOf(s: string): [number, string] {
+  const t = s.toLowerCase(), nth = /\b(\d{1,3})(?:st|nd|rd|th)\b/.exec(t), no = nth ? Number(nth[1]) : 0;
+  const kind = no ? Math.min(no, 4) - 1 : /\b(gold|champions?|winners?|won|first)\b/.test(t) ? 0 : /\b(silver|runners?[- ]up|second)\b/.test(t) ? 1 : /\b(bronze|third)\b/.test(t) ? 2 : 3;
+  return [kind, nth ? nth[0] : ["1st", "2nd", "3rd", "★"][kind]];
+}
+/** how high each number sends the puck, beside the biggest one, which rings the bell (1); halfway without a number */
+export function hitsOf(list: string[]): number[] {
+  const n = list.map((s) => { const m = s.match(READING); return m ? Number(m[0].replace(/[,%]/g, "")) : NaN; }), most = Math.max(0, ...n.filter(Number.isFinite));
+  return n.map((x) => (Number.isFinite(x) && most > 0 ? Math.max(0.1, x / most) : 0.5));
+}
+/** how a mark is written: a letter or a number large and ringed, a few words, or a whole remark */
+export const markOf = (s: string) => { const n = [...s].length; return n <= 4 ? "s" : n <= 15 ? "m" : "l"; };
+/** how tall he is at step `j` of `n`, of the door's height */
+export const tallOf = (j: number, n: number) => (n > 1 ? 0.5 + (0.37 * j) / (n - 1) : 0.84);
+/** the way up a mountain, in hundredths of its picture: by itself, and beside a photo */
+export const TRAIL: [number, number][][] = [[[15, 91], [60, 80], [35, 64], [66, 50], [49, 34], [56, 10]], [[62, 92], [91, 80], [66, 65], [91, 50], [75, 34], [80, 10]]];
+/** where camp `j` of `n` stands on it; the last is the top */
+export function campAt(j: number, n: number, beside: boolean): [number, number] {
+  const way = TRAIL[beside ? 1 : 0], legs = way.slice(1).map(([x, y], i) => Math.hypot(x - way[i][0], y - way[i][1]));
+  let left = (n > 1 ? j / (n - 1) : 1) * legs.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < legs.length; i++) { if (left <= legs[i] || i === legs.length - 1) { const f = Math.min(1, left / legs[i]); return [Math.round((way[i][0] + (way[i + 1][0] - way[i][0]) * f) * 10) / 10, Math.round((way[i][1] + (way[i + 1][1] - way[i][1]) * f) * 10) / 10]; } left -= legs[i]; }
+  return way[0];
+}
+
 /** A list's row as its card writes it: the two lines, and what the drawing itself needs from them (a level, a time, a number). */
 export function saidOn(look: string, t: string, s: string): [string, string] | [string, string, string] {
   if (look === "mixer") return [t, /^\s*\d+\s*%?\s*$/.test(s) ? `${levelOf(s)}%` : s, String(levelOf(s))];
   if (look === "clock") return [t, s, String(minutesOf(t) ?? "")];
   if (look === "dials") return [t, s, String(gaugeOf(s))];
+  if (look === "striker") { const no = readingOf(s); return [t, no && s.trimStart().startsWith(no) ? s.trimStart().slice(no.length).replace(/^[\s.,:;–—-]+/, "") : s, no]; }
   if (look === "jersey") { const { no, rest } = shirtOf(s); return [t, rest, no]; }
   return [t, s];
 }

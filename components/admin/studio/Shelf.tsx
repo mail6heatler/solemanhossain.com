@@ -6,6 +6,7 @@ import { bestFirst, designsFor, lookName, switchDesign, type ShelfLook } from "@
 import { isPollLook, pollExample } from "@/lib/comicItem";
 import { cardLookOf } from "@/lib/cardLook";
 import { cleanStyle } from "@/lib/contentStyle";
+import { GROWTH_FIELDS, isGrowthLook } from "@/lib/growthCard";
 import { IDEA_FIELDS, isIdeaLook } from "@/lib/ideaCard";
 import { PROJECT_FIELDS, isProjectLook } from "@/lib/projectCard";
 
@@ -44,7 +45,7 @@ export default function Shelf({ kind, item, items, blank, cats, mine, draw, onPi
     const it: Item = { ...blank, type: options.length ? "poll" : "post", poll_options: options, category: cat, title: my?.name ?? lookName(look), subtitle: shelf[look].good, date_label: "2026", location: "Dhaka", media: lend(look), card: { ...blank.card, rows: isTemplate(look) ? [...TEMPLATES[look].rows.eg] : undefined }, scrap: { ...blank.scrap, days: shelf[look].days ? [0, 1, 2, 3, 5] : [] } };
     const x = { ...it, ...switchDesign(kind, it, "", look as ShelfLook, my) };
     // a drawn project is mostly its Card details, and so is an experiment, so their examples have some
-    const fields = my ? [] : isProjectLook(look) ? PROJECT_FIELDS[look] : isIdeaLook(look) ? IDEA_FIELDS[look] : [];
+    const fields = my ? [] : isProjectLook(look) ? PROJECT_FIELDS[look] : isIdeaLook(look) ? IDEA_FIELDS[look] : isGrowthLook(look) ? GROWTH_FIELDS[look] : [];
     return bare(fields.length ? { ...x, card: { ...x.card, more: Object.fromEntries(fields.map((f) => [f.k, f.ph])) } } : x);
   };
 

@@ -1,3 +1,4 @@
+import { GROWTH_TEMPLATE_LOOKS, TEMPLATES, isGrowthTemplate, type GrowthTemplate } from "./cardTemplates";
 import { GROWTH_LOOKS, GROWTH_PAGE, isGrowthLook, type GrowthLook } from "./growthCard";
 
 /** What an Achievement wall entry stores (items.award): the object it's chosen to be, if the owner chose one, and the details its Details box asks for. */
@@ -12,11 +13,11 @@ export const AWARD_LOOKS = [
   ["crack", "Mended in gold"],
 ] as const;
 
-/** the older cards, and G6's drawn cards (lib/growthCard.ts), which are only ever chosen */
+/** the older cards, and what is only ever chosen: G6's drawn cards (lib/growthCard.ts) and its templates (lib/cardTemplates.ts) */
 export type AwardOldLook = (typeof AWARD_LOOKS)[number][0];
-export type AwardLook = AwardOldLook | GrowthLook;
+export type AwardLook = AwardOldLook | GrowthLook | GrowthTemplate;
 /** the older card a look's own page is drawn as, and whose Details it asks for */
-export const awardPageOf = (look: AwardLook): AwardOldLook => (isGrowthLook(look) ? GROWTH_PAGE[look] : look);
+export const awardPageOf = (look: AwardLook): AwardOldLook => (isGrowthLook(look) ? GROWTH_PAGE[look] : isGrowthTemplate(look) ? (TEMPLATES[look].page as AwardOldLook) : look);
 export type AwardInfo = {
   look: AwardLook | "";
   /** a job's */
@@ -43,7 +44,7 @@ export function cleanAward(raw: unknown): AwardInfo {
   if (typeof raw === "string") { try { parsed = JSON.parse(raw); } catch { parsed = {}; } }
   const o = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
   const out: AwardInfo = { ...EMPTY_AWARD };
-  if ([...AWARD_LOOKS, ...GROWTH_LOOKS].some(([k]) => k === o.look)) out.look = o.look as AwardLook;
+  if ([...AWARD_LOOKS, ...GROWTH_LOOKS, ...GROWTH_TEMPLATE_LOOKS].some(([k]) => k === o.look)) out.look = o.look as AwardLook;
   for (const k of TEXT_FIELDS) if (typeof o[k] === "string") out[k] = o[k].trim().slice(0, awardMax(k));
   out.still = o.still === true;
   return out;

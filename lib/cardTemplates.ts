@@ -1,11 +1,11 @@
 /**
  * Each section's collection of card templates, for what the designs already there don't fit (2026-12-31, the owner: "each section will have their own template
- * collection for them and highly editing options"). Life was the first, Me the second, Made the third, Influences the fourth, Feed the fifth; the next sections get a list of their own here, a drawing per
- * template in a file like components/site/tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx or tplFeed.tsx, and its movement in tplEngine.ts. Everything else is shared: the card itself (TplCard.tsx), the dressing (lib/cardDress.ts), the
+ * collection for them and highly editing options"). Life was the first, Me the second, Made the third, Influences the fourth, Feed the fifth, Growth the sixth; the next section gets a list of its own here, a drawing per
+ * template in a file like components/site/tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx, tplFeed.tsx or tplGrowth.tsx, and its movement in tplEngine.ts. Everything else is shared: the card itself (TplCard.tsx), the dressing (lib/cardDress.ts), the
  * list of things on a card (`items.card.rows`), the shelf of pictures behind Add card and Change design (components/admin/studio/Shelf.tsx).
  *
  * The designs from before are "Heritage" (a crown in the dashboard, never on the site): they stay exactly as they are, and take colours, lettering and
- * movement off. A template is only ever chosen by hand, stored where the section keeps its look (`items.scrap.look` for Life, `items.study.look` for Influences, `items.comic.look` for Feed, `items.card.look` for Me and Made).
+ * movement off. A template is only ever chosen by hand, stored where the section keeps its look (`items.scrap.look` for Life, `items.study.look` for Influences, `items.comic.look` for Feed, `items.award.look` for Growth, `items.card.look` for Me and Made).
  */
 import { cleanDress, type Colours, type Dress, type DressFont, type DressLayout, type DressMat } from "./cardDress";
 import { cleanPartSizes } from "./partSize";
@@ -26,7 +26,7 @@ export type Template = {
   /** what its list holds, as the editor names it, and examples for the empty boxes (never shown on the site) */
   rows: { many: string; one: string; t: string; s: string; eg: readonly Row[] };
   press: string; label: { label: string; ph: string; max: number; hint?: string; /** what stands there when it's empty; without it, its date */ from?: "place" | "sub"; /** or a word of its own */ own?: string };
-  /** which older page its own page is drawn as (the full view and its editing stay the same) */ page: "diary" | "snaps" | "manual" | "sign" | "story" | "fact" | "plain" | "browser" | "code" | "sheet" | "notes" | "console" | "book" | "player" | "portrait" | "note" | "say" | "hot" | "quick";
+  /** which older page its own page is drawn as (the full view and its editing stay the same) */ page: "diary" | "snaps" | "manual" | "sign" | "story" | "fact" | "plain" | "browser" | "code" | "sheet" | "notes" | "console" | "book" | "player" | "portrait" | "note" | "say" | "hot" | "quick" | "trophy" | "cert" | "medal";
   /** more words of this design's own, with what they are when their box is empty (`ph`) */ extra?: readonly ProjectField[];
 };
 
@@ -263,13 +263,61 @@ export const FEED_TEMPLATES = {
 } as const satisfies Record<string, Template>;
 export type FeedTemplate = keyof typeof FEED_TEMPLATES;
 
+/** Growth's six (2027-01-01, the owner: "build all of them existing and new 6"): they hang on the same wall as its drawn cards (lib/growthCard.ts), in the same wood, gold, parchment and red ink. */
+export const GROWTH_TEMPLATES = {
+  medalrack: {
+    name: "Medal rack", good: "Races, contests, hackathons, sports",
+    hint: "A wooden rack with a medal on every hook. Each press swings the next one forward and spins it on its ribbon, with its story on the board. Say how it went in the second box (1st, gold, runner-up, 3rd place) and the medal is made of it, with that written on it; without that it's a medal for taking part.",
+    c: { bg: "#e7dac0", obj: "#7a4a24", trim: "#b8241d", text: "#2b2016", btn: "#8f1d17" }, font: "slab", mat: "wood", lay: "photo",
+    rows: { many: "Medals", one: "medal", t: "What it was for", s: "How it went (1st, gold, finished…)", eg: [{ t: "City half marathon", s: "Finished, then slept 11 hours" }, { t: "Hackathon", s: "2nd place, no sleep" }, { t: "Carrom night", s: "Champion, still disputed" }, { t: "Spelling contest", s: "3rd, out of 4" }, { t: "Office football", s: "Runner-up on penalties" }] },
+    press: "Next medal", label: { label: "Carved on the rack", ph: "Its Subsection", max: 24, from: "sub" }, page: "trophy",
+  },
+  striker: {
+    name: "Test your strength", good: "Numbers, streaks, records",
+    hint: "The strongman game of a village fair. Each press swings the hammer and sends the puck up to the next number on your list: the biggest one rings the bell, and the others go as high as they are beside it. No sound.",
+    c: { bg: "#13233c", obj: "#b3261e", trim: "#ffcb3d", text: "#fdf1d6", btn: "#ffcb3d" }, font: "sign", mat: "wood", lay: "photo",
+    rows: { many: "Numbers", one: "number", t: "What you counted", s: "The number, and a word about it", eg: [{ t: "Push-ups", s: "45 in one go" }, { t: "Days without sugar", s: "12, then a wedding" }, { t: "Problems solved", s: "100 and counting" }, { t: "Cups of cha this week", s: "31" }] },
+    press: "Hit it", label: { label: "Painted under the bell", ph: "Strength test", max: 20, own: "Strength test" }, page: "medal",
+  },
+  jacket: {
+    name: "Flight jacket", good: "Skills, courses, tools, clubs, volunteering",
+    hint: "A flight jacket with a patch for each thing you've learned or joined. Each press sews the next one on, stitch by stitch, with its words. The patches are drawn from your words: never a real company's badge.",
+    c: { bg: "#ddd2b8", obj: "#4b5434", trim: "#e2892f", text: "#23261a", btn: "#3a4128" }, font: "slab", mat: "paper", lay: "photo",
+    rows: { many: "Patches", one: "patch", t: "Skill, course or club", s: "A few words about it", eg: [{ t: "Python", s: "Speaks it in his sleep" }, { t: "Excel", s: "VLOOKUP, no fear" }, { t: "Debate club", s: "Won two, lost his voice" }, { t: "First aid", s: "Can tie a good knot" }, { t: "Driving", s: "Dhaka certified" }, { t: "Cooking", s: "Eggs, five ways" }] },
+    press: "Sew the next", label: { label: "On the name tape", ph: "Its Subsection", max: 22, from: "sub" }, page: "cert",
+  },
+  marks: {
+    name: "Report card", good: "Results, test scores, languages, a boss's remark",
+    hint: "A school report card. Each press, the red pen writes the next mark and rings it. A mark can be a letter (A+), a number, or a whole remark.",
+    c: { bg: "#2c4539", obj: "#fbf4df", trim: "#c0201a", text: "#f4f1e2", btn: "#edbd4c" }, font: "book", mat: "paper", lay: "photo",
+    rows: { many: "Marks", one: "mark", t: "Subject", s: "The mark, or a remark", eg: [{ t: "Turning up", s: "A+" }, { t: "Sleeping on time", s: "F" }, { t: "Mental maths", s: "87" }, { t: "Parallel parking", s: "See me" }, { t: "Making cha", s: "Head of the class" }] },
+    press: "Next mark", label: { label: "Top of the card", ph: "Report card", max: 26, own: "Report card" }, page: "cert",
+  },
+  height: {
+    name: "Height marks", good: "Year by year, growing up, levels",
+    hint: "The door frame every home has, with a pencil line for each year. Each press, Mini Shourobh stands against it again, a little taller, and the next line is drawn. The first row of your list is the smallest.",
+    c: { bg: "#d5dccb", obj: "#a06a35", trim: "#b3261e", text: "#26241b", btn: "#6d3c15" }, font: "marker", mat: "wood", lay: "photo",
+    rows: { many: "Years", one: "year", t: "Year, age or level", s: "What changed", eg: [{ t: "2019", s: "Could barely open Excel" }, { t: "2021", s: "First program that ran" }, { t: "2023", s: "First one that ran twice" }, { t: "2026", s: "Fixes other people's" }] },
+    press: "Measure again", label: { label: "Written on the wall", ph: "Its Date", max: 22 }, page: "medal",
+  },
+  summit: {
+    name: "The summit", good: "A goal, a long road, step by step",
+    hint: "A mountain with a camp for each step. Each press, Mini Shourobh climbs to the next camp and plants a flag; the last step on your list is the top. After it he goes back down and starts again.",
+    c: { bg: "#bcd2dd", obj: "#5a6a78", trim: "#cf2a1d", text: "#15232e", btn: "#1d3a50" }, font: "poster", mat: "wood", lay: "photo",
+    rows: { many: "Camps", one: "camp", t: "Step", s: "How it went", eg: [{ t: "Base camp", s: "Had an idea, and biscuits" }, { t: "Camp one", s: "Learned what I didn't know" }, { t: "Camp two", s: "Lost the map, found a friend" }, { t: "The top", s: "Good view. Bad network." }] },
+    press: "Climb on", label: { label: "On the signpost", ph: "Its Subsection", max: 24, from: "sub" }, page: "trophy",
+  },
+} as const satisfies Record<string, Template>;
+export type GrowthTemplate = keyof typeof GROWTH_TEMPLATES;
+
 /** Every section's templates together: a key is used once, whichever section it's in. */
-export const TEMPLATES: Record<string, Template> = { ...LIFE_TEMPLATES, ...ME_TEMPLATES, ...MADE_TEMPLATES, ...IDEA_TEMPLATES, ...FEED_TEMPLATES };
-export type TemplateLook = LifeTemplate | MeTemplate | MadeTemplate | IdeaTemplate | FeedTemplate;
+export const TEMPLATES: Record<string, Template> = { ...LIFE_TEMPLATES, ...ME_TEMPLATES, ...MADE_TEMPLATES, ...IDEA_TEMPLATES, ...FEED_TEMPLATES, ...GROWTH_TEMPLATES };
+export type TemplateLook = LifeTemplate | MeTemplate | MadeTemplate | IdeaTemplate | FeedTemplate | GrowthTemplate;
 export const isMeTemplate = (look: string): look is MeTemplate => Object.hasOwn(ME_TEMPLATES, look);
 export const isMadeTemplate = (look: string): look is MadeTemplate => Object.hasOwn(MADE_TEMPLATES, look);
 export const isIdeaTemplate = (look: string): look is IdeaTemplate => Object.hasOwn(IDEA_TEMPLATES, look);
 export const isFeedTemplate = (look: string): look is FeedTemplate => Object.hasOwn(FEED_TEMPLATES, look);
+export const isGrowthTemplate = (look: string): look is GrowthTemplate => Object.hasOwn(GROWTH_TEMPLATES, look);
 /** the templates people vote on */
 export const isPollTemplate = (look: string) => look === "ballot";
 export const LIFE_TEMPLATE_LOOKS = (Object.keys(LIFE_TEMPLATES) as LifeTemplate[]).map((k) => [k, LIFE_TEMPLATES[k].name] as const);
@@ -277,6 +325,7 @@ export const ME_TEMPLATE_LOOKS = (Object.keys(ME_TEMPLATES) as MeTemplate[]).map
 export const MADE_TEMPLATE_LOOKS = (Object.keys(MADE_TEMPLATES) as MadeTemplate[]).map((k) => [k, MADE_TEMPLATES[k].name] as const);
 export const IDEA_TEMPLATE_LOOKS = (Object.keys(IDEA_TEMPLATES) as IdeaTemplate[]).map((k) => [k, IDEA_TEMPLATES[k].name] as const);
 export const FEED_TEMPLATE_LOOKS = (Object.keys(FEED_TEMPLATES) as FeedTemplate[]).filter((k) => !isPollTemplate(k)).map((k) => [k, FEED_TEMPLATES[k].name] as const);
+export const GROWTH_TEMPLATE_LOOKS = (Object.keys(GROWTH_TEMPLATES) as GrowthTemplate[]).map((k) => [k, GROWTH_TEMPLATES[k].name] as const);
 export const isTemplate = (look: string): look is TemplateLook => Object.hasOwn(TEMPLATES, look);
 export const TEMPLATE_HINTS: Record<TemplateLook, string> = Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, `${t.hint} The story is on its back.`])) as Record<TemplateLook, string>;
 
@@ -297,7 +346,7 @@ export const templateFacts = (look: string, rows: Row[] | undefined): [string, s
 
 /**
  * The shelf: which section layouts have a collection, and for the older designs what each is good for. `about` are what a design suits, by the section's own
- * list (lib/scrapItem.ts for Life, lib/meMotif.ts for Me, lib/madeMotif.ts for Made, lib/ideaMotif.ts for Influences, lib/feedMotif.ts for Feed), and `pics` how many pictures it's at its best with, which put the likely
+ * list (lib/scrapItem.ts for Life, lib/meMotif.ts for Me, lib/madeMotif.ts for Made, lib/ideaMotif.ts for Influences, lib/feedMotif.ts for Feed, lib/growthMotif.ts for Growth), and `pics` how many pictures it's at its best with, which put the likely
  * ones first. `lend`: at home without a picture, but the shelf shows it with one.
  */
 export const SHELVES: Record<string, Record<string, { good: string; about: readonly string[]; pics: readonly [number, number]; days?: 1; lend?: true }>> = {
@@ -419,6 +468,32 @@ export const SHELVES: Record<string, Record<string, { good: string; about: reado
     slash: { good: "Three choices", about: ["ask"], pics: [0, 0] },
     quad: { good: "Four choices", about: ["ask"], pics: [0, 0] },
     buttons: { good: "Any number of choices, or a poll with a picture", about: ["ask"], pics: [0, 1] },
+  },
+  awards: {
+    medalrack: { good: GROWTH_TEMPLATES.medalrack.good, about: ["win", "race", "ball"], pics: [0, 12], lend: true },
+    striker: { good: GROWTH_TEMPLATES.striker.good, about: ["count", "gym"], pics: [0, 6] },
+    jacket: { good: GROWTH_TEMPLATES.jacket.good, about: ["tool", "cert", "team", "code"], pics: [0, 12] },
+    marks: { good: GROWTH_TEMPLATES.marks.good, about: ["class", "lang", "job"], pics: [0, 6] },
+    height: { good: GROWTH_TEMPLATES.height.good, about: ["year", "job"], pics: [0, 12], lend: true },
+    summit: { good: GROWTH_TEMPLATES.summit.good, about: ["goal", "book"], pics: [0, 12], lend: true },
+    journal: { good: "A paper, with its authors and a citation", about: ["paper"], pics: [0, 1] },
+    framed: { good: "A certificate worth a frame", about: ["cert"], pics: [1, 1], lend: true },
+    pressrun: { good: "News about you, a photo per edition", about: ["win", "team"], pics: [1, 6] },
+    polaris: { good: "A certificate under the night sky", about: ["team", "cert"], pics: [0, 2], lend: true },
+    tapin: { good: "The job you have now", about: ["job"], pics: [0, 1] },
+    brainscan: { good: "Student life, and what's in your head", about: ["class"], pics: [0, 1] },
+    matcher: { good: "Research with old pages or pictures", about: ["paper", "ai"], pics: [0, 1] },
+    racebib: { good: "A race you ran, a photo per stop", about: ["race"], pics: [0, 6] },
+    hundred: { good: "Many small wins, a square for each", about: ["count", "code"], pics: [0, 0] },
+    oldbadge: { good: "A job that's over", about: ["job"], pics: [0, 1] },
+    trophy: { good: "Something you're proud of", about: ["win"], pics: [0, 1] },
+    cert: { good: "Any certificate or course", about: ["cert", "tool"], pics: [0, 1] },
+    paper: { good: "A paper or a publication", about: ["paper"], pics: [0, 1] },
+    id: { good: "A job, bright", about: ["job"], pics: [0, 1] },
+    plate: { good: "A job, faded", about: ["job"], pics: [0, 1] },
+    student: { good: "A school, college or university", about: ["class"], pics: [0, 1] },
+    medal: { good: "Any news, in one front page", about: ["win", "star"], pics: [0, 1] },
+    crack: { good: "Something hard you got through", about: ["goal"], pics: [0, 1] },
   },
 };
 export const hasShelf = (layout: string) => Object.hasOwn(SHELVES, layout);
