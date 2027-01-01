@@ -24,7 +24,7 @@ const Ribbon = () => (
 );
 const Bell = () => <svg viewBox="0 0 80 50" aria-hidden><path d="M8 40Q8 6 40 6T72 40Z" fill="#f2c447" {...S} /><path d="M20 33Q22 15 36 13" stroke="#fff3c0" strokeWidth="5" strokeLinecap="round" fill="none" /><path d="M3 39H77V45H3Z" fill="#d49e22" {...S} /><circle cx="40" cy="5" r="3.600" fill="#8a949d" {...S} /></svg>;
 const Hammer = () => (
-  <svg className="stk-ham" data-lf="hammer" viewBox="0 0 150 54" aria-hidden>
+  <svg className="hmr-ham" data-lf="hammer" viewBox="0 0 150 54" aria-hidden>
     <path d="M4 27H112" stroke={INK} strokeWidth="11" strokeLinecap="round" /><path d="M4 27H112" stroke="#d6a25a" strokeWidth="6.400" strokeLinecap="round" /><path d="M7 25.500H60" stroke="#fff" strokeOpacity=".4" strokeWidth="1.800" strokeLinecap="round" />
     <path d="M104 6H140Q145 6 145 11V43Q145 48 140 48H104Q99 48 99 43V11Q99 6 104 6Z" fill="#8a5527" {...S} /><path d="M99 14H145M99 40H145" stroke="#c9d2d9" strokeWidth="5" /><path d="M99 11.500H145M99 16.500H145M99 37.500H145M99 42.500H145" stroke={INK} strokeWidth="1.400" />
   </svg>
@@ -77,20 +77,20 @@ export const GROWTH_STAGES: Record<GrowthTemplate, (s: Stage) => React.ReactNode
   striker: ({ shot, rows, words, label, badge, alone, p }) => {
     const hits = hitsOf(rows.map((r) => r.s)), at = hits[0] ?? 0.62, nums = rows.map((r) => readingOf(r.s)), most = Math.max(2, ...nums.map((x) => x.length));
     return (
-      <div className="tpc-st"><div className={`stk${alone ? "" : " has"}${at === 1 ? " top" : ""}`} data-lf="game" style={{ "--at": at, "--nn": most } as React.CSSProperties}>
-        <div className="stk-side">
-          {!alone && <div className="stk-pic">{shot}</div>}
-          <div className="stk-board tpc-o">
-            <span className="stk-name">{badge}{label && <em {...p("tp-label", sign(label))}>{label}</em>}</span>
-            {nums.some(Boolean) && <b className="stk-num" data-lf="num">{nums[0]}</b>}
-            {words("stk-say", "Step right up")}
+      <div className="tpc-st"><div className={`hmr${alone ? "" : " has"}${at === 1 ? " top" : ""}`} data-lf="game" style={{ "--at": at, "--nn": most } as React.CSSProperties}>
+        <div className="hmr-side">
+          {!alone && <div className="hmr-pic">{shot}</div>}
+          <div className="hmr-board tpc-o">
+            <span className="hmr-name">{badge}{label && <em {...p("tp-label", sign(label))}>{label}</em>}</span>
+            {nums.some(Boolean) && <b className="hmr-num" data-lf="num">{nums[0]}</b>}
+            {words("hmr-say", "Step right up")}
           </div>
         </div>
-        <div className="stk-tower tpc-o" {...p("tp-obj")}>
-          <span className="stk-bell" data-lf="bell"><Bell /></span>
-          <span className="stk-track"><i className="stk-slot" aria-hidden />{times(9).map((j) => <i key={j} className={`stk-b${(j + 0.5) / 9 <= at ? " lit" : ""}`} data-lf="bulb" style={{ "--j": j } as React.CSSProperties} aria-hidden />)}<i className="stk-puck" data-lf="puck" aria-hidden /></span>
+        <div className="hmr-tower tpc-o" {...p("tp-obj")}>
+          <span className="hmr-bell" data-lf="bell"><Bell /></span>
+          <span className="hmr-track"><i className="hmr-slot" aria-hidden />{times(9).map((j) => <i key={j} className={`hmr-b${(j + 0.5) / 9 <= at ? " lit" : ""}`} data-lf="bulb" style={{ "--j": j } as React.CSSProperties} aria-hidden />)}<i className="hmr-puck" data-lf="puck" aria-hidden /></span>
         </div>
-        <div className="stk-ground" aria-hidden><i className="stk-pad" data-lf="pad" /><Hammer /></div>
+        <div className="hmr-ground" aria-hidden><i className="hmr-pad" data-lf="pad" /><Hammer /></div>
       </div></div>
     );
   },
