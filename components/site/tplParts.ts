@@ -1,4 +1,4 @@
-/** What the templates' drawings (tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx, tplFeed.tsx, tplGrowth.tsx) and their movement (tplEngine.ts) agree on, apart from both so neither downloads the other. */
+/** What the templates' drawings (tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx, tplFeed.tsx, tplGrowth.tsx, tplTrips.tsx) and their movement (tplEngine.ts) agree on, apart from both so neither downloads the other. */
 
 /** how many of a list's things a tiffin carrier and a carrom board show at once; the engine writes the next ones on the same tiers and pieces */
 export const TIERS = 5, PIECES = 8;
@@ -115,12 +115,21 @@ export function campAt(j: number, n: number, beside: boolean): [number, number] 
   return way[0];
 }
 
+/** how many things a suitcase shows, stamps a passport's page, keys a hotel's rack */
+export const PACKED = 6, STAMPS = 5, HOOKS = 6;
+/** the distance a milestone's words start with ("240 km. Still cha."), and the words after it; "" when they don't */
+export function kmOf(s: string): [string, string] { const m = s.match(/^\s*(\d{1,2}(?:,\d{2,3})+|\d{1,5}(?:\.\d)?)\s*(?:km|k\.m\.?|kilomet(?:er|re)s?)\b[\s.,:;–—-]*/i); return m ? [m[1], s.slice(m[0].length)] : ["", s]; }
+/** the number over a hook: the room's own when the words say it, else one in order */
+export const roomOf = (s: string, i: number) => s.match(/\b(?:room|no\.?|flat|cabin|seat)\s*([a-z]?\d{1,4}[a-z]?)\b/i)?.[1].toUpperCase() ?? String(101 + i);
+
 /** A list's row as its card writes it: the two lines, and what the drawing itself needs from them (a level, a time, a number). */
 export function saidOn(look: string, t: string, s: string): [string, string] | [string, string, string] {
   if (look === "mixer") return [t, /^\s*\d+\s*%?\s*$/.test(s) ? `${levelOf(s)}%` : s, String(levelOf(s))];
   if (look === "clock") return [t, s, String(minutesOf(t) ?? "")];
   if (look === "dials") return [t, s, String(gaugeOf(s))];
   if (look === "striker") { const no = readingOf(s); return [t, no && s.trimStart().startsWith(no) ? s.trimStart().slice(no.length).replace(/^[\s.,:;–—-]+/, "") : s, no]; }
+  if (look === "milepost") { const [no, rest] = kmOf(s); return [t, rest, no]; }
+  if (look === "keyrack") return [t, s.replace(/^\s*(?:room|cabin|flat|seat)\s*[a-z]?\d{1,4}[a-z]?[\s.,:;–—-]*/i, ""), ""];
   if (look === "jersey") { const { no, rest } = shirtOf(s); return [t, rest, no]; }
   return [t, s];
 }

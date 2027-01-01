@@ -10,10 +10,10 @@ import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
 import { FEED_LOOKS, isFeedLook } from "@/lib/feedCard";
 import { GROWTH_LOOKS } from "@/lib/growthCard";
-import { isTicked } from "@/lib/travelCard";
+import { isTicked, isTravelLook } from "@/lib/travelCard";
 import { PROJECT_LOOKS, isProjectLook } from "@/lib/projectCard";
 import { DRAWN_HINTS, drawnFields, hasBack, isDrawnLook } from "@/lib/drawnCard";
-import { GROWTH_TEMPLATE_LOOKS, TEMPLATES, hasShelf, isFeedTemplate, isGrowthTemplate, isIdeaTemplate, isMadeTemplate, isTemplate, type MyTemplate } from "@/lib/cardTemplates";
+import { GROWTH_TEMPLATE_LOOKS, TEMPLATES, hasShelf, isFeedTemplate, isGrowthTemplate, isIdeaTemplate, isMadeTemplate, isTemplate, isTripTemplate, type MyTemplate } from "@/lib/cardTemplates";
 import type { ShelfLook } from "@/lib/cardSwitch";
 import { MAX_TICKS, TRIP_VEHICLES, type TickLine } from "@/lib/tripPass";
 import { codeFor, tripContext } from "@/components/site/TripFrame";
@@ -163,7 +163,7 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   clawgame: { ...LIFE_PARTS, "pj-art": "The room", "pj-fly": "The machine", "pj-num": "Lit sign", "pj-res": "What it grabbed", ticks: "Tick lines (on the back)" },
   jeepclimb: { ...LIFE_PARTS, "pj-art": "The valley", "pj-fly": "The hill", "pj-res": "Where it is", ticks: "Tick lines (on the back)" },
   rushdoors: { ...LIFE_PARTS, "pj-art": "The platform", "pj-fly": "The train", "pj-note": "Lit board", "pj-num": "How many are in" },
-  ...Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, { ...LIFE_PARTS, "pj-art": "Drawing", "tp-obj": `The ${t.name.toLowerCase()}`, rows: t.rows.many, "tp-row": t.rows.many, "tp-label": t.label.label, ...(isMadeTemplate(k) || isIdeaTemplate(k) || isFeedTemplate(k) || isGrowthTemplate(k) ? { links: "Buttons (the first is on the front)" } : {}), ...(k === "ballot" ? { poll: "Choices" } : {}), ...(isMadeTemplate(k) ? { face: "Dock icon" } : {}), ...(isIdeaTemplate(k) ? { line: "Line that stuck (on the back)" } : {}) }])),
+  ...Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, { ...LIFE_PARTS, "pj-art": "Drawing", "tp-obj": `The ${t.name.toLowerCase()}`, rows: t.rows.many, "tp-row": t.rows.many, "tp-label": t.label.label, ...(isMadeTemplate(k) || isIdeaTemplate(k) || isFeedTemplate(k) || isGrowthTemplate(k) || isTripTemplate(k) ? { links: "Buttons (the first is on the front)" } : {}), ...(k === "ballot" ? { poll: "Choices" } : {}), ...(isMadeTemplate(k) ? { face: "Dock icon" } : {}), ...(isIdeaTemplate(k) ? { line: "Line that stuck (on the back)" } : {}) }])),
   journal: { ...GROWTH_PARTS, "pj-art": "The figure", company: "Authors", specs: "Published in", "pj-key": "The four steps", links: "Buttons (the first is on the front)" },
   framed: { ...GROWTH_PARTS, "pj-art": "The wall", specs: "Name plate" },
   pressrun: { ...GROWTH_PARTS, "pj-art": "The press", title: "Headline", "pj-num": "Name of the newspaper", status: "Stamp" },
@@ -368,7 +368,7 @@ function CardFields({ ed, k }: { ed: Ed; k: string }) {
     case "sub": {
       const shelf = ed.kind === "study", comic = ed.kind === "comic", wall = ed.kind === "awards", book = ed.kind === "scrapbook", hasPic = it.media.some((m) => m.type !== "audio");
       const pollLooks = comicPollChoices(it.poll_options).filter(([key]) => comicPollOf(it.category, it.poll_options, key, hasPic) === key).map(([key, label]) => [key, label] as const);
-      const looks: readonly (readonly [string, string])[] = ed.kind === "windows" ? WIN_LOOKS : ed.kind === "tickets" ? TRIP_LOOKS : shelf ? STUDY_LOOKS : comic ? (it.type === "poll" ? pollLooks : COMIC_LOOKS) : wall ? [...AWARD_LOOKS, ...GROWTH_LOOKS, ...(it.type === "poll" ? [] : GROWTH_TEMPLATE_LOOKS)] : book ? SCRAP_LOOKS : NOTE_LOOKS;
+      const looks: readonly (readonly [string, string])[] = ed.kind === "windows" ? WIN_LOOKS : ed.kind === "tickets" ? (it.type === "poll" ? TRIP_LOOKS.filter(([k]) => !isTravelLook(k) && !isTemplate(k)) : TRIP_LOOKS) : shelf ? STUDY_LOOKS : comic ? (it.type === "poll" ? pollLooks : COMIC_LOOKS) : wall ? [...AWARD_LOOKS, ...GROWTH_LOOKS, ...(it.type === "poll" ? [] : GROWTH_TEMPLATE_LOOKS)] : book ? SCRAP_LOOKS : NOTE_LOOKS;
       const autoKey = ed.kind === "windows" ? winLookOf(it.category) : ed.kind === "tickets" ? tripLookOf(it.category) : shelf ? studyLookOf(it.category) : comic ? (it.type === "poll" ? comicPollOf(it.category, it.poll_options, "", hasPic) : comicLookOf(it.category)) : wall ? awardLookOf(it.category, it.mood, it.date_label, { look: "", still: it.award.still, end: it.award.end }) : book ? scrapLookOf(it.category) : noteLookOf(it.category);
       const auto = [...looks, ...COMIC_LOOKS, ...AWARD_LOOKS, ...SCRAP_LOOKS, ["buttons", "Big comic buttons"] as const].find(([key]) => key === autoKey)?.[1] ?? "";
       return <>
@@ -734,7 +734,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
             : ed.kind === "study"
             ? "Its name picks its entries' object: books a book; songs, music, podcasts, radio, video, film, listening or watching a TV player; people a framed portrait; the internet a phone; and anything else a note. Each entry can choose another under Looks like."
             : ed.kind === "tickets"
-            ? "Its name picks its trips' frame: quests a camera; bucket lists (or dreams, someday) a note with ticks; “Through my eyes” (or photos) a polaroid; moments (or postcards, memories) a postcard; and anything else a boarding pass. Each trip can choose another under Looks like."
+            ? "Its name picks its trips' frame: quests a camera; bucket lists (or dreams, someday) a note with ticks; “Through my eyes” (or photos) a polaroid; moments (or postcards, memories) a postcard; and anything else a boarding pass. Each trip can wear another: open it and press Change design."
             : ed.kind === "windows"
             ? "Its name picks its windows' app: data (or analysis, dashboards, Excel) a spreadsheet; code (or problems, programs, apps) a code editor; brain dumps (or ideas, notes) a notes app; side quests (or fun, games, hobbies) a games console; and anything else a browser window."
             : "Its name picks its cards' look: the unfiltered manual (or about, bio, who) an instruction manual; beliefs or values a protest sign; currently obsessed with (or now, playing, watching, reading) a story; random facts a collectible card; and anything else a plain note."}</span>
@@ -776,7 +776,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
               : ed.kind === "study"
               ? <Sw label="The shelf comes alive" hint="The lamp travels the shelf and wakes what it reaches: the experiments and the templates play their little shows, a book lifts, a phone wakes, a player's bars dance." on={draft.studyfx} onChange={(studyfx) => ed.setDraft((d) => ({ ...d, studyfx }))} />
               : ed.kind === "tickets"
-              ? <Sw label="Trips come alive" hint="The vehicle travels the route and each card wakes as it arrives: a log lands on the fire, a wave comes in, the jeep climbs, the camera records, the stamp lands." on={draft.tripfx} onChange={(tripfx) => ed.setDraft((d) => ({ ...d, tripfx }))} />
+              ? <Sw label="Trips come alive" hint="The vehicle travels the route and each card wakes as it arrives: a log lands on the fire, a wave comes in, the jeep climbs, the stamp lands in the passport, the camera records." on={draft.tripfx} onChange={(tripfx) => ed.setDraft((d) => ({ ...d, tripfx }))} />
               : ed.kind === "windows"
               ? <Sw label="Windows come alive" hint="Windows pop open as they arrive, their apps start up, drawn projects and templates play, and the dock swells and bounces." on={draft.windowfx} onChange={(windowfx) => ed.setDraft((d) => ({ ...d, windowfx }))} />
               : <Sw label="Cards come alive" hint="Each card's own little show: the disc spins, the pen writes, the TV changes channel, the parrot pulls out an envelope, the clock goes to the next hour." on={draft.notefx} onChange={(notefx) => ed.setDraft((d) => ({ ...d, notefx }))} />}

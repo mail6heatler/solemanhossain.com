@@ -1,6 +1,6 @@
 import { playHere, startShows, wait, type Ctl, type Kit } from "./cardShows";
 import { album, all, lf, move, paceOf, read, steps, type Album } from "./cardAlbum";
-import { CHIPS, CLUES, FLOORS, IDLE, KEYS, LINES, MARKS, MEDALS, PATCHES, PIECES, SHOP_TIME, SLIDERS, SPINES, TIERS, TILES, backOf, boxNo, campAt, codeOf, hitsOf, initials, leanOf, markOf, medalOf, platesOf, readingOf, stationAt, tallOf } from "./tplParts";
+import { CHIPS, CLUES, FLOORS, HOOKS, IDLE, KEYS, LINES, MARKS, MEDALS, PACKED, PATCHES, PIECES, SHOP_TIME, SLIDERS, SPINES, STAMPS, TIERS, TILES, backOf, boxNo, campAt, codeOf, hitsOf, initials, leanOf, markOf, medalOf, platesOf, readingOf, roomOf, stationAt, tallOf } from "./tplParts";
 
 /**
  * What the template cards do (TplCard.tsx draws them finished; ProjectFx.tsx downloads this). Each press goes one step on: the next picture and the next thing
@@ -979,6 +979,132 @@ const cards: Record<string, (k: Kit) => Ctl> = {
       if (!down) await move(flag, [{ transform: "translateY(5px) scaleY(.1)", opacity: 0 }, { transform: "scaleY(1.15) rotate(6deg)", opacity: 1, offset: 0.5 }, { transform: "rotate(-4deg)", offset: 0.75 }, { transform: "none", opacity: 1 }], 480);
       await pic;
     });
+  },
+
+  /** the next thing flies in over the lid and lands in the case, which thumps; the tag swings round with its words */
+  packcase(k) {
+    const d = deck(k), things = places(k, d, PACKED, (_, i) => String(i + 1)), base = lf(k.el, "base"), tag = lf(k.el, "tag"), onward = around(d);
+    const go = (i: number) => {
+      things.mark(i);
+      if (k.lively()) {
+        const it = things.at(i), side = i % 2 ? 1 : -1;
+        void move(it, [{ transform: "none", opacity: 1 }, { transform: "translateY(-20px) scale(.9)", opacity: 0, offset: 0.14 }, { transform: `translate(${side * 62}px, -118px) rotate(${side * 52}deg) scale(1.16)`, opacity: 0, offset: 0.15 }, { transform: `translate(${side * 40}px, -124px) rotate(${side * 30}deg) scale(1.16)`, opacity: 1, offset: 0.34, easing: "cubic-bezier(.5,0,.9,.55)" }, { transform: "translateY(5px) scale(1.08, .86)", offset: 0.66 }, { transform: "translateY(-7px) scale(.98, 1.05)", offset: 0.8 }, { transform: "none" }], 980, { easing: "ease-out" });
+        void move(base, [{ transform: "none" }, { transform: "none", offset: 0.1 }, { transform: "translateY(3px) scaleY(.965)", offset: 0.34 }, { transform: "translateY(-1px) scaleY(1.012)", offset: 0.66 }, { transform: "none" }], 420, { delay: 560 });
+        void move(tag, [{ transform: "none" }, { transform: "rotate(9deg)", offset: 0.22 }, { transform: "rotate(-7deg)", offset: 0.48 }, { transform: "rotate(3deg)", offset: 0.74 }, { transform: "none" }], 900, { delay: 180, easing: "ease-in-out" });
+      }
+      return d.to(i,
+        () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "translateY(16%) scale(.94)", opacity: 0 }], 260, { easing: "ease-in", stay: true }),
+        () => move(d.a.frame, [{ transform: "translateY(-18%) rotate(-4deg)", opacity: 0 }, { transform: "translateY(2%) rotate(1deg)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 440));
+    };
+    things.onPick((i) => void go(i));
+    return steps(k, d.a, () => go(onward()));
+  },
+
+  /** the shade comes down, the plane leans, and there's another view when it goes up */
+  planewin(k) {
+    const d = deck(k), shade = lf(k.el, "shade"), wall = lf(k.el, "wall"), sky = lf(k.el, "sky"), onward = around(d), up = "translateY(calc(-100% + 11px))";
+    let turn = 0;
+    return steps(k, d.a, async () => {
+      const i = onward(), me = ++turn;
+      if (!k.lively() || !shade) return d.to(i, async () => {}, async () => {});
+      const down = move(shade, [{ transform: getComputedStyle(shade).transform }, { transform: "translateY(0)" }], 330, { easing: "cubic-bezier(.5,0,.7,1)", stay: true });
+      void move(wall, [{ transform: "none" }, { transform: "rotate(-.7deg) translateY(1px)", offset: 0.35 }, { transform: "rotate(.5deg) translateY(-1px)", offset: 0.7 }, { transform: "none" }], 1300, { easing: "ease-in-out" });
+      // the picture changes behind the shade, so it's never seen going; it goes up once the next one is there
+      await Promise.all([down, d.to(i, () => down, async () => {}, 340)]);
+      if (me !== turn) return;
+      void move(sky, [{ transform: "translateX(3%) rotate(1.2deg)" }, { transform: "none" }], 1500);
+      await move(shade, [{ transform: "translateY(0)" }, { transform: "translateY(calc(-100% + 4px))", offset: 0.72 }, { transform: up }], 560, { easing: "cubic-bezier(.3,.1,.3,1)" });
+    });
+  },
+
+  /** a puff from the funnel, the bank slides by, and the next ghat's board comes up */
+  ferry(k) {
+    const d = deck(k), boat = lf(k.el, "boat"), bank = lf(k.el, "bank"), board = lf(k.el, "board"), puffs = all(k.el, "puff"), waves = all(k.el, "wave"), onward = around(d);
+    let turn = 0;
+    return steps(k, d.a, async () => {
+      const i = onward(), me = ++turn;
+      let gone: Promise<void> = Promise.resolve();
+      if (k.lively()) {
+        void move(boat, [{ transform: "none" }, { transform: "translateX(-5px) rotate(-1.4deg)", offset: 0.18 }, { transform: "translateX(13px) translateY(-2px) rotate(1deg)", offset: 0.5 }, { transform: "translateX(5px) rotate(-.7deg)", offset: 0.78 }, { transform: "none" }], 1700, { easing: "ease-in-out" });
+        void move(bank, [{ transform: "none" }, { transform: "translateX(-50%)" }], 1750, { easing: "cubic-bezier(.45,.05,.35,1)" });
+        waves.forEach((w, j) => void move(w, [{ transform: "none" }, { transform: `translateX(${j ? -20 : -10}%)` }], 1750, { easing: "cubic-bezier(.45,.05,.35,1)" }));
+        puffs.forEach((el, j) => void move(el, [{ transform: "translate(0, 8px) scale(.3)", opacity: 0 }, { transform: "translate(-4px, -3px) scale(.8)", opacity: 0.9, offset: 0.25 }, { transform: `translate(${-26 - j * 9}px, ${-20 - j * 7}px) scale(1.7)`, opacity: 0 }], 1000, { delay: j * 190 }));
+        gone = move(board, [{ transform: "none" }, { transform: "translateX(-145%)" }], 380, { easing: "ease-in", stay: true });
+      }
+      const pic = d.to(i,
+        () => Promise.all([gone, move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "translateX(-34%) rotate(-2deg)", opacity: 0 }], 380, { easing: "ease-in", stay: true })]),
+        () => move(d.a.frame, [{ transform: "translateX(34%) rotate(2deg)", opacity: 0 }, { transform: "translateX(-1.5%)", opacity: 1, offset: 0.75 }, { transform: "none", opacity: 1 }], 560), 390);
+      await gone;
+      await d.rest(40);
+      if (me === turn && k.lively()) await move(board, [{ transform: "translateX(145%)" }, { transform: "translateX(-2%)", offset: 0.8 }, { transform: "none" }], 720, { easing: "cubic-bezier(.2,.7,.35,1)" });
+      await pic;
+    });
+  },
+
+  /** the hand brings the stamp down on the page and the next place is there, in its own shape and ink */
+  stampbook(k) {
+    const d = deck(k, (i) => ink(i)), row = places(k, d, STAMPS, initials), big = lf(k.el, "big"), hand = lf(k.el, "hand"), onward = around(d);
+    const ink = (i: number) => { row.mark(i); if (big) big.className = `psp-big k${(d.rows.length ? i % d.rows.length : i) % STAMPS}`; };
+    let turn = 0;
+    const go = async (i: number) => {
+      const me = ++turn, out = () => move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "translateX(-8%) rotate(-3deg)", opacity: 0 }], 240, { easing: "ease-in", stay: true }), come = () => move(d.a.frame, [{ transform: "scale(1.1) rotate(2.5deg)", opacity: 0 }, { transform: "scale(.985)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], 400);
+      if (!k.lively() || !big || !hand) return d.to(i, out, come);
+      const faded = move(big, [{ opacity: 1 }, { opacity: 0 }], 220, { stay: true });
+      void d.to(i, () => Promise.all([faded, out()]), come, 240);
+      await move(hand, [{ transform: "translate(46px, -74px) rotate(16deg)", opacity: 0 }, { transform: "translate(8px, -46px) rotate(5deg)", opacity: 1, offset: 0.5, easing: "cubic-bezier(.6,0,1,.6)" }, { transform: "translate(0, 0)", opacity: 1 }], 480, { stay: true });
+      if (me !== turn) return;
+      await d.rest(70);
+      if (me !== turn) return;
+      void move(big, [{ transform: "scale(1.05)", opacity: 1 }, { transform: "none", opacity: 1 }], 220);
+      void move(big.parentElement, [{ transform: "none" }, { transform: "translateY(2.5px)" }, { transform: "none" }], 170);
+      await move(hand, [{ transform: "translate(0, 0)", opacity: 1 }, { transform: "translate(6px, -40px) rotate(-4deg)", opacity: 1, offset: 0.55 }, { transform: "translate(52px, -82px) rotate(14deg)", opacity: 0 }], 520, { easing: "ease-in-out" });
+    };
+    row.onPick((i) => void go(i));
+    return steps(k, d.a, () => go(onward()));
+  },
+
+  /** this milestone goes past and the next one comes up from far down the road */
+  milepost(k) {
+    const num = lf(k.el, "num"), d = deck(k, (i) => { if (num && d.rows.length) num.textContent = d.rows[i % d.rows.length][2] ?? ""; }), stone = lf(k.el, "stone"), lane = lf(k.el, "lane"), onward = around(d);
+    let turn = 0;
+    return steps(k, d.a, async () => {
+      const i = onward(), me = ++turn, out = () => move(d.a.frame, [{ transform: "none" }, { transform: "scaleY(.02)" }], 260, { easing: "ease-in", stay: true }), come = () => move(d.a.frame, [{ transform: "scaleY(.02)" }, { transform: "scaleY(1.03)", offset: 0.72 }, { transform: "none" }], 420);
+      if (!k.lively() || !stone) return d.to(i, out, come);
+      void move(lane, [{ transform: "none" }, { transform: "translateY(50%)" }], 1500, { easing: "cubic-bezier(.4,.05,.35,1)" });
+      await move(stone, [{ transform: "none", opacity: 1 }, { transform: "translate(34%, 30%) scale(1.5)", opacity: 1, offset: 0.72 }, { transform: "translate(74%, 58%) scale(1.9)", opacity: 0 }], 460, { easing: "cubic-bezier(.5,0,.9,.5)", stay: true });
+      if (me !== turn) return;
+      const pic = d.to(i, out, come, 0), W = (stone.parentElement?.offsetWidth ?? 0) * -0.2, H = (stone.parentElement?.offsetHeight ?? 0) * -0.24;
+      await d.rest(20);
+      if (me !== turn) return;
+      await move(stone, [{ transform: `translate(${W}px, ${H}px) scale(.05)`, opacity: 0 }, { transform: `translate(${W * 0.86}px, ${H * 0.84}px) scale(.14)`, opacity: 1, offset: 0.25 }, { transform: `translate(${W * 0.3}px, ${H * 0.28}px) scale(.62)`, opacity: 1, offset: 0.74 }, { transform: "none", opacity: 1 }], 900, { easing: "ease-in" });
+      if (me === turn) await pic;
+    });
+  },
+
+  /** the bell, and the next key comes off its hook and swings on its tag */
+  keyrack(k) {
+    let turn = 0;
+    const d = deck(k), keys = places(k, d, HOOKS, (_, i) => roomOf(d.rows[i]?.[1] ?? "", i)), fob = lf(k.el, "fob"), bell = lf(k.el, "bell"), onward = around(d);
+    const go = async (i: number) => {
+      const me = ++turn;
+      let gone: Promise<void> = Promise.resolve();
+      keys.mark(i);
+      if (k.lively()) {
+        const el = keys.at(i)?.querySelector("svg") ?? null;
+        void move(bell, [{ transform: "none" }, { transform: "translateY(2px) scaleY(.94)", offset: 0.15 }, { transform: "rotate(4deg)", offset: 0.35 }, { transform: "rotate(-3deg)", offset: 0.6 }, { transform: "none" }], 420);
+        void move(el, [{ transform: "none", opacity: 1 }, { transform: "translateY(-9px) rotate(-12deg)", opacity: 1, offset: 0.2 }, { transform: "translate(4px, 26px) rotate(24deg)", opacity: 0, offset: 0.42 }, { transform: "translateY(-10px)", opacity: 0, offset: 0.72 }, { transform: "rotate(9deg)", opacity: 1, offset: 0.84 }, { transform: "rotate(-5deg)", offset: 0.93 }, { transform: "none", opacity: 1 }], 1500, { easing: "ease-in-out" });
+        gone = move(fob, [{ transform: "none", opacity: 1 }, { transform: "translateY(-38px) rotate(-9deg)", opacity: 0 }], 300, { easing: "ease-in", stay: true });
+      }
+      const pic = d.to(i,
+        () => Promise.all([gone, move(d.a.frame, [{ transform: "none", opacity: 1 }, { transform: "scale(.92)", opacity: 0 }], 300, { easing: "ease-in", stay: true })]),
+        () => move(d.a.frame, [{ transform: "translateY(10%) scale(1.04)", opacity: 0 }, { transform: "none", opacity: 1 }], 420), 310);
+      await gone;
+      await d.rest(150);
+      if (me === turn && k.lively()) await move(fob, [{ transform: "translateY(-46px) rotate(-16deg)", opacity: 0 }, { transform: "translateY(-6px) rotate(10deg)", opacity: 1, offset: 0.3 }, { transform: "rotate(-6.5deg)", offset: 0.52 }, { transform: "rotate(3.5deg)", offset: 0.72 }, { transform: "rotate(-1.3deg)", offset: 0.88 }, { transform: "none", opacity: 1 }], 1000, { easing: "linear" });
+      await pic;
+    };
+    keys.onPick((i) => void go(i));
+    return steps(k, d.a, () => go(onward()));
   },
 };
 

@@ -11,7 +11,7 @@ import { PROJECT_LOOKS, cleanMore, type ProjectMore } from "./projectCard";
 import { ME_LOOKS } from "./meCard";
 import { TRAVEL_LOOKS, TRAVEL_PAGE, isTravelLook } from "./travelCard";
 import { cleanDresses, type Dresses } from "./cardDress";
-import { MADE_TEMPLATE_LOOKS, ME_TEMPLATE_LOOKS, cleanRows, type Row } from "./cardTemplates";
+import { MADE_TEMPLATE_LOOKS, ME_TEMPLATE_LOOKS, TEMPLATES, TRIP_TEMPLATE_LOOKS, cleanRows, isTripTemplate, type Row } from "./cardTemplates";
 
 export const NOTE_LOOKS = [
   ["manual", "Instruction manual"],
@@ -38,6 +38,7 @@ export const TRIP_LOOKS = [
   ["polaroid", "Polaroid"],
   ["postcard", "Postcard"],
   ...TRAVEL_LOOKS, // a trip drawn as the thing you'd remember it by (lib/travelCard.ts), only ever chosen by hand
+  ...TRIP_TEMPLATE_LOOKS, // the section's collection of templates (lib/cardTemplates.ts), chosen by hand too
 ] as const;
 /** the five older frames, one of which every trip's own page is drawn as (components/site/TripFrame.tsx) */
 export type TripOldLook = "ticket" | "camera" | "bucket" | "polaroid" | "postcard";
@@ -109,8 +110,8 @@ export function tripLookOf(subsection: string, chosen: CardInfo["look"] = ""): T
   return "ticket";
 }
 
-/** The older frame a look's own page is drawn as: itself, unless it's one of the drawn cards. */
-export const tripPageOf = (look: TripLook): TripOldLook => (isTravelLook(look) ? TRAVEL_PAGE[look] : look);
+/** The older frame a look's own page is drawn as: itself, unless it's one of the drawn cards or templates. */
+export const tripPageOf = (look: TripLook): TripOldLook => (isTravelLook(look) ? TRAVEL_PAGE[look] : isTripTemplate(look) ? (TEMPLATES[look].page as TripOldLook) : look);
 
 /** A quest's progress from its Status: done fills the bar, anything under way half of it, nothing an empty one. */
 export function questProgress(status: string): { level: number; label: string } {

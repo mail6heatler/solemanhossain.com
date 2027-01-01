@@ -9,11 +9,15 @@ import { cleanStyle } from "@/lib/contentStyle";
 import { GROWTH_FIELDS, isGrowthLook } from "@/lib/growthCard";
 import { IDEA_FIELDS, isIdeaLook } from "@/lib/ideaCard";
 import { PROJECT_FIELDS, isProjectLook } from "@/lib/projectCard";
+import { TRAVEL_FIELDS, isTravelLook } from "@/lib/travelCard";
 
 /** What the designs from before the templates are called, in the dashboard only (the owner, 2026-12-31). */
 export const Heritage = ({ word = true }: { word?: boolean }) => <em className="dre-crown" title="Heritage: one of your site's original designs"><i className="ti ti-crown" aria-hidden />{word && "Heritage"}</em>;
 
 type Filter = "all" | "new" | "old" | "poll" | "mine";
+
+/** the designs of Adventures that are a list with ticks (the pass's Tick lines), so their examples need one */
+const DREAMS = ["bucket", "clawgame", "jeepclimb"];
 
 /**
  * The section's designs as live little cards: behind Add card (`item` is null) and Change design. A new card shows each design with examples and the section's
@@ -42,11 +46,11 @@ export default function Shelf({ kind, item, items, blank, cats, mine, draw, onPi
     if (item) { const x = { ...item, ...switchDesign(kind, item, now, look as ShelfLook, my) }; return bare({ ...x, type: comic ? x.type : "post", card: { ...x.card, rows: x.card.rows?.length ? x.card.rows : isTemplate(look) ? [...TEMPLATES[look].rows.eg] : undefined } }); }
     if (!my && !isTemplate(look) && used[look]?.[0]) return bare(used[look][0]);
     const options = !votes(look) ? [] : isTemplate(look) ? TEMPLATES[look].rows.eg.map((r) => r.t) : pollExample(look);
-    const it: Item = { ...blank, type: options.length ? "poll" : "post", poll_options: options, category: cat, title: my?.name ?? lookName(look), subtitle: shelf[look].good, date_label: "2026", location: "Dhaka", media: lend(look), card: { ...blank.card, rows: isTemplate(look) ? [...TEMPLATES[look].rows.eg] : undefined }, scrap: { ...blank.scrap, days: shelf[look].days ? [0, 1, 2, 3, 5] : [] } };
+    const it: Item = { ...blank, type: options.length ? "poll" : "post", poll_options: options, category: cat, title: my?.name ?? lookName(look), subtitle: shelf[look].good, date_label: "2026", location: "Dhaka", media: lend(look), card: { ...blank.card, rows: isTemplate(look) ? [...TEMPLATES[look].rows.eg] : undefined }, scrap: { ...blank.scrap, days: shelf[look].days ? [0, 1, 2, 3, 5] : [] }, pass: { ...blank.pass, ticks: DREAMS.includes(look) ? [{ text: "Sleep on a boat", done: true }, { text: "See snow fall", done: false }, { text: "Ride a train at night", done: false }] : [] } };
     const x = { ...it, ...switchDesign(kind, it, "", look as ShelfLook, my) };
     // a drawn project is mostly its Card details, and so is an experiment, so their examples have some
-    const fields = my ? [] : isProjectLook(look) ? PROJECT_FIELDS[look] : isIdeaLook(look) ? IDEA_FIELDS[look] : isGrowthLook(look) ? GROWTH_FIELDS[look] : [];
-    return bare(fields.length ? { ...x, card: { ...x.card, more: Object.fromEntries(fields.map((f) => [f.k, f.ph])) } } : x);
+    const fields = my ? [] : isProjectLook(look) ? PROJECT_FIELDS[look] : isIdeaLook(look) ? IDEA_FIELDS[look] : isGrowthLook(look) ? GROWTH_FIELDS[look] : isTravelLook(look) ? TRAVEL_FIELDS[look] : [];
+    return bare(fields.length ? { ...x, card: { ...x.card, more: Object.fromEntries(fields.filter((f) => !/^Its /.test(f.ph) || !isTravelLook(look)).map((f) => [f.k, f.ph])) } } : x);
   };
 
   const looks = order.filter((k) => (filter === "new" ? isTemplate(k) : filter === "old" ? !isTemplate(k) : filter === "poll" ? votes(k) : filter !== "mine"));

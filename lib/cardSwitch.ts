@@ -2,7 +2,7 @@ import type { Item } from "./data";
 import { AWARD_LOOKS, awardLookOf, type AwardLook } from "./awardItem";
 import { cleanDress, type Dress } from "./cardDress";
 import { drawnFields, isDrawnLook } from "./drawnCard";
-import { NOTE_LOOKS, WIN_LOOKS, noteLookOf, winLookOf, type NoteLook, type WinLook } from "./cardLook";
+import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf, type NoteLook, type TripLook, type WinLook } from "./cardLook";
 import { COMIC_LOOKS, COMIC_POLL_LOOKS, comicLookOf, comicPollOf, type ComicAnyLook } from "./comicItem";
 import { feedMotifOf } from "./feedMotif";
 import { GROWTH_LOOKS } from "./growthCard";
@@ -11,6 +11,7 @@ import { ideaMotifOf } from "./ideaMotif";
 import { madeMotifOf } from "./madeMotif";
 import { meMotifOf } from "./meMotif";
 import { SCRAP_LOOKS, scrapLookOf, scrapMotifOf, type ScrapLook } from "./scrapItem";
+import { tripMotifOf } from "./tripMotif";
 import { STUDY_LOOKS, studyLookOf, type StudyLook } from "./studyItem";
 import { GROWTH_TEMPLATE_LOOKS, SHELVES, isTemplate, type MyTemplate } from "./cardTemplates";
 import type { MoreKey, ProjectMore } from "./projectCard";
@@ -26,14 +27,14 @@ const ownWords = (look: string): MoreKey[] => (isDrawnLook(look) ? drawnFields(l
 /** without what isn't set; nothing at all when nothing is */
 export const tidyDress = (d: Dress | undefined) => (d && Object.values(d).some((v) => v !== undefined) ? (Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) as Dress) : undefined);
 
-/** A design of a section with a shelf, and where that section keeps it: Life in `items.scrap`, Influences in `items.study`, Growth in `items.award`, Feed in `items.comic`, Me and Made in `items.card` beside the rest. */
-export type ShelfLook = ScrapLook | NoteLook | WinLook | StudyLook | AwardLook | ComicAnyLook;
+/** A design of a section with a shelf, and where that section keeps it: Life in `items.scrap`, Influences in `items.study`, Growth in `items.award`, Feed in `items.comic`, Me, Made and Adventures in `items.card` beside the rest. */
+export type ShelfLook = ScrapLook | NoteLook | WinLook | TripLook | StudyLook | AwardLook | ComicAnyLook;
 /** Feed's older panels are listed with what they show ("Poem: a night sky and a thought cloud"): this is only their name */
 const COMIC_NAMES = [...COMIC_LOOKS, ...COMIC_POLL_LOOKS].map(([k, name]) => [k, name.split(":")[0]] as const);
 /** a design's name, whichever section with a shelf it's in */
-export const lookName = (look: string): string => [...SCRAP_LOOKS, ...NOTE_LOOKS, ...WIN_LOOKS, ...STUDY_LOOKS, ...AWARD_LOOKS, ...GROWTH_LOOKS, ...GROWTH_TEMPLATE_LOOKS, ...COMIC_NAMES].find(([k]) => k === look)?.[1] ?? look;
+export const lookName = (look: string): string => [...SCRAP_LOOKS, ...NOTE_LOOKS, ...WIN_LOOKS, ...TRIP_LOOKS, ...STUDY_LOOKS, ...AWARD_LOOKS, ...GROWTH_LOOKS, ...GROWTH_TEMPLATE_LOOKS, ...COMIC_NAMES].find(([k]) => k === look)?.[1] ?? look;
 const hasPic = (it: Item) => it.media.some((m) => m.type !== "audio");
-const autoLook = (layout: string, it: Item): string => (layout === "scrapbook" ? scrapLookOf(it.category) : layout === "windows" ? winLookOf(it.category) : layout === "study" ? studyLookOf(it.category) : layout === "awards" ? awardLookOf(it.category, it.mood ?? "", it.date_label, { look: "", still: it.award.still, end: it.award.end })
+const autoLook = (layout: string, it: Item): string => (layout === "scrapbook" ? scrapLookOf(it.category) : layout === "windows" ? winLookOf(it.category) : layout === "tickets" ? tripLookOf(it.category) : layout === "study" ? studyLookOf(it.category) : layout === "awards" ? awardLookOf(it.category, it.mood ?? "", it.date_label, { look: "", still: it.award.still, end: it.award.end })
   : layout === "comic" ? (it.type === "poll" ? comicPollOf(it.category, it.poll_options, "", hasPic(it)) : comicLookOf(it.category)) : noteLookOf(it.category));
 
 /** The designs this card can change to: all of its section's, but in Feed a poll has its own (the ones its choices and its picture fit) and the others are for cards that aren't one. */
@@ -51,7 +52,7 @@ export function switchDesign(layout: string, it: Item, from: string, to: ShelfLo
       : layout === "study" ? { study: { ...it.study, look: to as StudyLook | "" }, ...rest }
       : layout === "awards" ? { award: { ...it.award, look: to as AwardLook | "" }, ...rest }
       : layout === "comic" ? { comic: { ...it.comic, look: to as ComicAnyLook | "" }, ...rest }
-      : { card: { ...it.card, ...card, look: to as NoteLook | WinLook | "" } };
+      : { card: { ...it.card, ...card, look: to as NoteLook | WinLook | TripLook | "" } };
   };
   if (next === from && !mine) return put({}, {});
   const more: ProjectMore = { ...it.card.more }, dress = { ...it.card.dress };
@@ -87,8 +88,8 @@ export function mineFrom(it: Item, look: string, name: string): MyTemplate {
 
 /** A section's designs with the likeliest for this card first: what it's about, how many pictures it has, whether days are ticked. */
 export function bestFirst(layout: string, it: Item): string[] {
-  const shelf = SHELVES[layout] ?? {}, motif: string = layout === "notes" ? meMotifOf(it) : layout === "windows" ? madeMotifOf(it) : layout === "study" ? ideaMotifOf(it) : layout === "comic" ? feedMotifOf(it) : layout === "awards" ? growthMotifOf(it) : scrapMotifOf(it, it.scrap.motif), n = it.media.filter((m) => m.type !== "audio").length;
-  const said = !!(it.title.trim() || it.category || it.tags.length); // "compass" (Life), "star" (Me, Growth), "thing" (Made) and "any" (Influences, Feed) are what a card about nothing in particular gets
+  const shelf = SHELVES[layout] ?? {}, motif: string = layout === "notes" ? meMotifOf(it) : layout === "windows" ? madeMotifOf(it) : layout === "study" ? ideaMotifOf(it) : layout === "comic" ? feedMotifOf(it) : layout === "awards" ? growthMotifOf(it) : layout === "tickets" ? tripMotifOf(it) : scrapMotifOf(it, it.scrap.motif), n = it.media.filter((m) => m.type !== "audio").length;
+  const said = !!(it.title.trim() || it.category || it.tags.length); // "compass" (Life), "star" (Me, Growth), "thing" (Made) and "any" (Influences, Feed, Adventures) are what a card about nothing in particular gets
   const score = (k: string) => { const s = shelf[k]; return (said && !["compass", "star", "thing", "any"].includes(motif) && s.about.includes(motif) ? 4 : 0) + (n >= s.pics[0] && n <= s.pics[1] ? 1 : 0) + (s.days && it.scrap.days.length ? 3 : 0) + (isTemplate(k) ? 0.5 : 0); };
   return Object.keys(shelf).map((k, i) => ({ k, i, s: score(k) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.k);
 }

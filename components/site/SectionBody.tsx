@@ -417,6 +417,7 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
     return row("grid3 tkt-row", <>
       {cells}{!grid && fx.tripfx && <TicketRider kinds={kinds} />}
       {items.some((it) => isTravelLook(tripLookOf(it.category, it.card.look))) && <ProjectFx motion={fx.tripfx} of="travel" />}
+      {items.some((it) => isTemplate(tripLookOf(it.category, it.card.look))) && <ProjectFx motion={fx.tripfx} of="templates" />}
     </>);
   }
 

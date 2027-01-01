@@ -1,11 +1,11 @@
 /**
  * Each section's collection of card templates, for what the designs already there don't fit (2026-12-31, the owner: "each section will have their own template
- * collection for them and highly editing options"). Life was the first, Me the second, Made the third, Influences the fourth, Feed the fifth, Growth the sixth; the next section gets a list of its own here, a drawing per
- * template in a file like components/site/tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx, tplFeed.tsx or tplGrowth.tsx, and its movement in tplEngine.ts. Everything else is shared: the card itself (TplCard.tsx), the dressing (lib/cardDress.ts), the
+ * collection for them and highly editing options"). Life was the first, Me the second, Made the third, Influences the fourth, Feed the fifth, Growth the sixth, Adventures the seventh and last; each has a list of its own here, a drawing per
+ * template in a file like components/site/tplLife.tsx, tplMe.tsx, tplMade.tsx, tplIdeas.tsx, tplFeed.tsx, tplGrowth.tsx or tplTrips.tsx, and its movement in tplEngine.ts. Everything else is shared: the card itself (TplCard.tsx), the dressing (lib/cardDress.ts), the
  * list of things on a card (`items.card.rows`), the shelf of pictures behind Add card and Change design (components/admin/studio/Shelf.tsx).
  *
  * The designs from before are "Heritage" (a crown in the dashboard, never on the site): they stay exactly as they are, and take colours, lettering and
- * movement off. A template is only ever chosen by hand, stored where the section keeps its look (`items.scrap.look` for Life, `items.study.look` for Influences, `items.comic.look` for Feed, `items.award.look` for Growth, `items.card.look` for Me and Made).
+ * movement off. A template is only ever chosen by hand, stored where the section keeps its look (`items.scrap.look` for Life, `items.study.look` for Influences, `items.comic.look` for Feed, `items.award.look` for Growth, `items.card.look` for Me, Made and Adventures).
  */
 import { cleanDress, type Colours, type Dress, type DressFont, type DressLayout, type DressMat } from "./cardDress";
 import { cleanPartSizes } from "./partSize";
@@ -26,7 +26,7 @@ export type Template = {
   /** what its list holds, as the editor names it, and examples for the empty boxes (never shown on the site) */
   rows: { many: string; one: string; t: string; s: string; eg: readonly Row[] };
   press: string; label: { label: string; ph: string; max: number; hint?: string; /** what stands there when it's empty; without it, its date */ from?: "place" | "sub"; /** or a word of its own */ own?: string };
-  /** which older page its own page is drawn as (the full view and its editing stay the same) */ page: "diary" | "snaps" | "manual" | "sign" | "story" | "fact" | "plain" | "browser" | "code" | "sheet" | "notes" | "console" | "book" | "player" | "portrait" | "note" | "say" | "hot" | "quick" | "trophy" | "cert" | "medal";
+  /** which older page its own page is drawn as (the full view and its editing stay the same) */ page: "diary" | "snaps" | "manual" | "sign" | "story" | "fact" | "plain" | "browser" | "code" | "sheet" | "notes" | "console" | "book" | "player" | "portrait" | "note" | "say" | "hot" | "quick" | "trophy" | "cert" | "medal" | "ticket" | "camera" | "bucket" | "polaroid" | "postcard";
   /** more words of this design's own, with what they are when their box is empty (`ph`) */ extra?: readonly ProjectField[];
 };
 
@@ -310,14 +310,62 @@ export const GROWTH_TEMPLATES = {
 } as const satisfies Record<string, Template>;
 export type GrowthTemplate = keyof typeof GROWTH_TEMPLATES;
 
+/** Adventures' six (2027-01-01, the owner: "extra 6 for later used like before you did also"): they travel the same dashed route as its drawn cards (lib/travelCard.ts). */
+export const TRIP_TEMPLATES = {
+  packcase: {
+    name: "Suitcase", good: "A packing list, going home, a long trip",
+    hint: "An open suitcase with the picture strapped inside its lid. Each press throws in the next thing on your list, and the luggage tag says what it is and why it's coming.",
+    c: { bg: "#22343c", obj: "#9a5f2c", trim: "#d9482f", text: "#f7ecd6", btn: "#e3a53d" }, font: "marker", mat: "paper", lay: "photo",
+    rows: { many: "Packing list", one: "thing", t: "What goes in", s: "Why it's coming", eg: [{ t: "Charger", s: "Packed first, lost first" }, { t: "Lungi", s: "Non-negotiable" }, { t: "Muri and chanachur", s: "Gone before the bridge" }, { t: "One good shirt", s: "For the photos" }, { t: "Football", s: "No space. Packed anyway." }, { t: "Ma's achar", s: "Checked baggage, VIP" }] },
+    press: "Pack it", label: { label: "On the luggage tag", ph: "Its Place", max: 22, from: "place" }, page: "bucket",
+  },
+  planewin: {
+    name: "Plane window", good: "A flight, a view, somewhere far",
+    hint: "The window seat. Each press pulls the shade down and up again, and there's the next picture over the clouds, with the next line on the little screen.",
+    c: { bg: "#cfd8de", obj: "#f4f5f2", trim: "#1d4f8c", text: "#14222d", btn: "#c8331f" }, font: "plain", mat: "plastic", lay: "photo",
+    rows: { many: "Views", one: "view", t: "What you see", s: "What you think about it", eg: [{ t: "Clouds", s: "Free, unlimited, included" }, { t: "Dhaka at night", s: "All the lights, none of the horns" }, { t: "A river, from above", s: "Looks like a loose thread" }, { t: "The wing", s: "Still attached. Good." }] },
+    press: "Lift the shade", label: { label: "Seat or flight number", ph: "Seat 12A", max: 18, own: "Seat 12A" }, page: "ticket",
+  },
+  ferry: {
+    name: "River launch", good: "A trip by river, stop by stop",
+    hint: "A three-decker launch on the river. Each press blows its smoke and sails it to the next ghat on your list; the board on the bank says where you are. No sound.",
+    c: { bg: "#0f4a5c", obj: "#f6f1e2", trim: "#c62a1c", text: "#f4f5e8", btn: "#f2b632" }, font: "sign", mat: "metal", lay: "photo",
+    rows: { many: "Ghats", one: "ghat", t: "Ghat or place", s: "What happened there", eg: [{ t: "Sadarghat", s: "Jump, don't think" }, { t: "Chandpur", s: "Ilish on the deck" }, { t: "Hizla", s: "Everyone asleep" }, { t: "Barisal", s: "Sunrise, cha, home" }] },
+    press: "Next ghat", label: { label: "Painted on its side", ph: "MV Bhai Bhai", max: 20, own: "MV Bhai Bhai" }, page: "ticket",
+  },
+  stampbook: {
+    name: "Passport", good: "Countries, districts, every place you've been",
+    hint: "A passport open at its stamps. Each press brings the stamp down for the next place on your list, in another shape and ink. The stamps are made from your own words, never a real country's.",
+    c: { bg: "#3f141c", obj: "#f1e8d2", trim: "#1c4a8a", text: "#f8ecd8", btn: "#d9a441" }, font: "type", mat: "paper", lay: "photo",
+    rows: { many: "Stamps", one: "stamp", t: "Place", s: "When, or a few words", eg: [{ t: "Bandarban", s: "Entered on foot" }, { t: "Cox's Bazar", s: "Left with sand" }, { t: "Kolkata", s: "3 days, 9 meals" }, { t: "Sylhet", s: "For the cha" }, { t: "Sajek", s: "Pending" }] },
+    press: "Stamp it", label: { label: "Printed on the page", ph: "Arrivals", max: 20, own: "Arrivals" }, page: "postcard",
+  },
+  milepost: {
+    name: "Road milestones", good: "A road trip, a long drive, a bike ride",
+    hint: "A milestone on the side of a long road. Each press drives on: this one goes past and the next comes up. Start the second box with the distance (240 km) and it's painted on the stone.",
+    c: { bg: "#a5cbe0", obj: "#f7f3e6", trim: "#f0b91a", text: "#13222c", btn: "#1b6440" }, font: "slab", mat: "paper", lay: "photo",
+    rows: { many: "Milestones", one: "milestone", t: "Place", s: "How far, and a word about it", eg: [{ t: "Bhairab", s: "75 km, first cha" }, { t: "Madhabpur", s: "130 km, wrong turn" }, { t: "Sreemangal", s: "180 km, seven-layer cha" }, { t: "Sylhet", s: "240 km. Still cha." }] },
+    press: "Drive on", label: { label: "On the road sign", ph: "Its Place", max: 20, from: "place" }, page: "camera",
+  },
+  keyrack: {
+    name: "Hotel key rack", good: "Hotels, hostels, every floor you've slept on",
+    hint: "The wall of keys behind a hotel's desk. Each press takes the next key off its hook and swings it over with its story on the tag. Start the second box with Room 204 and that's the number over the hook.",
+    c: { bg: "#2c1d14", obj: "#94632f", trim: "#a8201a", text: "#f8ecd2", btn: "#d3a53a" }, font: "book", mat: "wood", lay: "photo",
+    rows: { many: "Rooms", one: "room", t: "Where you slept", s: "Room 204, and how it was", eg: [{ t: "Hotel Sea Breeze", s: "Room 204, no breeze" }, { t: "A friend's floor", s: "Breakfast included" }, { t: "The night bus", s: "Seat D3, neck gone" }, { t: "Tent number two", s: "View: everything" }, { t: "Nanu's house", s: "Five stars" }] },
+    press: "Take a key", label: { label: "Carved over the keys", ph: "Reception", max: 20, own: "Reception" }, page: "postcard",
+  },
+} as const satisfies Record<string, Template>;
+export type TripTemplate = keyof typeof TRIP_TEMPLATES;
+
 /** Every section's templates together: a key is used once, whichever section it's in. */
-export const TEMPLATES: Record<string, Template> = { ...LIFE_TEMPLATES, ...ME_TEMPLATES, ...MADE_TEMPLATES, ...IDEA_TEMPLATES, ...FEED_TEMPLATES, ...GROWTH_TEMPLATES };
-export type TemplateLook = LifeTemplate | MeTemplate | MadeTemplate | IdeaTemplate | FeedTemplate | GrowthTemplate;
+export const TEMPLATES: Record<string, Template> = { ...LIFE_TEMPLATES, ...ME_TEMPLATES, ...MADE_TEMPLATES, ...IDEA_TEMPLATES, ...FEED_TEMPLATES, ...GROWTH_TEMPLATES, ...TRIP_TEMPLATES };
+export type TemplateLook = LifeTemplate | MeTemplate | MadeTemplate | IdeaTemplate | FeedTemplate | GrowthTemplate | TripTemplate;
 export const isMeTemplate = (look: string): look is MeTemplate => Object.hasOwn(ME_TEMPLATES, look);
 export const isMadeTemplate = (look: string): look is MadeTemplate => Object.hasOwn(MADE_TEMPLATES, look);
 export const isIdeaTemplate = (look: string): look is IdeaTemplate => Object.hasOwn(IDEA_TEMPLATES, look);
 export const isFeedTemplate = (look: string): look is FeedTemplate => Object.hasOwn(FEED_TEMPLATES, look);
 export const isGrowthTemplate = (look: string): look is GrowthTemplate => Object.hasOwn(GROWTH_TEMPLATES, look);
+export const isTripTemplate = (look: string): look is TripTemplate => Object.hasOwn(TRIP_TEMPLATES, look);
 /** the templates people vote on */
 export const isPollTemplate = (look: string) => look === "ballot";
 export const LIFE_TEMPLATE_LOOKS = (Object.keys(LIFE_TEMPLATES) as LifeTemplate[]).map((k) => [k, LIFE_TEMPLATES[k].name] as const);
@@ -326,6 +374,7 @@ export const MADE_TEMPLATE_LOOKS = (Object.keys(MADE_TEMPLATES) as MadeTemplate[
 export const IDEA_TEMPLATE_LOOKS = (Object.keys(IDEA_TEMPLATES) as IdeaTemplate[]).map((k) => [k, IDEA_TEMPLATES[k].name] as const);
 export const FEED_TEMPLATE_LOOKS = (Object.keys(FEED_TEMPLATES) as FeedTemplate[]).filter((k) => !isPollTemplate(k)).map((k) => [k, FEED_TEMPLATES[k].name] as const);
 export const GROWTH_TEMPLATE_LOOKS = (Object.keys(GROWTH_TEMPLATES) as GrowthTemplate[]).map((k) => [k, GROWTH_TEMPLATES[k].name] as const);
+export const TRIP_TEMPLATE_LOOKS = (Object.keys(TRIP_TEMPLATES) as TripTemplate[]).map((k) => [k, TRIP_TEMPLATES[k].name] as const);
 export const isTemplate = (look: string): look is TemplateLook => Object.hasOwn(TEMPLATES, look);
 export const TEMPLATE_HINTS: Record<TemplateLook, string> = Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, `${t.hint} The story is on its back.`])) as Record<TemplateLook, string>;
 
@@ -346,7 +395,7 @@ export const templateFacts = (look: string, rows: Row[] | undefined): [string, s
 
 /**
  * The shelf: which section layouts have a collection, and for the older designs what each is good for. `about` are what a design suits, by the section's own
- * list (lib/scrapItem.ts for Life, lib/meMotif.ts for Me, lib/madeMotif.ts for Made, lib/ideaMotif.ts for Influences, lib/feedMotif.ts for Feed, lib/growthMotif.ts for Growth), and `pics` how many pictures it's at its best with, which put the likely
+ * list (lib/scrapItem.ts for Life, lib/meMotif.ts for Me, lib/madeMotif.ts for Made, lib/ideaMotif.ts for Influences, lib/feedMotif.ts for Feed, lib/growthMotif.ts for Growth, lib/tripMotif.ts for Adventures), and `pics` how many pictures it's at its best with, which put the likely
  * ones first. `lend`: at home without a picture, but the shelf shows it with one.
  */
 export const SHELVES: Record<string, Record<string, { good: string; about: readonly string[]; pics: readonly [number, number]; days?: 1; lend?: true }>> = {
@@ -494,6 +543,28 @@ export const SHELVES: Record<string, Record<string, { good: string; about: reado
     student: { good: "A school, college or university", about: ["class"], pics: [0, 1] },
     medal: { good: "Any news, in one front page", about: ["win", "star"], pics: [0, 1] },
     crack: { good: "Something hard you got through", about: ["goal"], pics: [0, 1] },
+  },
+  tickets: {
+    packcase: { good: TRIP_TEMPLATES.packcase.good, about: ["bag", "crew"], pics: [0, 12], lend: true },
+    planewin: { good: TRIP_TEMPLATES.planewin.good, about: ["fly", "city"], pics: [0, 12], lend: true },
+    ferry: { good: TRIP_TEMPLATES.ferry.good, about: ["river", "sea"], pics: [0, 12] },
+    stampbook: { good: TRIP_TEMPLATES.stampbook.good, about: ["city", "walk", "dream"], pics: [0, 12] },
+    milepost: { good: TRIP_TEMPLATES.milepost.good, about: ["road", "ride", "hill"], pics: [0, 12], lend: true },
+    keyrack: { good: TRIP_TEMPLATES.keyrack.good, about: ["stay", "city"], pics: [0, 12] },
+    campfire: { good: "A night outdoors with friends, a log per photo", about: ["camp", "crew"], pics: [1, 12], lend: true },
+    raft: { good: "Green water, rocks, a slow boat", about: ["river", "hill", "forest"], pics: [1, 12], lend: true },
+    sandwave: { good: "The sea: visitors write in the sand", about: ["sea"], pics: [1, 12], lend: true },
+    busdoor: { good: "City rides, a photo or a film in the doorway", about: ["bus", "city"], pics: [1, 6], lend: true },
+    trainroof: { good: "Trains by night", about: ["train"], pics: [1, 8], lend: true },
+    bagpath: { good: "Many photos of one journey, a bag for each", about: ["bag", "crew", "bus"], pics: [3, 30], lend: true },
+    clawgame: { good: "A list of dreams, one grabbed a press", about: ["dream"], pics: [0, 0] },
+    jeepclimb: { good: "A plan, step by step up a hill", about: ["hill", "road"], pics: [0, 0] },
+    rushdoors: { good: "Rush hour", about: ["train", "city"], pics: [0, 0] },
+    ticket: { good: "Any trip, with its details", about: ["fly", "sea", "hill"], pics: [0, 1] },
+    camera: { good: "A quest, or something you filmed", about: ["walk"], pics: [0, 1] },
+    bucket: { good: "Tick lines on a notepad", about: ["dream"], pics: [0, 1] },
+    polaroid: { good: "One photo you love", about: ["crew"], pics: [1, 1], lend: true },
+    postcard: { good: "A moment and a few words", about: ["city", "walk"], pics: [0, 1], lend: true },
   },
 };
 export const hasShelf = (layout: string) => Object.hasOwn(SHELVES, layout);

@@ -8,6 +8,9 @@ import { passView, TripFrame, type FrameBody, type tripContext } from "./TripFra
 import TravelCard from "./TravelCard";
 import { tripLookOf } from "@/lib/cardLook";
 import { isTravelLook } from "@/lib/travelCard";
+import { isTripTemplate } from "@/lib/cardTemplates";
+import { dressOld } from "@/lib/cardDress";
+import TplCard from "./TplCard";
 import type { MascotSettings } from "@/lib/mascot";
 import { Box, CardLink, LinkButtons, Mood, partFn, type PartAttrs, type PartFn } from "./cardParts";
 
@@ -30,6 +33,8 @@ export default function TripCard({ it, l, index, count, trip, href, route = true
   const stop = route && !edit && <div className="tkt-stop" aria-hidden><i /></div>;
   // a trip drawn as the thing you'd remember it by (lib/travelCard.ts); a poll needs its options, which a drawing has no room for
   if (isTravelLook(look) && it.type !== "poll") return <div className={cell(false)} style={l.style}>{stop}<TravelCard it={it} l={l} look={look} href={href} zoom={zoom} edit={edit} turned={turned} foot={foot} bar={bar} mascot={mascot} /></div>;
+  if (isTripTemplate(look) && it.type !== "poll") return <div className={cell(false)} style={l.style}>{stop}<TplCard it={it} l={l} look={look} href={href} zoom={zoom} mascot={mascot} edit={edit} turned={turned} foot={foot} bar={bar} /></div>;
+  const dr = dressOld(it.card.dress?.[look]); // what the owner changed in Colours & style, nothing until they do
   const pic = it.media[0] && !l.hide("pic");
   const view = passView(it, { ...trip, index, hideDate: l.hide("date") });
   const frame = view.frame;
@@ -68,7 +73,7 @@ export default function TripCard({ it, l, index, count, trip, href, route = true
     <div className={cell(!picture && !!view.stamp)} style={l.style}>
       {stop}
       {/* the size and look settings go here too, because a frame's own picture size would otherwise win over the owner's */}
-      <div className={`trip tkt fr-${frame}${view.report || view.depart || view.journey ? " timed" : ""}${it.body.trim() ? " with-text" : ""}`} style={l.style}>
+      <div className={`trip tkt fr-${frame}${view.report || view.depart || view.journey ? " timed" : ""}${it.body.trim() ? " with-text" : ""}${dr.cls}`} style={dr.vars ? ({ ...l.style, ...dr.vars } as React.CSSProperties) : l.style}>
         <TripFrame view={view} link={edit ? undefined : <a className="tkt-link" href={href} tabIndex={-1} aria-hidden />} picture={picture} drawn={!pic} body={body} p={p} />
       </div>
     </div>
