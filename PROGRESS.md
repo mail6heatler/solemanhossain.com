@@ -11,7 +11,7 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 
 ## Decisions for the owner
 
-- **Every section's cards and templates are done and kept** (Growth's ten cards and its six templates on 2027-01-01). Nothing is waiting for a keep or undo. Adventures is the only one left without them: its collection starts when the owner says. Still to ask for: a line and dates for Research Assistant.
+- **Every section's cards and templates are done and kept** (Growth's ten cards and its six templates on 2027-01-01). Nothing is waiting for a keep or undo. Adventures is the only one left without them: the owner said "lets work on adventure" on 2027-01-01 and the plan below waits for their go. Still to ask for: a line and dates for Research Assistant.
 - **Card templates: Life, Me, Made, Influences, Feed and Growth are kept.** Adventures gets its own collection when they work on it; Connect gets none. Designs now: Me 19 (was 13), Made 19 (was 13), Influences 20 (was 14), Feed 34 (was 14, 11 of them for polls), Life 17 (was 11), Growth 24 (was 8). The owner's rules are under "Card templates" in `CLAUDE.md`.
 - On 2026-12-26 the owner said to keep everything changed until then, so nothing from before that day is waiting for a keep or undo.
 - **Not tasks any more (2026-12-30):** the Terms box decision (at the last check no ordinary visitor had agreed since 2026-12-27, so the visitor log stays nearly empty) and the finished CV. The owner had both removed from the task board completely; don't put them back or bring them up again unless they do.
@@ -23,6 +23,19 @@ The running log. Read this after `CLAUDE.md`, and update it at the end of every 
 - The wall shows a test message, "fds", from mail6heatler. It's the owner's content, so it wasn't touched. The placeholder text in G2 and G3 had gone from the live homepage by 2026-11-07.
 
 - Adventures on the live site went from 3 entries to 1 on 2026-11-07, between the tickets and the frames going live: Marathon and Somewhere next no longer show, entry pages 6 and 7 say "not found", and Cox's Bazar lost its date. That release changed no stored data and tests only use a throwaway copy, so it looks like a dashboard edit, and Made went from 2 projects to 4 in the same period. The logs available gave no answer. The owner was asked whether it was them and answered "all good", which was taken as yes and they were told so. By the next release they had added new entries, one for each frame.
+
+## Adventures (G3): the plan for its nine cards and six templates (2027-01-01, proposed, waiting for the owner's go)
+
+- **Now:** nine cards, seven without a photo, so the same drawn bus, train and boat each appear twice, over a text box that scrolls. Nothing on them answers when pressed. Stories are 9 to 30 words.
+- **Step 1, the nine cards,** each whole without a photo and with a place for photos later; the route and its vehicle stay. 85 Bucket list a claw machine that lifts a dream (no bucket: the owner turned that down in November), 86 Kaptai a country boat across the lake, 89 the local bus people keep squeezing into, 87 Devotakhum a bamboo raft poled into the canyon, 91 Train surfing ducking under bridges on a roof, with the "don't try this" line always showing, 88 Cox's Bazar sand to write in until a wave comes (nothing sent or kept), 90 the metro's doors at rush hour, 92 Bhai brothers a footpath with a bag per photo (12), 93 Sajek a jeep whose place on the hill road is how many plan lines are ticked.
+- **Step 2, six templates:** suitcase, plane window, river launch, tent at night, road milestones, hotel key rack.
+- **Stories:** about 90 words each on the back, in Life's voice. Kaptai, Devotakhum, Cox's Bazar and train surfing need a true detail or two from the owner first: who, when, what went wrong. Never make them up.
+
+## Growth: a second race, and the first one's distance put right (2027-01-01, live)
+
+- The owner sent five photos of the Dhaka Winter Half Marathon 2026 (Hatirjheel, 25 December 2026, number 75240). It's item 109, just before item 81, in the race number design with a blue background and button. Added through the live dashboard, as were the corrections.
+- **Both races were 7.5 km.** Item 81 had said 21.1 km since it was made, guessed from the event's name; its line, story, tag and distance are right now, and the section's subtitle says "two 7.5 km runs". Older notes and steps that say 21.1 km are wrong.
+- The cartoon runner's shirt only had room for four digits and said 7524. It holds six now, in smaller figures past four (`RunnerArt`).
 
 ## Growth: its ten cards rebuilt, and six templates (2027-01-01, live, both kept 2027-01-01)
 

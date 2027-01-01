@@ -151,7 +151,7 @@ export default function GrowthCard({ it, l, look, href, owner, zoom, edit, turne
         <i className="gw-far" data-gw="far" /><i className="gw-near" data-gw="near" /><i className="gw-lanes" data-gw="lanes" />
         {[0, 1, 2].map((i) => <span key={i} className="gw-sign" data-gw="sign">{i + 1}</span>)}
         <span className="gw-arch" data-gw="arch"><b>FINISH</b></span>
-        <RunnerArt m={m} u={u} num={num.slice(0, 4)} />
+        <RunnerArt m={m} u={u} num={num.slice(0, 6)} />
         <span className="gw-way"><i data-gw="done" />{Array.from({ length: stops }, (_, i) => <b key={i} style={{ left: `${((i + 1) / stops) * 100}%` }} />)}</span>
       </div>
     </div>;

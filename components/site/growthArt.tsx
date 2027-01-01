@@ -137,7 +137,7 @@ const LIMBS: [keyof Runner, number, string][][] = [
 ];
 /** he stands at the finish with both arms up and his medal on; the engine runs him from there */
 export function RunnerArt({ m, u, num }: { m: MascotSettings; u: string; num: string }) {
-  const r = runnerAt(0, 1), head = headParts({ ...m, hat: "none" }, u);
+  const r = runnerAt(0, 1), head = headParts({ ...m, hat: "none" }, u), size = Math.min(6.4, Math.round(256 / Math.max(1, num.length)) / 10);
   const limbs = (g: number) => LIMBS[g].map(([key, w, c], i) => <path key={i} data-r={key} d={r[key] as string} fill="none" stroke={c} strokeWidth={w} strokeLinecap="round" />);
   return (
     <svg className="mz-svg gw-run" data-gw="run" viewBox="0 0 100 120" {...still}>
@@ -145,7 +145,7 @@ export function RunnerArt({ m, u, num }: { m: MascotSettings; u: string; num: st
       <g data-gw="hips">{limbs(1)}</g>
       <g data-gw="body">
         <path d="M50 73V47" stroke={INK} strokeWidth="24" strokeLinecap="round" /><path d="M50 73V47" stroke="var(--mz-shirt)" strokeWidth="20" strokeLinecap="round" />
-        <rect x="42" y="56" width="17" height="11" rx="1.500" fill="#fff" stroke={INK} strokeWidth="1.200" /><text x="50.500" y="64.300" textAnchor="middle" fontSize="6.400" fontWeight="800" fontFamily="system-ui, sans-serif" fill={INK}>{num}</text>
+        <rect x="42" y="56" width="17" height="11" rx="1.500" fill="#fff" stroke={INK} strokeWidth="1.200" /><text x="50.500" y={61.5 + size * 0.44} textAnchor="middle" fontSize={size} fontWeight="800" fontFamily="system-ui, sans-serif" fill={INK}>{num}</text>
         <g data-gw="medal"><path d="M43 41L50.500 57 58 41" fill="none" stroke="#c8202a" strokeWidth="3" strokeLinejoin="round" /><circle cx="50.500" cy="60" r="6.200" fill="#f0c24a" stroke={INK} strokeWidth="1.500" /><path d="M50.500 56.600l1.200 2.400 2.600.3-1.900 1.800.5 2.600-2.400-1.300-2.400 1.300.5-2.600-1.900-1.800 2.600-.3z" fill="#a97c0f" /></g>
         <svg x="31.500" y="3" width="38" height="43.900" viewBox="62 22 116 134" dangerouslySetInnerHTML={{ __html: `<defs>${head.defs}</defs>${head.shapes}` }} />
       </g>
