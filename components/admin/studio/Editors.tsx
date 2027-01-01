@@ -160,6 +160,7 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   busdoor: { ...LIFE_PARTS, "pj-art": "The bus", "pj-num": "Painted on the bus", "pj-note": "Small sign" },
   trainroof: { ...LIFE_PARTS, "pj-art": "The night", "pj-fly": "The train", "pj-note": "Warning", "pj-num": "Bridge counter" },
   bagpath: { ...LIFE_PARTS, "pj-art": "The footpath", "pj-pad": "Bags", "pj-num": "Shop's sign" },
+  freefall: { ...LIFE_PARTS, "pj-art": "The sky", "pj-fly": "Him, falling", "pj-num": "How deep he is", "pj-res": "The dream's name", ticks: "Tick lines (on the back)" },
   clawgame: { ...LIFE_PARTS, "pj-art": "The room", "pj-fly": "The machine", "pj-num": "Lit sign", "pj-res": "What it grabbed", ticks: "Tick lines (on the back)" },
   jeepclimb: { ...LIFE_PARTS, "pj-art": "The valley", "pj-fly": "The hill", "pj-res": "Where it is", ticks: "Tick lines (on the back)" },
   rushdoors: { ...LIFE_PARTS, "pj-art": "The platform", "pj-fly": "The train", "pj-note": "Lit board", "pj-num": "How many are in" },
@@ -637,7 +638,7 @@ function TickFields({ ed }: { ed: Ed }) {
         </div>
       ))}
       <div><button type="button" className="b-out b-sm" disabled={p.ticks.length >= MAX_TICKS} onClick={() => put([...p.ticks, { text: "New line", done: false }])}><i className="ti ti-plus" />Add a line</button></div>
-      <span className="hint">{isTicked(ed.card) ? "The claw grabs them and the jeep drives up them, one a press; they're also on the card's back and in its full view." : <>They show on the bucket-list note and in its full view. The box beside the title ticks itself when Status is Visited or Done.{ed.card !== "bucket" ? " This card doesn't show them right now." : ""}</>}</span>
+      <span className="hint">{isTicked(ed.card) ? ed.card === "freefall" ? "He falls past them, one a press, from the highest to the deepest: each finds its own height from its words (rocket, skydiving, trek, marathon, camp, scuba…). They're also on the card's back and in its full view." : "The claw grabs them and the jeep drives up them, one a press; they're also on the card's back and in its full view." : <>They show on the bucket-list note and in its full view. The box beside the title ticks itself when Status is Visited or Done.{ed.card !== "bucket" ? " This card doesn't show them right now." : ""}</>}</span>
     </div>
   );
 }

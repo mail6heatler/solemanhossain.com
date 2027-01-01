@@ -557,6 +557,7 @@ export const SHELVES: Record<string, Record<string, { good: string; about: reado
     busdoor: { good: "City rides, a photo or a film in the doorway", about: ["bus", "city"], pics: [1, 6], lend: true },
     trainroof: { good: "Trains by night", about: ["train"], pics: [1, 8], lend: true },
     bagpath: { good: "Many photos of one journey, a bag for each", about: ["bag", "crew", "bus"], pics: [3, 30], lend: true },
+    freefall: { good: "A list of dreams, each at its own height", about: ["dream"], pics: [0, 0] },
     clawgame: { good: "A list of dreams, one grabbed a press", about: ["dream"], pics: [0, 0] },
     jeepclimb: { good: "A plan, step by step up a hill", about: ["hill", "road"], pics: [0, 0] },
     rushdoors: { good: "Rush hour", about: ["train", "city"], pics: [0, 0] },

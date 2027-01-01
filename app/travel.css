@@ -141,6 +141,50 @@
 .jn-slip b, .jn-plank b { flex: none; padding: 3px 6px; border-radius: 5px; background: #2a1405; color: #ffe14d; font: 700 12px/1 "Space Grotesk", sans-serif; font-variant-numeric: tabular-nums; }
 .jn-slip span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
+/* 7b. the bucket list as a fall from space to the sea floor (lib/dreamFall.ts, fallArt.tsx). All sizes are in --q: a card's 340 by 300 room, shrunk to fit */
+.jn-freefall { --card: #0d1433; --fg: #f6f2ff; --muted: #b9c3ea; --line: #f6f2ff2b; --bg: #070b20; --mint: #ff7a33; --mint-deep: #ffae7c; --on: #230c00; --dp: #94370a; --bk: #141d47; --edge: #fff; }
+.card.jnc.jn-freefall { --tf: 400 22px/1.1 Bungee, system-ui, sans-serif; background: linear-gradient(#10193f, #0a1030); }
+.card.jnc.jn-freefall h3.pj-t.pj-t2 { font-size: calc(18px * var(--fk, 1)); } .card.jnc.jn-freefall h3.pj-t.pj-t3 { font-size: calc(14.5px * var(--fk, 1)); }
+.jn-freefall .lf-stage { padding-top: 0; gap: 8px; } .jn-freefall .lf-shot { margin-top: 12px; }
+.jnf-fall { position: relative; flex: 0 0 158px; min-height: 0; margin-inline: -13px; container: fall / size; overflow: hidden; background: #0a0d2b; }
+.no-pic .jnf-fall { flex: 1 1 0; }
+.jnf-stop { --q: min(100cqw / 340, 100cqh / 300); position: absolute; inset: 0; visibility: hidden; background: linear-gradient(var(--a), var(--b) 52%, var(--c)); } .jnf-stop.on { visibility: visible; }
+/* the open sky he falls through on his way to this one, from the colour where the last one ended */
+.jnf-stop::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: calc(var(--gap, 0) * 100% + 2px); background: linear-gradient(var(--from, var(--a)), var(--a)); } .jnf-stop.rise::after { bottom: auto; top: calc(100% - 1px); background: linear-gradient(var(--c), var(--from, var(--c))); }
+.jnf-stop.z-sea { background: radial-gradient(60% 90% at 62% 0, #d8fff42e, #0000 70%), linear-gradient(var(--a), var(--b) 30%, var(--c)); }
+.jnf-stop.surf { background: radial-gradient(70% 80% at 62% 12%, #e6fff84d, #0000 72%), linear-gradient(var(--a) 9%, #1fa4b8 9%, var(--b) 40%, var(--c)); }
+.jnf-stop.surf::before { content: ""; position: absolute; left: 0; right: 0; top: calc(9% - 5px); height: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='14'%3E%3Cpath d='M-2 5Q9 -2 22 5T46 5V14H-2Z' fill='%231fa4b8'/%3E%3Cpath d='M-2 5Q9 -2 22 5T46 5' fill='none' stroke='%23e9fffb' stroke-width='3'/%3E%3C/svg%3E") repeat-x; }
+.jnf-art { position: absolute; right: calc(6 * var(--q)); bottom: calc(8 * var(--q)); width: calc(226 * var(--q)); height: calc(185 * var(--q)); overflow: visible; }
+.jnf-flag { position: absolute; left: calc(100cqw - (232 - var(--fx) * 1.027 + 6 * var(--fs)) * var(--q)); bottom: calc((8 + (180 - var(--fy)) * 1.028) * var(--q)); width: calc(48 * var(--fs) * var(--q)); height: calc(62 * var(--fs) * var(--q)); transform-origin: 12% 100%; }
+.jnf-say { position: absolute; z-index: 1; left: 40px; right: 12px; top: 11px; transform-origin: 0 40%; color: #fff; text-align: left; --ol: #10142e; }
+.z-sea .jnf-say, .surf .jnf-say { top: calc(9% + 12px); }
+.jnf-say small { display: inline-block; margin-bottom: 4px; padding: 3px 7px; border-radius: 6px; background: var(--ol); color: #ffd36b; font: 700 12px/1 "Space Grotesk", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.jnf-say b { --big: 33px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: -3px; padding: 3px; font: 400 min(var(--big), calc((100cqw - 62px) / (var(--lw) * .74)))/1.06 Bungee, "Nirmala UI", system-ui, sans-serif; overflow-wrap: break-word; text-shadow: 2px 0 0 var(--ol), -2px 0 0 var(--ol), 0 2px 0 var(--ol), 0 -2px 0 var(--ol), 1.5px 1.5px 0 var(--ol), -1.5px 1.5px 0 var(--ol), 1.5px -1.5px 0 var(--ol), -1.5px -1.5px 0 var(--ol), 0 4px 0 var(--ol); }
+.jnf-say.n2 b { --big: 28px; } .jnf-say.n3 b { --big: 22px; } .jnf-say.n4 b { --big: 17px; }
+.jnf-him { --q: min(100cqw / 340, 100cqh / 300); position: absolute; z-index: 2; left: calc(34px + 10 * var(--q)); bottom: calc(22 * var(--q)); width: calc(84 * var(--q)); height: calc(118 * var(--q)); pointer-events: none; }
+.jnf-body { position: absolute; inset: 0; transform-origin: 50% 40%; } .jnf-body svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.jnf-helmet, .jnf-mask, .jnf-chute, .jnf-cord, .jnf-bubs { visibility: hidden; } .z-space .jnf-helmet, .z-sea .jnf-mask, .z-air .jnf-chute, .z-cord .jnf-cord, .z-sea .jnf-bubs { visibility: visible; }
+.jnf-chute { position: absolute; left: 50%; bottom: 52%; width: calc(112 * var(--q)); height: calc(84 * var(--q)); margin-left: calc(-56 * var(--q)); transform-origin: 50% 100%; overflow: visible; }
+.jnf-him.z-cord .jnf-body { rotate: 180deg; }
+.jnf-cord { position: absolute; left: 50%; bottom: 84%; width: calc(4 * var(--q)); height: calc(66 * var(--q)); margin-left: calc(-2 * var(--q)); background: repeating-linear-gradient(#ff5170 0 5px, #fff6dc 5px 9px); box-shadow: 0 0 0 1.5px #15120f; }
+.jnf-cord::before { content: ""; position: absolute; left: calc(-8 * var(--q)); bottom: 100%; width: calc(100cqw - 34px - 110 * var(--q)); height: calc(8 * var(--q)); background: repeating-linear-gradient(90deg, #ffb32e 0 9px, #e2920f 9px 12px); box-shadow: 0 0 0 1.5px #15120f; }
+.jnf-rush { position: absolute; left: 0; top: 0; width: 100%; height: 200%; opacity: 0; pointer-events: none; }
+.jnf-splash { position: absolute; left: 50%; top: 46%; } .jnf-splash i, .jnf-bubs i { position: absolute; border-radius: 50%; } .jnf-splash i { width: 9px; height: 12px; margin: -6px; background: #e9fffb; opacity: 0; }
+.jnf-bubs { position: absolute; left: 82%; top: 12%; } .jnf-bubs i { width: calc(9 * var(--q)); height: calc(9 * var(--q)); border: 1.5px solid #e9fffb; background: #ffffff3d; } .jnf-bubs i:nth-child(2) { left: calc(9 * var(--q)); top: calc(-16 * var(--q)); scale: .7; } .jnf-bubs i:nth-child(3) { top: calc(-31 * var(--q)); scale: 1.2; } .jnf-bubs i:nth-child(4) { left: calc(11 * var(--q)); top: calc(-46 * var(--q)); scale: .8; } .jnf-bubs i:nth-child(5) { top: calc(-60 * var(--q)); scale: .6; }
+.jnf-deep { position: absolute; z-index: 3; left: 0; top: 0; bottom: 0; width: 34px; display: flex; flex-direction: column; padding: 8px 0; }
+.jnf-deep::before { content: ""; position: absolute; left: 11px; top: 10px; bottom: 10px; width: 12px; border-radius: 7px; background: linear-gradient(#050716, #2f6fc4 34%, #a9def0 72%, #0f86a3 84%, #06304f); box-shadow: 0 0 0 2px #10142e, 0 0 0 3.5px #ffffff59; }
+.jnc .jnf-deep button { flex: 1 1 0; min-height: 0; display: grid; place-items: center; width: 34px; } .jnf-deep i { width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #10142e; transition: transform .25s cubic-bezier(.3,1.5,.5,1); } .jnf-deep .done i { background: #ffc62e; } .jnf-deep .on i { background: #ff7a33; box-shadow: 0 0 0 1px #10142e, 0 0 0 3px #fff; transform: scale(1.7); }
+/* a low sky (a low card, or a picture above it): the name has a strip of its own and the drawings take what's left */
+@container fall (max-height: 250px) {
+  .jnf-stop, .jnf-him { --q: min(100cqw / 340, 100cqh / 262); } .jnf-say { top: 7px; } .jnf-say small { display: none; } .jnf-say b { --big: 24px; } .jnf-say.n2 b { --big: 20px; } .jnf-say.n3 b { --big: 17px; } .jnf-say.n4 b { --big: 14px; } .z-sea .jnf-say, .surf .jnf-say { top: calc(9% + 8px); } .jnf-deep { padding: 4px 0; } .jnf-deep i { width: 6px; height: 6px; }
+}
+@container fall (max-height: 175px) {
+  .jnf-stop, .jnf-him { --q: min(100cqw / 340, 100cqh / 288); } .jnf-say b { --big: 20px; } .jnf-say.n2 b { --big: 17px; } .jnf-say.n3 b { --big: 14px; } .jnf-say.n4 b { --big: 12.5px; } .jnf-deep i { width: 5px; height: 5px; }
+}
+@media (hover: hover) { .jnf-deep button:not(.on):hover i { transform: scale(1.45); } }
+.pj-on .jnf-him { animation: jnf-bob 3.2s ease-in-out infinite alternate; } .pj-on .z-sea .jnf-bubs { animation: jnf-rise 2.2s linear infinite; }
+@keyframes jnf-bob { from { transform: translateY(-3px) rotate(-1.6deg); } to { transform: translateY(4px) rotate(1.6deg); } } @keyframes jnf-rise { from { transform: translateY(10px); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(-34px); opacity: 0; } }
+
 /* 8. a jeep climbing to somewhere not seen yet */
 .jn-jeepclimb { --card: #1f4d2b; --fg: #f5ffe9; --muted: #bfe0b8; --line: #f5ffe92b; --bg: #143620; --mint: #ffb52e; --mint-deep: #ffd173; --on: #261500; --dp: #8f5d06; --bk: #276036; --edge: #fffdf0; --foot: 42px; }
 .card.jnc.jn-jeepclimb { --tf: 400 24px/1.12 "Alfa Slab One", Georgia, serif; }
@@ -179,7 +223,7 @@
 .jn-panel.a { left: 0; } .jn-panel.b { right: 0; }
 .jn-edge { position: relative; z-index: 3; flex: none; height: 13px; background: radial-gradient(circle, #b98a06 0 2px, #0000 2.500px) 0 0 / 9px 6.500px, #f4c530; border-top: 3px solid #14181c; }
 
-html:is(.scrolling, .lite) :is(.jn-fire svg, .jn-float, .jn-wave, .jn-lamps, .jn-me svg, .jn-mist) { animation-play-state: paused; }
+html:is(.scrolling, .lite) :is(.jn-fire svg, .jn-float, .jn-wave, .jn-lamps, .jn-me svg, .jn-mist, .jnf-him, .jnf-bubs) { animation-play-state: paused; }
 
 /* a lower room: the buttons panel is showing, or the screen is short */
 @container pj (max-height: 418px) {
@@ -191,13 +235,14 @@ html:is(.scrolling, .lite) :is(.jn-fire svg, .jn-float, .jn-wave, .jn-lamps, .jn
   .jn-ride { height: 70px; margin-top: 6px; } .jn-lamps, .jn-bridge { height: 70px; } .jn-coach { height: 32px; } .jn-me { width: 34px; height: 47px; margin-left: -17px; bottom: 27px; } .jn-warn { font-size: 12px; bottom: 1px; } .jn-trainroof .jn-tally { bottom: -2px; }
   .jn-bagpath .lf-stage { padding-top: 0; } .jn-shops { padding: 25px 13px 5px; } .jn-sign { height: 20px; font-size: 13px; line-height: 19px; } .jn-bulb { top: 19px; } .jn-bags { grid-template-columns: repeat(var(--c), minmax(0, 42px)); padding-block: 4px 3px; } .jnc .jn-bags button { min-height: 24px; } .jn-bags svg { max-height: 33px; } .jn-kerb { height: 6px; }
   .jn-clawgame { --u: .76cqw; } .jn-machine { flex-basis: 112px; padding: 4px; } .jn-lit { height: 20px; font-size: 13px; margin-bottom: 3px; } .jn-slip { min-height: 26px; margin-top: 4px; padding-block: 3px; font-size: 13px; } .jn-slip span { -webkit-line-clamp: 1; } .jn-hang, .jn-hang svg { height: 32px; width: 36px; } .jn-hang { margin-left: -18px; } .jn-chute { height: 36%; }
+  .card.jnc.jn-freefall .lf-stage { padding-top: 0; } .jnf-fall { flex-basis: 128px; }
   .jn-jeepclimb { --foot: 34px; } .jn-mount { flex-basis: 104px; } .jn-plank { padding-block: 4px; bottom: 5px; font-size: 13px; }
   .jn-metro { flex-basis: 112px; } .jn-board { height: 23px; font-size: 12px; } .jn-edge { height: 10px; }
 }
 @container pj (max-width: 300px) {
   .jnc .lf-stage { margin-inline: -11px; padding-inline: 11px; } .jnc:is(.jn-busdoor, .jn-rushdoors) .lf-stage { padding-inline: 0; }
-  .jn-camp, .jn-ride, .jn-shops, .jn-bags, .jn-kerb, .jn-mount { margin-inline: -11px; }
+  .jn-camp, .jn-ride, .jn-shops, .jn-bags, .jn-kerb, .jn-mount, .jnf-fall { margin-inline: -11px; }
   .jn-window { width: 46px; } .jn-window.a { left: 6px; } .jn-window.b { right: 6px; } .jn-plate { display: none; } .jn-wheel { width: 36px; height: 36px; }
-  .card.jnc.jn-busdoor h3.pj-t, .card.jnc.jn-clawgame h3.pj-t { font-size: calc(17px * var(--fk, 1)); } .card.jnc.jn-raft h3.pj-t { font-size: calc(18px * var(--fk, 1)); }
+  .card.jnc.jn-busdoor h3.pj-t, .card.jnc.jn-clawgame h3.pj-t, .card.jnc.jn-freefall h3.pj-t { font-size: calc(17px * var(--fk, 1)); } .card.jnc.jn-raft h3.pj-t { font-size: calc(18px * var(--fk, 1)); }
   .jn-warn { font-size: 11.5px; } .jn-board em { font-size: 11px; }
 }

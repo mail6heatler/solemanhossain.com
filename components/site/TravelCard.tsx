@@ -5,7 +5,9 @@ import { dressOld } from "@/lib/cardDress";
 import { capsOf } from "@/lib/lifeCard";
 import type { MoreKey } from "@/lib/projectCard";
 import { PILE, ROAD, boardOf, dreamsOf, leanAt, roadAt, travelOf, type TravelLook } from "@/lib/travelCard";
+import { fallOf } from "@/lib/dreamFall";
 import { toonVars } from "./AwardToon";
+import { DoneFlag, FallArt, FallHim } from "./fallArt";
 import { HeroBust } from "./feedArt";
 import ToonFace from "./toonFace";
 import { TickList } from "./TripFrame";
@@ -62,7 +64,7 @@ export default function TravelCard({ it, l, look, href, zoom, edit, turned, foot
   const place = l.hide("date") ? "" : it.location.trim(), town = place.split(",")[0].trim();
   const sub = l.hide("subtitle") ? "" : it.subtitle.trim();
   const long = it.title.length > 30 ? " pj-t3" : it.title.length > 19 ? " pj-t2" : "";
-  const u = `jn${it.id}`, bare = look === "clawgame" || look === "jeepclimb" || look === "rushdoors"; // these need no picture: with one, it stands over the thing
+  const u = `jn${it.id}`, bare = look === "freefall" || look === "clawgame" || look === "jeepclimb" || look === "rushdoors"; // these need no picture: with one, it stands over the thing
 
   const photo = <Shot it={it} pics={pics} title={it.title} none={<span className="jn-none"><Vehicle kind={vehicleFor(it)} /></span>} p={p} />;
   const shot = bare && !n ? null : photo;
@@ -154,6 +156,26 @@ export default function TravelCard({ it, l, look, href, zoom, edit, turned, foot
       </div>
       <i className="jn-kerb" aria-hidden />
     </>;
+  } else if (look === "freefall") {
+    const stops = fallOf(ticks, it.title), many = stops.length;
+    stage = <>
+      {shot}
+      <div className="jnf-fall" data-lf="fall">
+        {stops.map((d, i) => (
+          <div key={i} className={`jnf-stop z-${d.zone}${d.surf ? " surf" : ""}${i ? "" : " on"}`} data-lf="stop" data-zone={d.zone} data-text={d.text} style={{ "--a": d.top, "--b": d.mid, "--c": d.end } as React.CSSProperties}>
+            <FallArt kind={d.kind} />
+            {d.done && <DoneFlag kind={d.kind} />}
+            <div className={`jnf-say${d.text.length > 44 ? " n4" : d.text.length > 26 ? " n3" : d.text.length > 12 ? " n2" : ""}`} data-lf="say" style={{ "--lw": Math.max(4, ...d.text.split(/\s+/).map((w) => w.length)) } as React.CSSProperties} {...(i ? {} : p("pj-res"))}>
+              {(many > 1 || d.done) && <small>{many > 1 && `${i + 1} / ${many}`}{many > 1 && d.done && " · "}{d.done && "Done"}</small>}<b>{d.text}</b>
+            </div>
+          </div>
+        ))}
+        <svg className="jnf-rush" data-lf="rush" viewBox="0 0 340 600" preserveAspectRatio="none" aria-hidden><path d="M58 20v120M104 210v90M150 40v70M196 300v140M238 120v110M286 30v60M318 260v130M82 420v120M172 480v90M262 440v110M214 10v40M134 340v60" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".75" /></svg>
+        <span className={`jnf-him z-${stops[0].zone}`} data-lf="him" style={toonVars(mascot)} aria-hidden {...p("pj-fly")}><FallHim m={mascot} u={u} /><span className="jnf-bubs">{range(5).map((i) => <i key={i} />)}</span><span className="jnf-splash" data-lf="splash">{range(9).map((i) => <i key={i} />)}</span></span>
+        {many > 1 && <div className="jnf-deep" {...p("pj-num")}>{stops.map((d, i) => <button key={i} type="button" className={`pj-hot${i ? "" : " on"}${d.done ? " done" : ""}`} data-lf="dot" aria-label={d.text} {...tab}><i /></button>)}</div>}
+        {!edit && <span className="sr-only" data-lf="dream" aria-live="polite" />}
+      </div>
+    </>;
   } else if (look === "clawgame") {
     const dreams = dreamsOf(ticks, it.title), first = Math.max(0, dreams.findIndex((d) => !d.done));
     stage = <>
@@ -225,7 +247,7 @@ export default function TravelCard({ it, l, look, href, zoom, edit, turned, foot
               <h3 className={`pj-t${long}`} {...p("title")}>{it.title}</h3>
               {(sub || caps.some(Boolean)) && <p className="pj-p" data-lf="line" data-sub={sub} data-caps={caps.length ? JSON.stringify(caps) : undefined} {...p("subtitle")}>{caps[0] || sub}</p>}
             </div>
-            <Buttons press={v("press")} stop={look === "busdoor" ? v("a1") : undefined} story={v("q2")} pics={pics} zoom={zoom} more={more} edit={edit} p={p} />
+            <Buttons press={v("press")} stop={look === "busdoor" || look === "freefall" ? v("a1") : undefined} story={v("q2")} pics={pics} zoom={zoom} more={more} edit={edit} p={p} />
           </div>
           {more && <Back it={it} l={l} edit={edit} p={p} list={ticks.length ? <TickList ticks={ticks} attrs={p("ticks")} /> : null} />}
         </div>

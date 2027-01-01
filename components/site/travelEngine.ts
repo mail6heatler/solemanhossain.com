@@ -185,6 +185,62 @@ const cards: Record<string, (k: Kit) => Ctl> = {
     return steps(k, a, () => open(a.next()));
   },
 
+  /**
+   * He lets go and the sky goes by until he's at the next dream; after the deepest he's shot back up to the first. Only the dream he leaves and the one he comes
+   * to are there at all, with open sky between them that goes from the colour where the one ends to the colour where the other starts (--from, --gap). Presses wait their turn.
+   */
+  freefall(k) {
+    const a = album(k), sky = lf(k.el, "fall"), him = lf(k.el, "him"), body = lf(k.el, "body"), chute = lf<SVGElement>(k.el, "chute"), rush = lf<SVGElement>(k.el, "rush"), cord = lf(k.el, "cord"), live = lf(k.el, "dream"), go = lf(k.el, "go");
+    const stops = all(k.el, "stop"), dots = all<HTMLButtonElement>(k.el, "dot"), drops = Array.from(lf(k.el, "splash")?.children ?? []), word = go?.textContent ?? "", n = stops.length;
+    let at = 0, busy = false, want: number[] = [];
+    const zone = (i: number) => stops[i].dataset.zone ?? "air";
+    const wear = (i: number) => { if (him) him.className = `jnf-him z-${zone(i)}`; };
+    const mark = (i: number) => { dots.forEach((d, j) => d.classList.toggle("on", j === i)); if (go && n > 1) go.textContent = i === n - 1 ? go.dataset.stop || word : word; };
+    const fall = async (to: number, own: boolean) => {
+      const from = at, A = stops[from], B = stops[to];
+      if (!B || !sky) return;
+      if (to === from) { // a list of one dream: he hops
+        if (k.lively()) await Promise.all([move(body, [{ transform: "none" }, { transform: "translateY(7%) scale(1.07, .92)", offset: 0.18 }, { transform: "translateY(-26%) scale(.95, 1.07)", offset: 0.5 }, { transform: "translateY(4%) scale(1.04, .96)", offset: 0.82 }, { transform: "none" }], 760, { easing: "ease-in-out" }), move(chute, [{ transform: "none" }, { transform: "translateY(-16%) scale(.9, 1.08)", offset: 0.5 }, { transform: "scale(1.06, .95)", offset: 0.82 }, { transform: "none" }], 760, { easing: "ease-in-out" })]);
+        return;
+      }
+      at = to;
+      const up = to < from, lively = k.lively(), say = lf(B, "say"), flag = lf<SVGElement>(B, "flag");
+      if (own && live) live.textContent = B.dataset.text ?? "";
+      if (!lively) { A.classList.remove("on"); B.classList.add("on"); wear(to); mark(to); if (a.n) void a.to(a.next(), async () => {}, async () => {}); return; }
+      const far = Math.abs(to - from), quick = want.length > 0, gap = quick ? 0.4 : Math.min(3, 0.55 + 0.35 * far), ms = quick ? 620 : Math.min(1700, 940 + 110 * far), d = up ? 1 : -1, ease = "cubic-bezier(.5,.06,.24,1)";
+      A.style.setProperty("--gap", "0"); // or the sky it came with would lie over the other's
+      B.style.setProperty("--from", A.style.getPropertyValue(up ? "--a" : "--c"));
+      B.style.setProperty("--gap", gap.toFixed(2));
+      B.classList.toggle("rise", up);
+      const y = (p: number) => ({ transform: `translateY(${(p * (1 + gap) * 100).toFixed(1)}%)` });
+      B.classList.add("on");
+      const there = Promise.all([move(A, [y(0), y(d)], ms, { easing: ease, stay: true }), move(B, [y(-d), y(0)], ms, { easing: ease })]);
+      void move(rush, [{ transform: `translateY(${up ? -50 : 0}%)`, opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0.9, offset: 0.6 }, { transform: `translateY(${up ? 0 : -50}%)`, opacity: 0 }], ms, { easing: ease });
+      void move(chute, [{ transform: "none", opacity: 1 }, { transform: "scale(.12, .5)", opacity: 0, offset: 0.16 }, { transform: "scale(.12, .5)", opacity: 0, offset: 0.74 }, { transform: "scale(1.16, .9)", opacity: 1, offset: 0.9 }, { transform: "none", opacity: 1 }], ms + 160, { easing: "linear" });
+      void move(body, up
+        ? [{ transform: "none" }, { transform: "translateY(9%) scale(1.1, .86)", offset: 0.1 }, { transform: "translateY(-12%) scale(.9, 1.16)", offset: 0.3 }, { transform: "translateY(-9%) scale(.92, 1.13) rotate(5deg)", offset: 0.65 }, { transform: "translateY(3%)", offset: 0.9 }, { transform: "none" }]
+        : [{ transform: "none" }, { transform: "translateY(-5%) scale(1.05, .95)", offset: 0.08 }, { transform: "translateY(13%) scale(.93, 1.1) rotate(-9deg)", offset: 0.3 }, { transform: "translateY(10%) scale(.94, 1.08) rotate(9deg)", offset: 0.58 }, { transform: "translateY(12%) rotate(-3deg)", offset: 0.76 }, { transform: "translateY(-7%) scale(1.05, .95)", offset: 0.9 }, { transform: "none" }], ms + 160, { easing: "linear" });
+      if (zone(to) === "cord") void move(cord, [{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1, offset: 0.9 }, { opacity: 1 }], ms + 160, { easing: "linear" });
+      void move(say, [{ transform: "scale(.7)", opacity: 0 }, { transform: "scale(.7)", opacity: 0, offset: 0.5 }, { transform: "scale(1.07)", opacity: 1, offset: 0.84 }, { transform: "none", opacity: 1 }], ms + 120, { easing: "linear" });
+      void move(flag, [{ transform: "translateY(-60%) scale(.3)", opacity: 0 }, { transform: "translateY(-60%) scale(.3)", opacity: 0, offset: 0.66 }, { transform: "translateY(6%) scale(1.2, .9)", opacity: 1, offset: 0.9 }, { transform: "none", opacity: 1 }], ms + 320, { easing: "linear" });
+      if (a.n) void a.to(a.next(), () => move(a.frame, [{ transform: "none", opacity: 1 }, { transform: `translateY(${d * 10}%)`, opacity: 0 }], 260, { stay: true }), () => move(a.frame, [{ transform: `translateY(${-d * 12}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], 420));
+      await wait(ms * 0.42); // half way, where nobody looks at what he's wearing
+      wear(to); mark(to);
+      if (zone(to) === "sea" && zone(from) !== "sea") drops.forEach((e, i) => { const x = (i - 4) * 15, h = 46 + ((i * 37) % 50); void move(e as HTMLElement, [{ transform: "none", opacity: 0 }, { transform: `translate(${px(x * 0.6)}, ${px(-h)})`, opacity: 1, offset: 0.4 }, { transform: `translate(${px(x)}, 14px)`, opacity: 0 }], 620, { delay: ms * 0.06, easing: "ease-out" }); });
+      await there;
+      A.classList.remove("on");
+      A.getAnimations().forEach((x) => x.cancel()); // or it would still be out of sight if it's ever shown without moving
+    };
+    const ask = async (i: number, own: boolean) => {
+      if (busy) { if (own && want.length < 3) want.push(i); return; }
+      busy = true;
+      try { await fall(i, own); while (want.length) await fall(want.shift()!, true); } finally { busy = false; }
+    };
+    const next = () => ((want.length ? want[want.length - 1] : at) + 1) % Math.max(1, n);
+    dots.forEach((b, i) => k.on(b, "click", () => { k.used(); want = []; void ask(i, true); }));
+    return steps(k, a, (own) => ask(next(), own));
+  },
+
   /** the claw goes where it's aimed (or wherever it likes), grabs a capsule and drops it in the chute; now and then it slips */
   clawgame(k) {
     const a = album(k), glass = lf(k.el, "glass"), hang = lf(k.el, "hang"), claw = lf(k.el, "claw"), slip = lf(k.el, "slip"), which = lf(k.el, "which"), dream = lf(k.el, "dream");

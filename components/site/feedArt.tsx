@@ -36,6 +36,18 @@ export const HeroStand = ({ m, u }: { m: MascotSettings; u: string }) => (
   </svg>
 );
 
+/** him in the air, arms up and legs apart, for the bucket list's fall (fallArt.tsx) */
+export const HeroFall = ({ m, u }: { m: MascotSettings; u: string }) => (
+  <svg className="mz-svg" viewBox="14 10 212 298" aria-hidden focusable={false}>
+    {[1, -1].map((s) => <g key={s} transform={s < 0 ? "matrix(-1 0 0 1 240 0)" : undefined}>
+      <path className="zo" fill="#f4efe4" d="M66 272Q50 262 42 274Q34 288 44 298Q56 302 62 292Z" /><path d="M102 236Q94 262 68 280" fill="none" stroke="var(--mz-ink)" strokeWidth="33" strokeLinecap="butt" /><path d="M102 232Q94 262 70 278.500" fill="none" stroke="#33486e" strokeWidth="27.500" strokeLinecap="butt" />
+    </g>)}
+    <path className="zo" fill="#33486e" d="M86 226H154L150 250Q120 262 90 250Z" />
+    {[1, -1].map((s) => <g key={s} transform={s < 0 ? "matrix(-1 0 0 1 240 0)" : undefined}><path d="M92 168Q44 184 34 132" fill="none" stroke="var(--mz-ink)" strokeWidth="17" strokeLinecap="round" /><path d="M92 168Q44 184 34 132" fill="none" stroke="var(--mz-skin)" strokeWidth="12" strokeLinecap="round" /><circle className="zo zsk" cx="33" cy="126" r="11" /><path d="M94 166Q76 176 60 172" fill="none" stroke="var(--mz-ink)" strokeWidth="23" strokeLinecap="round" /><path d="M94 166Q76 176 60 172" fill="none" stroke="var(--mz-shirt)" strokeWidth="18" strokeLinecap="round" /></g>)}
+    <path className="zo" fill="var(--mz-shirt)" d={SHIRT} />{NECK}<g dangerouslySetInnerHTML={{ __html: headOf(m, u) }} />
+  </svg>
+);
+
 /** in a cape with a dhol: the hero of a film cut to a song */
 export const DholHero = ({ m, u }: { m: MascotSettings; u: string }) => (
   <span className="fd-dhol">

@@ -17,7 +17,7 @@ export const Heritage = ({ word = true }: { word?: boolean }) => <em className="
 type Filter = "all" | "new" | "old" | "poll" | "mine";
 
 /** the designs of Adventures that are a list with ticks (the pass's Tick lines), so their examples need one */
-const DREAMS = ["bucket", "clawgame", "jeepclimb"];
+const DREAMS = ["bucket", "freefall", "clawgame", "jeepclimb"];
 
 /**
  * The section's designs as live little cards: behind Add card (`item` is null) and Change design. A new card shows each design with examples and the section's

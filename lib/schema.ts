@@ -894,6 +894,16 @@ When there''s a new version, APEX offers it the next time you open it.',
      date_label = CASE WHEN v.was = 'Kaptai' AND COALESCE(i.date_label, '') = '' THEN 'January 2021' ELSE i.date_label END
    FROM sections s, v
    WHERE s.id = i.section_id AND s.slug = 'adventures' AND s.layout = 'tickets' AND regexp_replace(trim(i.title), '\\s+', ' ', 'g') = v.was AND EXISTS (SELECT 1 FROM first)`,
+  // the bucket list's new design (2027-01-02, the owner didn't like the claw machine: "go, build the space to sea floor one"): only if it's still the claw machine. Its dreams and ticks stay;
+  // the story's last part, which was about the machine, changes only if it still says that. The card as it was is kept first
+  `INSERT INTO secrets (key, value)
+   SELECT 'g3_bucket_before', json_agg(row_to_json(i))::text FROM items i JOIN sections s ON s.id = i.section_id WHERE s.slug = 'adventures' AND lower(trim(i.title)) = 'bucket list' HAVING COUNT(*) > 0
+   ON CONFLICT (key) DO NOTHING`,
+  `WITH first AS (INSERT INTO done_once (key) VALUES ('g3-bucket-fall') ON CONFLICT DO NOTHING RETURNING key)
+   UPDATE items i SET card = (i.card::jsonb - 'parts' - 'more' || '{"look": "freefall"}'::jsonb)::text,
+     body = replace(i.body, 'So I let the machine choose. Sometimes the claw slips and drops the dream, which is also how life works. You put in another coin. Dreams first, tickets later. One tick at a time.', 'So on this card I hung them where they belong, from space down to the bottom of the sea, and jumped. It’s the cheapest way to see all ten in one afternoon. Dreams first, tickets later. One tick at a time.')
+   FROM sections s
+   WHERE s.id = i.section_id AND s.slug = 'adventures' AND s.layout = 'tickets' AND lower(trim(i.title)) = 'bucket list' AND (CASE WHEN i.card LIKE '{%' THEN i.card::jsonb->>'look' END) = 'clawgame' AND EXISTS (SELECT 1 FROM first)`,
 ];
 
 type SeedItem = {
