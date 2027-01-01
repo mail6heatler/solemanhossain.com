@@ -5,6 +5,10 @@ import PollCard from "./PollCard";
 import { Cover, MediaBadges } from "./Media";
 import { isNextTrip, Vehicle, vehicleFor } from "./vehicles";
 import { passView, TripFrame, type FrameBody, type tripContext } from "./TripFrame";
+import TravelCard from "./TravelCard";
+import { tripLookOf } from "@/lib/cardLook";
+import { isTravelLook } from "@/lib/travelCard";
+import type { MascotSettings } from "@/lib/mascot";
 import { Box, CardLink, LinkButtons, Mood, partFn, type PartAttrs, type PartFn } from "./cardParts";
 
 /**
@@ -13,16 +17,20 @@ import { Box, CardLink, LinkButtons, Mood, partFn, type PartAttrs, type PartFn }
  * With `edit`, each part carries its name (`data-part`) for the editor's labels, nothing on it leads anywhere, a poll stands still and the route's
  * stop is left out.
  */
-export default function TripCard({ it, l, index, count, trip, href, route = true, vt, zoom, confetti = false, edit, foot, bar }: {
+export default function TripCard({ it, l, index, count, trip, href, route = true, vt, zoom, confetti = false, edit, turned, foot, bar, mascot }: {
   it: Item; l: Look; index: number; count: number; trip: ReturnType<typeof tripContext>; href: string;
   /** its stretch of the dashed route (not on a See all page) */ route?: boolean;
-  vt?: React.CSSProperties; zoom?: React.ReactNode; confetti?: boolean; edit?: boolean;
+  vt?: React.CSSProperties; zoom?: React.ReactNode; confetti?: boolean; edit?: boolean; /** a drawn card shows its back (the live editor) */ turned?: boolean; /** Mini Shourobh, for the drawn cards he is on */ mascot: MascotSettings;
   /** the reaction bar, given the size and place of the bar and of the comment box */ foot?: (a: { bar: PartAttrs; talk: PartAttrs }) => React.ReactNode;
   /** the sticker buttons (StickerBar.tsx), which bring their own Open button; given the card's part function, so each button and the strip can be sized */ bar?: (p: PartFn) => React.ReactNode;
 }) {
   const p: PartFn = partFn(edit, it.card.parts);
+  const next = isNextTrip(it), look = tripLookOf(it.category, it.card.look);
+  const cell = (nopic: boolean) => `tkt-cell${index === 0 ? " first" : ""}${index === count - 1 ? " last" : ""}${next ? " next" : ""}${nopic ? " tkt-nopic" : ""}${l.className}`;
+  const stop = route && !edit && <div className="tkt-stop" aria-hidden><i /></div>;
+  // a trip drawn as the thing you'd remember it by (lib/travelCard.ts); a poll needs its options, which a drawing has no room for
+  if (isTravelLook(look) && it.type !== "poll") return <div className={cell(false)} style={l.style}>{stop}<TravelCard it={it} l={l} look={look} href={href} zoom={zoom} edit={edit} turned={turned} foot={foot} bar={bar} mascot={mascot} /></div>;
   const pic = it.media[0] && !l.hide("pic");
-  const next = isNextTrip(it);
   const view = passView(it, { ...trip, index, hideDate: l.hide("date") });
   const frame = view.frame;
   const picture = pic
@@ -57,8 +65,8 @@ export default function TripCard({ it, l, index, count, trip, href, route = true
     </Box>
   );
   return (
-    <div className={`tkt-cell${index === 0 ? " first" : ""}${index === count - 1 ? " last" : ""}${next ? " next" : ""}${!picture && view.stamp ? " tkt-nopic" : ""}${l.className}`} style={l.style}>
-      {route && !edit && <div className="tkt-stop" aria-hidden><i /></div>}
+    <div className={cell(!picture && !!view.stamp)} style={l.style}>
+      {stop}
       {/* the size and look settings go here too, because a frame's own picture size would otherwise win over the owner's */}
       <div className={`trip tkt fr-${frame}${view.report || view.depart || view.journey ? " timed" : ""}${it.body.trim() ? " with-text" : ""}`} style={l.style}>
         <TripFrame view={view} link={edit ? undefined : <a className="tkt-link" href={href} tabIndex={-1} aria-hidden />} picture={picture} drawn={!pic} body={body} p={p} />

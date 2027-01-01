@@ -176,6 +176,13 @@ const pdfThumb = async (src: File | string, base: string, useBlob: boolean) => {
   return uploadFile(new File([page], `${base}-page-1.webp`, { type: "image/webp" }), useBlob).catch(() => "");
 };
 
+/** A still from a video, stored next to it, so cards that go through pictures can show it before anyone plays it; "" if this browser can't read the video. */
+const videoThumb = async (src: File, base: string, useBlob: boolean) => {
+  const { videoStill } = await import("./videoStill");
+  const still = await videoStill(src);
+  return still ? uploadFile(new File([still], `${base}-still.jpg`, { type: "image/jpeg" }), useBlob).catch(() => "") : "";
+};
+
 /** Photos, videos and PDFs for an entry: upload several at once, drag files in, reorder, choose the cover (first), remove. */
 export function MediaField({ name, initial, useBlob, maxVideoMb, allowAudio = false, onChange }: { name: string; initial: MediaItem[]; useBlob: boolean; maxVideoMb: number; allowAudio?: boolean; onChange?: (items: MediaItem[]) => void }) {
   const [items, setItems] = useState<MediaItem[]>(initial);
@@ -202,9 +209,9 @@ export function MediaField({ name, initial, useBlob, maxVideoMb, allowAudio = fa
         if (!video && !pdf && !sound && !f.type.startsWith("image/")) throw new Error(`${f.name}: only photos, videos${allowAudio ? ", sound files" : ""} and PDFs`);
         if ((video || pdf || sound) && f.size > maxVideoMb * 1024 * 1024) throw new Error(`${f.name}: ${video ? "videos" : sound ? "sound files" : "PDFs"} can be up to ${maxVideoMb} MB here`);
         const base = f.name.replace(/\.\w+$/, "");
-        const thumb = pdf ? await pdfThumb(f, base, useBlob) : "";
+        const thumb = pdf ? await pdfThumb(f, base, useBlob) : video ? await videoThumb(f, base, useBlob) : "";
         const url = await uploadFile(f, useBlob, (pct) => setJobs((j) => j.map((x) => (x.key === key ? { ...x, pct } : x))));
-        setItems((m) => [...m, sound ? { url, type: "audio", name: base } : pdf ? { url, type: "pdf", name: base, ...(thumb ? { thumb } : {}) } : { url, type: video ? "video" : "image" }]);
+        setItems((m) => [...m, sound ? { url, type: "audio", name: base } : pdf ? { url, type: "pdf", name: base, ...(thumb ? { thumb } : {}) } : { url, type: video ? "video" : "image", ...(thumb ? { thumb } : {}) }]);
         setJobs((j) => j.filter((x) => x.key !== key));
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Upload failed";

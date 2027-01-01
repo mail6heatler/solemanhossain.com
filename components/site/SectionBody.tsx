@@ -31,10 +31,11 @@ import { isFeedLook } from "@/lib/feedCard";
 import { awardLookOf } from "@/lib/awardItem";
 import { isGrowthLook } from "@/lib/growthCard";
 import { isLifeLook } from "@/lib/lifeCard";
+import { isTravelLook } from "@/lib/travelCard";
 import { isTemplate } from "@/lib/cardTemplates";
 import { scrapLookOf } from "@/lib/scrapItem";
 import { studyLookOf } from "@/lib/studyItem";
-import { cardLookOf, noteLookOf, winLookOf } from "@/lib/cardLook";
+import { cardLookOf, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
 import TripCard from "./TripCard";
 import StudyCard from "./StudyCard";
 import ComicCard from "./ComicCard";
@@ -410,10 +411,13 @@ function Body({ section, items, settings, wall, grid = false }: BodyProps) {
     const trip = tripContext(settings, section);
     const kinds = items.map(vehicleFor);
     const cells = items.map((it, i) => (
-      <TripCard key={it.id} it={it} l={lookFor(it)} index={i} count={items.length} trip={trip} href={href(section, it)} route={!grid} vt={vt(it.id)} zoom={zoom(it)} confetti={fx.confetti}
+      <TripCard key={it.id} it={it} l={lookFor(it)} index={i} count={items.length} trip={trip} href={href(section, it)} route={!grid} mascot={settings.mascot} vt={vt(it.id)} zoom={zoom(it)} confetti={fx.confetti}
         bar={(p) => <StickerBar id={it.id} href={href(section, it)} label={it.title} talk={it.talk} parts={stickerParts(p)} reactions={fx.reactions} />} />
     ));
-    return row("grid3 tkt-row", <>{cells}{!grid && fx.tripfx && <TicketRider kinds={kinds} />}</>);
+    return row("grid3 tkt-row", <>
+      {cells}{!grid && fx.tripfx && <TicketRider kinds={kinds} />}
+      {items.some((it) => isTravelLook(tripLookOf(it.category, it.card.look))) && <ProjectFx motion={fx.tripfx} of="travel" />}
+    </>);
   }
 
   // achievements on a wall: each entry is the object its subsection names, and a spotlight travels along and wakes the one it reaches

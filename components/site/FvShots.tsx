@@ -23,7 +23,7 @@ export function FvShots({ media: all, title, mode, morphName, still }: { media: 
     return (
       <>
         {first.type === "video" ? (
-          <div className="fv-shot"><video className="fv-img" src={first.url} controls playsInline preload="metadata" style={vt} /></div>
+          <div className="fv-shot"><video className="fv-img" src={first.url} poster={first.thumb} controls playsInline preload="metadata" style={vt} /></div>
         ) : first.type === "pdf" ? (
           <a className="fv-shot" href={first.url} target="_blank" rel="noopener" aria-label={`Open PDF: ${title}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -61,7 +61,7 @@ export function FvShots({ media: all, title, mode, morphName, still }: { media: 
           {rest.map((m, i) => (
             <button key={m.url + i} type="button" className="g-tile" onClick={() => setOpen(i + 1)} aria-label={`View ${m.type === "image" ? "photo" : m.type === "video" ? "video" : "PDF"} ${i + 2} of ${media.length}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {m.type === "video" ? <video src={`${m.url}#t=0.1`} muted playsInline preload="metadata" /> : m.type === "pdf" ? <Cover m={m} /> : <img src={m.url} alt="" loading="lazy" />}
+              {m.type === "video" ? <video src={`${m.url}#t=0.1`} poster={m.thumb} muted playsInline preload="metadata" /> : m.type === "pdf" ? <Cover m={m} /> : <img src={m.url} alt="" loading="lazy" />}
               {m.type === "video" && <span className="g-play" aria-hidden>▶</span>}
               {m.type === "pdf" && <span className="media-badges" aria-hidden><span className="mb">PDF</span></span>}
             </button>

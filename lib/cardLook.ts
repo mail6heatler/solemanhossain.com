@@ -9,6 +9,7 @@ import { awardLookOf, type AwardInfo, type AwardLook } from "./awardItem";
 import { scrapLookOf, type ScrapInfo, type ScrapLook } from "./scrapItem";
 import { PROJECT_LOOKS, cleanMore, type ProjectMore } from "./projectCard";
 import { ME_LOOKS } from "./meCard";
+import { TRAVEL_LOOKS, TRAVEL_PAGE, isTravelLook } from "./travelCard";
 import { cleanDresses, type Dresses } from "./cardDress";
 import { MADE_TEMPLATE_LOOKS, ME_TEMPLATE_LOOKS, cleanRows, type Row } from "./cardTemplates";
 
@@ -36,7 +37,10 @@ export const TRIP_LOOKS = [
   ["bucket", "Bucket-list note"],
   ["polaroid", "Polaroid"],
   ["postcard", "Postcard"],
+  ...TRAVEL_LOOKS, // a trip drawn as the thing you'd remember it by (lib/travelCard.ts), only ever chosen by hand
 ] as const;
+/** the five older frames, one of which every trip's own page is drawn as (components/site/TripFrame.tsx) */
+export type TripOldLook = "ticket" | "camera" | "bucket" | "polaroid" | "postcard";
 export type NoteLook = (typeof NOTE_LOOKS)[number][0];
 export type TripLook = (typeof TRIP_LOOKS)[number][0];
 export type WinLook = (typeof WIN_LOOKS)[number][0];
@@ -104,6 +108,9 @@ export function tripLookOf(subsection: string, chosen: CardInfo["look"] = ""): T
   if (/\b(moments?|wander\w*|postcards?|memor(y|ies))\b/.test(s)) return "postcard";
   return "ticket";
 }
+
+/** The older frame a look's own page is drawn as: itself, unless it's one of the drawn cards. */
+export const tripPageOf = (look: TripLook): TripOldLook => (isTravelLook(look) ? TRAVEL_PAGE[look] : look);
 
 /** A quest's progress from its Status: done fills the bar, anything under way half of it, nothing an empty one. */
 export function questProgress(status: string): { level: number; label: string } {

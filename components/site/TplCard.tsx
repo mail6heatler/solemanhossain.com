@@ -103,7 +103,7 @@ export default function TplCard({ it, l, look, href, zoom, edit, turned, foot, b
   const from = T.label.from;
   const stage = STAGES[look]({
     alone,
-    shot: <Shot pics={pics} title={it.title} none={<Art art={art} motif={motif} icon={icon} />} p={p} />, rows, n: pics.length, lay, p, tab: edit ? { tabIndex: -1 } : {}, date, words, badge,
+    shot: <Shot it={it} pics={pics} title={it.title} none={<Art art={art} motif={motif} icon={icon} />} p={p} />, rows, n: pics.length, lay, p, tab: edit ? { tabIndex: -1 } : {}, date, words, badge,
     title: it.title, word: v, me: { bust: (key, shocked) => <HeroBust m={mascot} u={`t${it.id}${key}`} shocked={shocked} />, head: (key) => <HeroHead m={mascot} u={`t${it.id}${key}`} />, stand: (key) => <HeroStand m={mascot} u={`t${it.id}${key}`} /> },
     poll: it.type === "poll" ? { id: it.id, options: it.poll_options, confetti, still: !!edit } : null,
     label: v("label") || T.label.own || (from === "place" ? place.split(",")[0].trim() : from === "sub" ? (it.category === it.title ? "" : it.category) : date),

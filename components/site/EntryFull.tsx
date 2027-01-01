@@ -23,7 +23,7 @@ export function fvPresent(it: Item, reactions: boolean, layout = "notes"): Recor
     title: true,
     facts: !!(it.date_label || it.location || it.status || MOODS[it.mood]) || pageLookOf(cardLookOf(layout, it)) === "fact" || drawnFacts(cardLookOf(layout, it), it.card.more, it.card.rows).length > 0 || cardLookOf(layout, it) === "ticket" || projectFacts(cardLookOf(layout, it), it.card.more).length > 0,
     quote: !!it.fv.quote,
-    story: !!it.body.trim() || (it.type === "poll" && it.poll_options.length > 0) || (cardLookOf(layout, it) === "bucket" && it.pass.ticks.length > 0) || (layout === "study" && !!it.study.line),
+    story: !!it.body.trim() || (it.type === "poll" && it.poll_options.length > 0) || (pageLookOf(cardLookOf(layout, it)) === "bucket" && it.pass.ticks.length > 0) || (layout === "study" && !!it.study.line),
     gallery: seen.length > 1 || it.media.some((m) => m.type === "audio"),
     tags: it.tags.length > 0,
     buttons: it.links.length > 0,

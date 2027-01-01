@@ -1,9 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "./fx";
-
-// only one thing plays on the page at a time
-let playing: (() => void) | null = null;
+import { claim, release } from "./onePlays";
 
 const clock = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "");
 
@@ -37,7 +35,7 @@ export default function TvPlay({ audio, video, href, title }: { audio?: string; 
       sound?.pause();
       if (clip) { clip.muted = true; clip.loop = true; }
       frame.classList.remove("playing");
-      if (playing === stop) playing = null;
+      release(stop);
       setOn(false);
     };
     const start = () => {
@@ -48,8 +46,7 @@ export default function TvPlay({ audio, video, href, title }: { audio?: string; 
         sound.addEventListener("ended", stop);
       }
       if (!sound) return;
-      playing?.();
-      playing = stop;
+      claim(stop);
       live = true;
       if (clip) { clip.muted = false; clip.loop = false; }
       frame.classList.add("playing");

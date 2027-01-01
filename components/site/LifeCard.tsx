@@ -39,7 +39,7 @@ export default function LifeCard({ it, l, look, href, zoom, edit, turned, foot, 
   const sub = l.hide("subtitle") ? "" : it.subtitle.trim();
   const long = it.title.length > 30 ? " pj-t3" : it.title.length > 19 ? " pj-t2" : "";
 
-  const shot = <Shot pics={pics} title={it.title} none={<Scene motif={scrapMotifOf(it, it.scrap.motif)} />} p={p} />;
+  const shot = <Shot it={it} pics={pics} title={it.title} none={<Scene motif={scrapMotifOf(it, it.scrap.motif)} />} p={p} />;
 
   let stage: React.ReactNode;
   if (look === "trunk") {

@@ -16,6 +16,7 @@ import { isMeLook } from "@/lib/meCard";
 import { MADE_MOTIFS, madeIcon, madeMotifOf, type MadeMotif } from "@/lib/madeMotif";
 import { ME_MOTIFS, meIcon, meMotifOf, type MeMotif } from "@/lib/meMotif";
 import { isProjectLook } from "@/lib/projectCard";
+import { isTravelLook } from "@/lib/travelCard";
 import { MotifIcon } from "@/components/site/scrapArt";
 import { UploadField } from "@/components/admin/Widgets";
 import { Seg, Slider, Sw } from "./Fields";
@@ -94,9 +95,9 @@ export function DressFields({ ed }: { ed: Ed }) {
   const dress = (c: Colours) => (tpl ? { ...c } : { bg: c.bg, text: c.text, btn: c.btn });
   const setC = (k: DressColour, v: string | undefined) => { const c = { ...d.c }; if (v && isHex(v)) c[k] = v; else delete c[k]; set({ c: Object.keys(c).length ? c : undefined }, `c-${k}`); };
   const faint = now.bg && now.text && contrast(now.bg, now.text) < 4.5;
-  const own = tpl ? tpl.name : ed.kind === "notes" || ed.kind === "study" || ed.kind === "awards" ? "card" : ed.kind === "windows" ? "project" : ed.kind === "comic" ? (isFeedLook(look) ? "card" : "panel") : isLifeLook(look) ? "design" : "page";
-  const plays = !!tpl || isLifeLook(look) || isMeLook(look) || isProjectLook(look) || isIdeaLook(look) || isFeedLook(look) || isGrowthLook(look); // it has a show to play
-  const live = ed.kind === "notes" ? ed.draft.notefx : ed.kind === "windows" ? ed.draft.windowfx : ed.kind === "study" ? ed.draft.studyfx : ed.kind === "comic" ? ed.draft.comicfx : ed.kind === "awards" ? ed.draft.awardfx : ed.draft.scrapfx;
+  const own = tpl ? tpl.name : ed.kind === "notes" || ed.kind === "study" || ed.kind === "awards" ? "card" : ed.kind === "windows" ? "project" : ed.kind === "tickets" ? (isTravelLook(look) ? "card" : "frame") : ed.kind === "comic" ? (isFeedLook(look) ? "card" : "panel") : isLifeLook(look) ? "design" : "page";
+  const plays = !!tpl || isLifeLook(look) || isMeLook(look) || isProjectLook(look) || isIdeaLook(look) || isFeedLook(look) || isGrowthLook(look) || isTravelLook(look); // it has a show to play
+  const live = ed.kind === "notes" ? ed.draft.notefx : ed.kind === "windows" ? ed.draft.windowfx : ed.kind === "study" ? ed.draft.studyfx : ed.kind === "comic" ? ed.draft.comicfx : ed.kind === "awards" ? ed.draft.awardfx : ed.kind === "tickets" ? ed.draft.tripfx : ed.draft.scrapfx;
   return <>
     <div className="fl stu-f">
       <span className="lab">Colours</span>

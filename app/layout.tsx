@@ -22,6 +22,7 @@ import "./me.css";
 import "./ideas.css";
 import "./feed.css";
 import "./life.css";
+import "./travel.css";
 import "./growth.css";
 import "./templates.css";
 import "./tplMe.css";

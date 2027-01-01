@@ -10,6 +10,7 @@ import { COMIC_LOOKS, SFX_MAX, comicLookOf, comicPollChoices, comicPollOf, sfxOf
 import { NOTE_LOOKS, TRIP_LOOKS, WIN_LOOKS, noteLookOf, tripLookOf, winLookOf } from "@/lib/cardLook";
 import { FEED_LOOKS, isFeedLook } from "@/lib/feedCard";
 import { GROWTH_LOOKS } from "@/lib/growthCard";
+import { isTicked } from "@/lib/travelCard";
 import { PROJECT_LOOKS, isProjectLook } from "@/lib/projectCard";
 import { DRAWN_HINTS, drawnFields, hasBack, isDrawnLook } from "@/lib/drawnCard";
 import { GROWTH_TEMPLATE_LOOKS, TEMPLATES, hasShelf, isFeedTemplate, isGrowthTemplate, isIdeaTemplate, isMadeTemplate, isTemplate, type MyTemplate } from "@/lib/cardTemplates";
@@ -153,6 +154,15 @@ const BY_LOOK: Record<string, Record<string, string>> = {
   turf: { ...LIFE_PARTS, "pj-art": "The pitch", "pj-res": "Scoreboard", "pj-fly": "Goal" },
   tong: { ...LIFE_PARTS, "pj-art": "The tea stall", "pj-num": "Stall's sign" },
   gym: { ...LIFE_PARTS, "pj-art": "The gym", "pj-num": "Rep counter", days: "Plates (ticked days)" },
+  campfire: { ...LIFE_PARTS, "pj-art": "The camp", "pj-fly": "The fire", "pj-num": "Log counter" },
+  raft: { ...LIFE_PARTS, "pj-art": "The canyon", "pj-fly": "The raft" },
+  sandwave: { ...LIFE_PARTS, "pj-art": "The beach", "pj-num": "Written in the sand", "pj-fly": "The sea" },
+  busdoor: { ...LIFE_PARTS, "pj-art": "The bus", "pj-num": "Painted on the bus", "pj-note": "Small sign" },
+  trainroof: { ...LIFE_PARTS, "pj-art": "The night", "pj-fly": "The train", "pj-note": "Warning", "pj-num": "Bridge counter" },
+  bagpath: { ...LIFE_PARTS, "pj-art": "The footpath", "pj-pad": "Bags", "pj-num": "Shop's sign" },
+  clawgame: { ...LIFE_PARTS, "pj-art": "The room", "pj-fly": "The machine", "pj-num": "Lit sign", "pj-res": "What it grabbed", ticks: "Tick lines (on the back)" },
+  jeepclimb: { ...LIFE_PARTS, "pj-art": "The valley", "pj-fly": "The hill", "pj-res": "Where it is", ticks: "Tick lines (on the back)" },
+  rushdoors: { ...LIFE_PARTS, "pj-art": "The platform", "pj-fly": "The train", "pj-note": "Lit board", "pj-num": "How many are in" },
   ...Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, { ...LIFE_PARTS, "pj-art": "Drawing", "tp-obj": `The ${t.name.toLowerCase()}`, rows: t.rows.many, "tp-row": t.rows.many, "tp-label": t.label.label, ...(isMadeTemplate(k) || isIdeaTemplate(k) || isFeedTemplate(k) || isGrowthTemplate(k) ? { links: "Buttons (the first is on the front)" } : {}), ...(k === "ballot" ? { poll: "Choices" } : {}), ...(isMadeTemplate(k) ? { face: "Dock icon" } : {}), ...(isIdeaTemplate(k) ? { line: "Line that stuck (on the back)" } : {}) }])),
   journal: { ...GROWTH_PARTS, "pj-art": "The figure", company: "Authors", specs: "Published in", "pj-key": "The four steps", links: "Buttons (the first is on the front)" },
   framed: { ...GROWTH_PARTS, "pj-art": "The wall", specs: "Name plate" },
@@ -340,7 +350,7 @@ export function CardEditor({ ed, k: asked, where = "card" }: { ed: Ed; k: string
   // on a trip, the drawn vehicle and the postage stamp are the Vehicle, which can be chosen
   const k = ed.kind === "tickets" && asked === "art" && ed.card !== "bucket" ? "vehicle" : ed.kind === "study" && asked === "screen" ? "player" : asked;
   return <>
-    {k === "face" && where === "card" && ed.item ? <FaceField ed={ed} /> : DESIGN.includes(k) && !(hasBack(ed.card) && k in LIFE_OPENS) ? <p className="hint" style={{ margin: 0 }}>This box is part of the {where === "fv" ? "full view's" : "card's"} own design: there&apos;s nothing to type in it, but you can size it and move it anywhere.</p> : <CardFields ed={ed} k={(isTemplate(ed.card) && where === "card" && TPL_OPENS[k]) || (hasBack(ed.card) && LIFE_OPENS[k]) || (ALIAS[k] ?? k)} />}
+    {k === "face" && where === "card" && ed.item ? <FaceField ed={ed} /> : DESIGN.includes(k) && !(hasBack(ed.card) && k in LIFE_OPENS) ? <p className="hint" style={{ margin: 0 }}>This box is part of the {where === "fv" ? "full view's" : "card's"} own design: there&apos;s nothing to type in it, but you can size it and move it anywhere.</p> : <CardFields ed={ed} k={(isTemplate(ed.card) && where === "card" && TPL_OPENS[k]) || (isTicked(ed.card) && k === "pj-res" && "ticks") || (hasBack(ed.card) && LIFE_OPENS[k]) || (ALIAS[k] ?? k)} />}
     {ed.item && (SIZED_PARTS as readonly string[]).includes(asked) && <PartSizeFields ed={ed} k={asked} where={where} />}
   </>;
 }
@@ -627,7 +637,7 @@ function TickFields({ ed }: { ed: Ed }) {
         </div>
       ))}
       <div><button type="button" className="b-out b-sm" disabled={p.ticks.length >= MAX_TICKS} onClick={() => put([...p.ticks, { text: "New line", done: false }])}><i className="ti ti-plus" />Add a line</button></div>
-      <span className="hint">They show on the bucket-list note and in its full view. The box beside the title ticks itself when Status is Visited or Done.{ed.card !== "bucket" ? " This trip isn't a bucket-list note right now." : ""}</span>
+      <span className="hint">{isTicked(ed.card) ? "The claw grabs them and the jeep drives up them, one a press; they're also on the card's back and in its full view." : <>They show on the bucket-list note and in its full view. The box beside the title ticks itself when Status is Visited or Done.{ed.card !== "bucket" ? " This card doesn't show them right now." : ""}</>}</span>
     </div>
   );
 }
@@ -766,7 +776,7 @@ export function SectionEditor({ ed, focus }: { ed: Ed; focus: string }) {
               : ed.kind === "study"
               ? <Sw label="The shelf comes alive" hint="The lamp travels the shelf and wakes what it reaches: the experiments and the templates play their little shows, a book lifts, a phone wakes, a player's bars dance." on={draft.studyfx} onChange={(studyfx) => ed.setDraft((d) => ({ ...d, studyfx }))} />
               : ed.kind === "tickets"
-              ? <Sw label="Trips come alive" hint="The vehicle travels the route and each frame wakes as it arrives: the camera records, the bucket's handle swings, the stamp lands." on={draft.tripfx} onChange={(tripfx) => ed.setDraft((d) => ({ ...d, tripfx }))} />
+              ? <Sw label="Trips come alive" hint="The vehicle travels the route and each card wakes as it arrives: a log lands on the fire, a wave comes in, the jeep climbs, the camera records, the stamp lands." on={draft.tripfx} onChange={(tripfx) => ed.setDraft((d) => ({ ...d, tripfx }))} />
               : ed.kind === "windows"
               ? <Sw label="Windows come alive" hint="Windows pop open as they arrive, their apps start up, drawn projects and templates play, and the dock swells and bounces." on={draft.windowfx} onChange={(windowfx) => ed.setDraft((d) => ({ ...d, windowfx }))} />
               : <Sw label="Cards come alive" hint="Each card's own little show: the disc spins, the pen writes, the TV changes channel, the parrot pulls out an envelope, the clock goes to the next hour." on={draft.notefx} onChange={(notefx) => ed.setDraft((d) => ({ ...d, notefx }))} />}

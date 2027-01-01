@@ -12,6 +12,7 @@ import { isProjectLook } from "@/lib/projectCard";
 import { isIdeaLook } from "@/lib/ideaCard";
 import { isFeedLook } from "@/lib/feedCard";
 import { isGrowthLook } from "@/lib/growthCard";
+import { isTravelLook } from "@/lib/travelCard";
 import { isDressed } from "@/lib/cardDress";
 import { LIMITS, SIZE_PRESETS, cleanStyle, isCustom, lookOf, mergeStyles } from "@/lib/contentStyle";
 import { FV_PARTS, fvBoxes, fvLook, fvPlace, type FvBox, type FvPart } from "@/lib/fullView";
@@ -209,7 +210,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     : shelf
     ? <StudyCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} code={draft.section.code} fallback={draft.section.nav_label || draft.section.title} href="#" rail={false} edit turned={turned && it.id === sel} bar={stickers(it)} />
     : trips
-    ? <TripCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} trip={trip} href="#" route={false} edit bar={stickers(it)} />
+    ? <TripCard it={it} l={lookFor(it)} index={tripNo(it)} count={draft.items.length} trip={trip} href="#" route={false} mascot={settings.mascot} edit turned={turned && it.id === sel} bar={stickers(it)} />
     : win
     ? <WinCard it={it} l={lookFor(it)} href="#" home={draft.section.nav_label || draft.section.title} slug={draft.section.slug} edit turned={turned && it.id === sel} bar={stickers(it)} />
     : <NoteCard it={it} l={lookFor(it)} index={draft.items.indexOf(it)} factNo={factNo(it)} href="#" owner={owner} face={it.card.face ? <img src={it.card.face} alt="" loading="lazy" /> : faceIcon} edit turned={turned && it.id === sel} bar={stickers(it)} />;
@@ -326,7 +327,7 @@ export default function Studio({ data: first, startCard }: { data: StudioData; s
     const el = document.querySelector<HTMLElement>(".stu-cardbox .stu-one .pj"), n = ++running.current;
     if (!el || !item) return;
     setTurned(false);
-    const { play: run } = await (isTemplate(card) ? import("@/components/site/tplEngine") : isMeLook(card) ? import("@/components/site/meEngine") : isProjectLook(card) ? import("@/components/site/projectsEngine") : isIdeaLook(card) ? import("@/components/site/ideasEngine") : isGrowthLook(card) ? import("@/components/site/growthEngine") : isFeedLook(card) ? import("@/components/site/feedEngine") : import("@/components/site/lifeEngine"));
+    const { play: run } = await (isTemplate(card) ? import("@/components/site/tplEngine") : isMeLook(card) ? import("@/components/site/meEngine") : isProjectLook(card) ? import("@/components/site/projectsEngine") : isIdeaLook(card) ? import("@/components/site/ideasEngine") : isGrowthLook(card) ? import("@/components/site/growthEngine") : isFeedLook(card) ? import("@/components/site/feedEngine") : isTravelLook(card) ? import("@/components/site/travelEngine") : import("@/components/site/lifeEngine"));
     const ok = () => running.current === n && el.isConnected;
     if (ok()) await run(el, ok);
     if (running.current === n) setCardRun((r) => r + 1);

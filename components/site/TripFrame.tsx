@@ -1,6 +1,6 @@
 import { EMPTY_PASS, TRIP_VEHICLES, type TickLine, type TripPass } from "@/lib/tripPass";
 import { isNextTrip, Vehicle, vehicleFor } from "./vehicles";
-import { tripLookOf, type CardInfo } from "@/lib/cardLook";
+import { tripLookOf, tripPageOf, type CardInfo, type TripOldLook } from "@/lib/cardLook";
 import { noPart, type PartFn } from "./cardParts";
 
 /**
@@ -8,11 +8,11 @@ import { noPart, type PartFn } from "./cardParts";
  * stamp, and its boarding-pass fields are what the pass says. The site, the entry's page and the dashboard's Size & look preview all draw
  * with these, so the preview shows the real thing.
  */
-export type FrameKind = "ticket" | "camera" | "bucket" | "polaroid" | "postcard";
+export type FrameKind = TripOldLook;
 
-/** Goes by the words in the subsection's name, so "My bucket" still gets the bucket list's note, unless the owner chose a frame (items.card.look). */
+/** Goes by the words in the subsection's name, so "My bucket" still gets the bucket list's note, unless the owner chose a frame (items.card.look). A drawn card (lib/travelCard.ts) keeps an older frame for its own page. */
 export function frameFor(subsection: string, chosen: CardInfo["look"] = ""): FrameKind {
-  return tripLookOf(subsection, chosen);
+  return tripPageOf(tripLookOf(subsection, chosen));
 }
 
 /** The start of a place's name in capitals, skipping little words. Empty for a name in a script without capitals, which then shows on its own. */

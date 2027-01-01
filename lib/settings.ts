@@ -20,7 +20,7 @@ export type Social = { label: string; url: string; icon: string; note?: string; 
 
 export const REACTION_EMOJIS = ["❤️", "🔥", "😂", "🤯", "👏"] as const;
 
-/** One photo, video, PDF or sound file attached to an entry. The first picture or video is the cover, and sound always comes last. A PDF carries a picture of its first page (`thumb`) when one could be made. */
+/** One photo, video, PDF or sound file attached to an entry. The first picture or video is the cover, and sound always comes last. A PDF carries a picture of its first page (`thumb`) when one could be made, and a video a still from it. */
 export type Media = { url: string; type: "image" | "video" | "pdf" | "audio"; thumb?: string; name?: string };
 export const MAX_MEDIA = 30;
 export const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
@@ -43,7 +43,8 @@ export function parseMedia(raw: unknown, fallbackImage = ""): Media[] {
         return { url, type: "pdf", name: String(m.name ?? "").slice(0, 120), ...(thumb ? { thumb } : {}) };
       }
       if (m.type === "audio" || (m.type !== "image" && m.type !== "video" && looksLikeAudio(url))) return { url, type: "audio", name: String(m.name ?? "").slice(0, 120) };
-      return { url, type: m.type === "video" || (m.type !== "image" && looksLikeVideo(m.url)) ? "video" : "image" };
+      const video = m.type === "video" || (m.type !== "image" && looksLikeVideo(m.url)), still = video && typeof m.thumb === "string" && isSafeUrl(m.thumb) ? m.thumb.trim().slice(0, 600) : "";
+      return { url, type: video ? "video" : "image", ...(still ? { thumb: still } : {}) };
     })
     .sort((a, b) => Number(a.type === "audio") - Number(b.type === "audio")) // sound is never the cover
     .slice(0, MAX_MEDIA);

@@ -1,5 +1,6 @@
 import { HOLD_MS, wait, type Ctl, type Kit } from "./cardShows";
 import { srcSetFor } from "@/lib/sized";
+import { claim, release } from "./onePlays";
 
 /**
  * What the cards that go through an entry's pictures have in common: Life's (lifeEngine.ts) and the templates of every section (tplEngine.ts). The pictures
@@ -32,6 +33,7 @@ export type Album = {
   /** Puts picture `i` up: `out` takes the old one away while the new one is fetched, `come` brings it on. False if something newer took over. */
   to: (i: number, out: () => Promise<unknown>, come: () => Promise<unknown>) => Promise<boolean>;
   next: () => number; frame: HTMLElement | null; ahead: () => void;
+  /** the picture that's up is a still from a video */ clip: () => boolean; /** plays it there, with its sound, or stops it */ toggle: () => void;
 };
 
 /** The pictures, their count and lines, and the card turning over: what every card that goes through its pictures shares. */
@@ -59,7 +61,44 @@ export function album(k: Kit): Album {
   const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   const ahead = () => { if (pics.length > 1 && !saver) void fetchOne((at + 1) % pics.length); };
 
+  // a video in the album: its still stands there like any picture, and plays in its place when someone presses it, with its sound. Nothing is fetched before that
+  const clips = read<Record<string, string>>(frame?.dataset.clips, {}), play = lf<HTMLButtonElement>(k.el, "play");
+  let film: HTMLVideoElement | null = null, watch: IntersectionObserver | null = null;
+  const stop = () => {
+    if (!film) return;
+    const v = film;
+    film = null;
+    release(stop);
+    watch?.disconnect();
+    v.pause(); v.removeAttribute("src"); v.load(); v.remove();
+    k.el.classList.remove("lf-plays", "lf-rolls");
+    play?.setAttribute("aria-label", play.dataset.say ?? "Play the video");
+    k.el.dispatchEvent(new Event("lf-clip"));
+    k.used(1200);
+  };
+  const toggle = () => {
+    if (film) return stop();
+    if (!frame || !clips[at]) return;
+    const v = film = document.createElement("video");
+    v.className = "lf-clip"; v.playsInline = true; v.preload = "auto"; v.src = clips[at];
+    frame.insertBefore(v, play);
+    claim(stop);
+    k.el.classList.add("lf-plays");
+    if (play) { play.dataset.say ??= play.getAttribute("aria-label") ?? ""; play.setAttribute("aria-label", "Stop the video"); }
+    k.used(20000);
+    v.addEventListener("loadedmetadata", () => { if (film === v && Number.isFinite(v.duration)) k.used(Math.min(120, v.duration + 2) * 1000); });
+    v.addEventListener("playing", () => { if (film === v) k.el.classList.add("lf-rolls"); });
+    v.addEventListener("ended", stop);
+    v.addEventListener("error", stop);
+    v.play().catch(stop);
+    watch = new IntersectionObserver(([e]) => { if (!e.isIntersecting) stop(); }, { threshold: 0.15 }); // nothing plays for an empty room
+    watch.observe(frame);
+    k.el.dispatchEvent(new Event("lf-clip"));
+  };
+  if (play) k.on(play, "click", () => { k.used(); toggle(); });
+
   const over = async (yes: boolean, from: HTMLElement) => {
+    stop();
     const keys = from.matches(":focus-visible"), box = k.el.querySelector(".scrolly");
     const swap = () => { k.el.classList.toggle("lf-over", yes); if (box) box.scrollTop = 0; };
     k.used(yes ? READ_MS : HOLD_MS);
@@ -74,12 +113,14 @@ export function album(k: Kit): Album {
   for (const [key, yes] of [["turn", true], ["back", false]] as const) { const b = lf(k.el, key); if (b) k.on(b, "click", () => void over(yes, b)); }
 
   return {
-    n: pics.length, frame, ahead,
+    n: pics.length, frame, ahead, toggle,
+    clip: () => !!clips[at],
     at: () => at,
     turned: () => k.el.classList.contains("lf-over"),
     next: () => (pics.length ? (at + 1) % pics.length : 0),
     async to(i, out, come) {
       const me = ++turn;
+      stop();
       if (!pics.length || !img) { if (k.lively()) { await out(); if (me === turn) await come(); } return me === turn; } // no pictures yet: the thing still moves
       at = i;
       if (no) no.textContent = `${i + 1}/${pics.length}`;
@@ -90,6 +131,7 @@ export function album(k: Kit): Album {
       if (set) img.srcset = set; else img.removeAttribute("srcset");
       img.src = pics[i][0];
       if (im) shape(im);
+      if (play) play.hidden = !clips[i];
       await Promise.race([img.decode().catch(() => {}), wait(1500)]);
       if (me !== turn) return false;
       if (line) line.textContent = caps[i] || line.dataset.sub || "";

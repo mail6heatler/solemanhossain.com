@@ -46,12 +46,12 @@ export function pointAt(k: Kit, box: HTMLElement, move: (x: number, y: number) =
 
 /**
  * Brings a row's drawn cards to life; `cards` has what each kind of card does, by the class that names it (`<prefix><key>`). On a shelf with a travelling lamp, or a row with the
- * comic strip's flying brain or the scrapbook's marker or the wall's spotlight, a card plays when that reaches it (TicketRider gives its cell `here`), so what's lit is what's moving.
+ * comic strip's flying brain or the scrapbook's marker or the wall's spotlight or the trips' vehicle, a card plays when that reaches it (TicketRider gives its cell `here`), so what's lit is what's moving.
  */
 export function startShows(row: HTMLElement, motion: boolean, cards: Record<string, (k: Kit) => Ctl>, prefix: string) {
   const root = document.documentElement, side = row.closest(".side"), stops: (() => void)[] = [];
   const lively = () => motion && !root.classList.contains("lite");
-  const lamp = !!row.querySelector(".sty-lamp, .cm-rider, .sb-rider, .aw-rider"), lit = (el: HTMLElement) => !lamp || !!el.closest(".tkt-cell")?.classList.contains("here");
+  const lamp = !!row.querySelector(".sty-lamp, .cm-rider, .sb-rider, .aw-rider, .tkt-rider"), lit = (el: HTMLElement) => !lamp || !!el.closest(".tkt-cell")?.classList.contains("here");
   /** the owner can keep one card still, or let it move only when someone presses something (lib/cardDress.ts) */
   const free = (el: HTMLElement) => lively() && !("still" in el.dataset), alone = (el: HTMLElement) => free(el) && !("quiet" in el.dataset);
   type Card = { el: HTMLElement; ctl: Ctl; on: boolean; busy: boolean; turn: number; last: number };

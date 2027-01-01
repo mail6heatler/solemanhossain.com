@@ -26,6 +26,14 @@
 .lf-shot { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; }
 .lf-pic { --b: 5px; position: relative; display: block; width: min(100cqw - 2 * var(--b), (100cqh - 2 * var(--b)) * var(--ar, 1.3333)); aspect-ratio: var(--ar, 1.3333); background: #0003; box-shadow: 0 0 0 var(--b) var(--edge, #fff), 0 calc(var(--b) + 4px) 13px #0006; }
 .lf-pic img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
+/* a video among the pictures: its still, a play button, and the film in its place once it's pressed. The holder lets the mouse through, so a click beside the button still opens the card */
+.lf-shot.has-clip { z-index: 2; pointer-events: none; }
+.lf-clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; }
+.lf-rolls .lf-clip { opacity: 1; background: #000; } /* the still stays until the film really runs */
+.lfc .lf-play { position: absolute; inset: 0; display: grid; place-items: end start; width: 100%; height: 100%; padding: 8px; pointer-events: auto; }
+.lf-play i { display: grid; place-items: center; width: 46px; height: 46px; padding-left: 3px; border-radius: 50%; background: #0b0f16d9; box-shadow: 0 0 0 3px #fff; color: #fff; font-size: 21px; transition: transform .15s, opacity .2s; }
+.lf-plays .lf-play i { opacity: .55; } .lf-rolls .lf-play i { opacity: 0; }
+@media (hover: hover) { .lf-play:hover i { transform: scale(1.08); } }
 
 /* the three buttons under it */
 .lf-row { flex: none; display: flex; gap: 8px; }
